@@ -28,7 +28,19 @@ const wide=()=>matchMedia("(min-width:640px)").matches;
 const fine=()=>matchMedia("(pointer:fine)").matches;
 const slow=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--m-slow"))||0;
 // Open a <dialog class="sheet">. opts.anchor {x,y} shows it as a small popover at the pointer (mouse only, wide screens).
+// iOS doesn't shrink the page for the on-screen keyboard; it covers the bottom of it. Track the visible
+// area so a bottom sheet sits on top of the keyboard instead of behind it, and never taller than what's visible.
+const vv=window.visualViewport,root=document.documentElement;
+function syncVV(){if(!vv)return;
+  const kb=Math.max(0,Math.round(innerHeight-(vv.height+vv.offsetTop)));
+  root.style.setProperty("--kb",kb+"px");root.style.setProperty("--vvh",Math.round(vv.height)+"px");
+  root.classList.toggle("kb-open",kb>80);
+  // keep the field being typed in on screen once the sheet has moved
+  const a=document.activeElement;if(kb>80&&a&&a.closest&&a.closest("dialog[open]")&&a.matches("input,textarea"))a.scrollIntoView({block:"nearest"});
+}
+if(vv){vv.addEventListener("resize",syncVV);vv.addEventListener("scroll",syncVV)}
 function openSheet(dlg,opts={}){
+  syncVV();
   dlg._back=opts.back||document.activeElement;
   dlg.classList.remove("is-closing");
   const anchored=!!(opts.anchor&&wide()&&fine());
