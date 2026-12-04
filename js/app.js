@@ -1,7 +1,7 @@
 /* The planner: state, rendering and event wiring. Builds on DP (core.js) and DP.ui (ui.js). */
 (function(){
 "use strict";
-const {CATS,CATS_ON,col,DAY0,DAY1,esc,fmt,short,fh,hhmm,todayK,plusDays,nowMin,dayName,relName,
+const {CATS,CATS_ON,col,colB,DAY0,DAY1,esc,fmt,short,fh,hhmm,todayK,plusDays,nowMin,dayName,relName,
   blank,seed,normBed,routineBed,bedOf,eff,migrate,load,repairDay,isEmptyDay,makeOps,own,store,ui}=window.DP;
 const {icon}=ui,CM=window.DP.commute;
 const $=id=>document.getElementById(id);
@@ -34,7 +34,8 @@ $("dX").innerHTML=icon("x");$("addB").innerHTML=icon("plus")+"<span>Add a block<
 $("fF").insertAdjacentHTML("beforeend",icon("clock"));$("fU").insertAdjacentHTML("beforeend",icon("clock"));$("fC").insertAdjacentHTML("beforeend",icon("chevD"));
 $("undoM").innerHTML=icon("undo")+"<span>Undo last change</span>";
 document.body.classList.toggle("no-cats",!CATS_ON);
-$("fP").insertAdjacentHTML("beforeend",icon("chevD"));
+$("fP").insertAdjacentHTML("beforeend",icon("chevD"));$("fO").insertAdjacentHTML("beforeend",icon("chevD"));
+$("fK").lastElementChild.insertAdjacentHTML("afterbegin",icon("transit"));
 $("fM").innerHTML=CM.MODES.map(m=>`<button type="button" data-m="${m.id}" aria-pressed="false">${icon(m.icon)}<span>${m.label}</span></button>`).join("");
 
 /* ---------- render ---------- */
@@ -56,6 +57,7 @@ function draw(){
   $("h").textContent=t?dayName(cur):"Your default day";
   $("rst").innerHTML=icon("reset")+`<span>${t?(cur===today?"Reset today":"Reset this day"):"Reset to starter routine"}</span>`;
   $("undoM").disabled=!hist.length;
+  $("homeM").hidden=!CM.on;$("homeM").innerHTML=icon("home")+`<span>${st.home?`Home · ${esc(st.home.l)}`:"Set home address"}</span>`;
   $("addB").lastChild.textContent=t?"Add a block":"Add to routine";
   const nCh=bs.filter(b=>b.ed).length+Object.values(d.ov).filter(o=>o.hide).length;
   $("hint").textContent=st.seen&&t?(nCh?`${nCh} block${nCh>1?"s":""} changed from your routine.`:"")
@@ -66,13 +68,12 @@ function draw(){
   const pri=d.pri.map((p,i)=>({...p,n:i+1})).filter(p=>p.t&&p.at!=="");
   const bed=bedOf(st,d,t);
   let lo=Math.min(DAY0,...bs.map(b=>Math.floor(b.s/60)*60)),hi=Math.max(DAY1,Math.ceil(bed/60)*60,...bs.map(b=>Math.ceil(b.e/60)*60));
-  const legs=CM.legs(bs,t?cur:today),legTo={};legs.forEach(g=>legTo[g.to.id]=g);
+  const dk=t?cur:today,trips={};if(CM.on)bs.forEach(b=>{if(b.k==="commute")trips[b.id]=CM.trip(b,st.home,dk)});
   if(isToday){lo=Math.min(lo,Math.floor(nm/60)*60);hi=Math.max(hi,Math.min(1440,Math.floor(nm/60)*60+60))}
   const span=hi-lo,pos=m=>(m-lo)/span*100;
   $("rib").innerHTML=bs.map(b=>{const dn=d.done[b.id];
     const c=b.skip?"is-skip":t&&dn?"is-done":t?"is-todo":"";
-    return `<div class="rs ${c}${b.ed?" is-ed":""}" data-id="${b.id}" style="left:${pos(b.s)}%;width:${(b.e-b.s)/span*100}%;--rs:${col(b.c)}" title="${esc(fmt(b.s)+" to "+fmt(b.e)+" · "+b.a)}"></div>`}).join("")+
-    legs.filter(g=>g.min>0).map(g=>`<div class="rt" style="left:${pos(Math.max(lo,g.leave))}%;width:${Math.min(g.min,g.to.s-lo)/span*100}%"></div>`).join("")+
+    return `<div class="rs ${c}${b.ed?" is-ed":""}" data-id="${b.id}" style="left:${pos(b.s)}%;width:${(b.e-b.s)/span*100}%;--rs:${colB(b)}" title="${esc(fmt(b.s)+" to "+fmt(b.e)+" · "+b.a)}"></div>`}).join("")+
     (isToday?`<div class="ribbon__past" style="width:${pos(nm)}%"></div>`:"");
   // the "you are here" marker sits outside the clipped ribbon so its pill and knobs are never cut off
   document.querySelectorAll("#ribBox .nowm,#ribBox .nowp").forEach(n=>n.remove());
@@ -97,8 +98,9 @@ function draw(){
   if(isToday){
     const next=live.filter(b=>b.s>nm).sort((a,b)=>a.s-b.s)[0];
     // within half an hour of when you need to leave for the next place, that matters more than what's on now
-    const go=legs.find(g=>g.min>0&&g.to.s>nm&&g.leave<=nm+30&&!d.done[g.to.id]);
-    if(go)where=`<b>Leave ${go.leave<=nm?"now":"at "+fmt(go.leave)}</b> for ${esc(go.to.l)}`;
+    // a commute starting within half an hour matters more than what's on now
+    const go=live.find(b=>b.k==="commute"&&b.lp&&b.s>nm&&b.s<=nm+30&&!d.done[b.id]);
+    if(go)where=`<b>Leave at ${fmt(go.s)}</b> for ${esc(go.l)}`;
     else if(nowB)where=`<b>Now</b> · ${esc(nowB.a)} · ${fh(nowB.e-nm)} left`;
     else if(!live.length)where="Nothing planned today";
     else if(nm<Math.min(...live.map(b=>b.s)))where=`<b>Day starts</b> at ${fmt(next.s)} · in ${fh(next.s-nm)}`;
@@ -116,9 +118,6 @@ function draw(){
   const tmHtml=m=>`<div class="tm">${fmt(m).replace(/ (AM|PM)/,"")}<small>${fmt(m).slice(-2)}</small></div>`;
   bs.forEach(b=>{
     if(reach!==null&&b.s-reach>=5)rows+=`<li class="gap${isToday&&b.s<=nm?" past":""}"><button type="button" class="row gap__b" data-s="${reach}" data-e="${b.s}" data-fk="gap-${reach}" aria-label="Open time, ${fmt(reach)} to ${fmt(b.s)}, ${fh(b.s-reach)}. Add a block">${tmHtml(reach).replace('class="tm"','class="tm" style="color:var(--c-ink-3)"')}<span class="gap__rail"></span><span class="gap__t"><b>${fh(b.s-reach)}</b> open</span><span class="gap__plus">${icon("plus")}</span></button></li>`;
-    const g=legTo[b.id];
-    if(g){const m=CM.modeOf(g.mode),tight=g.min>0&&g.min>g.free;
-      rows+=`<li class="trv${isToday&&b.s<=nm?" past":""}${tight?" is-short":""}"><button type="button" class="row trv__b" data-leg="${b.id}" data-fk="leg-${b.id}" aria-haspopup="dialog" aria-label="Getting to ${esc(b.l)}: ${esc(m.label)}${g.min>0?`, ${fh(g.min)}, leave at ${fmt(g.leave)}`:""}${tight?`, you would be ${fh(g.min-g.free)} late`:""}. Change how you get there"><span></span><span class="trv__rail"></span><span class="trv__t">${icon(m.icon)}<span>${CM.legText(g)}${tight?` <em>· ${fh(g.min-g.free)} late</em>`:""}</span></span></button></li>`}
     const over=bs.filter(x=>x!==b&&x.s<b.e&&x.e>b.s&&!x.skip&&!b.skip);
     const dn=!!d.done[b.id],isNow=b===nowB,missed=past(b)&&!dn&&!b.skip;
     const tags=(isNow?`<span class="tag tag--now">Now</span>`:"")+pri.filter(p=>p.at===b.id).map(p=>`<span class="tag tag--ink">#${p.n}</span>`).join("")+
@@ -126,10 +125,10 @@ function draw(){
     const moved=b.was&&(b.was.s!==b.s||b.was.e!==b.e);
     const usual=b.was&&!b.skip&&(b.was.a!==b.a||moved)?`<div class="meta">${b.was.a!==b.a?`Usually ${esc(b.was.a)}${moved?`, ${fmt(b.was.s)} to ${fmt(b.was.e)}`:""}`:`Usually ${fmt(b.was.s)} to ${fmt(b.was.e)}`}</div>`:"";
     const cls=[b.skip?"is-skip":t&&dn?"is-done":t?"is-todo":"",past(b)?"past":"",isNow?"is-now":""].join(" ");
-    rows+=`<li class="row bl ${cls}" style="--rs:${col(b.c)}">${tmHtml(b.s)}<div class="bar"></div>
+    rows+=`<li class="row bl ${cls}" style="--rs:${colB(b)}">${tmHtml(b.s)}<div class="bar"></div>
       <div class="body" data-id="${b.id}" data-fk="b-${b.id}" tabindex="0" role="button" aria-haspopup="dialog">
         <div class="ttl">${esc(b.a)}</div>
-        <div class="meta"><span><span class="vh">${fmt(b.s)} </span>until ${fmt(b.e)} · ${fh(b.e-b.s)}</span><span class="catn">· ${esc(b.c)}</span>${CM.on&&b.lp?`<span class="plc">${icon("pin")}${esc(b.l)}</span>`:""}${tags}</div>
+        <div class="meta"><span><span class="vh">${fmt(b.s)} </span>until ${fmt(b.e)} · ${fh(b.e-b.s)}</span><span class="catn">· ${esc(b.c)}</span>${trips[b.id]?tripMeta(b,trips[b.id]):""}${tags}</div>
         ${over.length?`<div class="meta warn">Overlaps ${over.map(x=>esc(x.a)).join(", ")}</div>`:""}${usual}${missed?`<div class="meta">Not checked off</div>`:""}${b.n?`<div class="note">${esc(b.n)}</div>`:""}</div>
       <div class="ra">${t?(b.skip?`<button type="button" class="btn btn--sm" data-un="${b.id}" data-fk="un-${b.id}" aria-label="Unskip ${esc(b.a)}">Unskip</button>`
         :`<button type="button" class="check" data-ck="${b.id}" data-fk="ck-${b.id}" aria-pressed="${dn}" aria-label="Done: ${esc(b.a)}, ${fmt(b.s)}"><span class="check__box">${icon("check")}</span></button>`):""}</div></li>`;
@@ -159,6 +158,14 @@ function draw(){
     $("balH").textContent=t?"Where this day's hours go":"Where a default day goes";
     $("bal").innerHTML=CATS.map(([c])=>{const h=cm[c]||0,df=h-(bm[c]||0);return `<div class="cat"><i class="dot" style="background:${col(c)}"></i><b>${esc(c)}</b><span>${fh(h)} · ${tot?Math.round(h/tot*100):0}%</span><div class="tr"><i style="width:${tot?h/tot*100:0}%;background:${col(c)}"></i></div>${t&&df?`<div class="diff">${df>0?"+":"−"}${fh(Math.abs(df))} vs. your routine</div>`:""}</div>`}).join("")+`<div class="meta">${fh(tot)} planned between ${fmt(first)} and ${fmt(last)}.</div>`;
   }
+}
+
+// A commute's line under its title: how, from where, and the live travel time when it doesn't fit the block.
+function tripMeta(b,g){
+  const m=CM.modeOf(g.mode),len=b.e-b.s;
+  const when=g.min>0?(g.min>len?`<span class="warn">takes ${fh(g.min)}, ${fh(g.min-len)} more</span>`:`<span>${fh(g.min)}</span>`)
+    :g.min===null?"<span>working out the time…</span>":g.min===-1?`<span class="warn">no ${m.label.toLowerCase()} route</span>`:g.min===-3?`<span class="warn">${esc(g.from.err)}</span>`:"";
+  return `<div class="meta cmt">${icon(m.icon)}<span>${esc(g.from.l)} to ${esc(b.l||"…")}</span>${when?"· "+when:""}</div>`;
 }
 
 /* ---------- Top 3 ---------- */
@@ -208,6 +215,7 @@ function paintTimes(){
   $("fF").dataset.m=tv.s;$("fU").dataset.m=tv.e;
   const e=tv.e===0&&tv.s>0?1440:tv.e;
   $("fDur").textContent=e>tv.s?fh(e-tv.s):"";
+  if(ed&&ed.k==="commute")paintTrip();
 }
 function openEd(id,gap){
   const b=id?blocks().find(x=>x.id===id):null;if(id&&!b)return;
@@ -220,39 +228,20 @@ function openEd(id,gap){
   $("dS").textContent=b?`${fmt(b.s)} to ${fmt(b.e)}${t?", "+when:""}`:t?`Just for ${when}, unless you switch on the option below`:"Every day you haven't changed";
   $("fA").value=b?b.a:"";$("fN").value=b?b.n||"":"";$("fA").removeAttribute("aria-invalid");
   ed.c=b?b.c:CATS[4][0];$("fC").firstChild.textContent=ed.c;
-  ed.l=b&&b.lp?b.l:"";ed.lp=b&&b.lp?b.lp:"";ed.m=b&&CM.modeOf(b.m)?b.m:ed.lp?CM.lastMode():"";paintPlace();
+  // commute fields (only shown for a commute, and only once Google Maps is set up)
+  ed.k=b&&b.k==="commute"?"commute":"";ed.l=b?b.l||"":"";ed.lp=b?b.lp||"":"";ed.f=b?b.f||"":"";ed.fl=b?b.fl||"":"";ed.flp=b?b.flp||"":"";
+  ed.m=b&&CM.modeOf(b.m)?b.m:CM.lastMode();ed.fixedE=!!b;ed.autoName=!b;
+  // the Block/Commute switch shows when adding, and on a block that is (or is named like) a commute
+  $("fK").hidden=!CM.on||!!b&&!ed.k&&!/commute/i.test(b.a);paintKind();
   paintTimes();["fF","fU"].forEach(k=>$(k).removeAttribute("aria-invalid"));$("fErr").textContent="";
   $("fBothL").hidden=!t;$("fBoth").checked=false;$("fBothT").textContent=b?"Also change my routine":"Also add to my routine";
   const ovd=b&&t&&b.kind==="base"&&D().ov[b.id];
   const sb=(x,label,cls="")=>`<button type="button" class="btn btn--ghost ${cls}" data-x="${x}">${label}</button>`;
   $("dL").innerHTML=b?sb("del","Delete","btn--danger")+(t&&!b.added?sb("skip","Skip"):"")+(ovd?sb("revert","Back to routine"):""):"";
   $("dSave").textContent=b?"Save":"Add";
-  ui.openSheet($("ov"),{focus:b?null:"#fA"});
+  ui.openSheet($("ov"),{focus:b||ed.k?null:"#fA"});
 }
 const closeEd=()=>ui.closeSheet($("ov"));
-// Place and "Getting there" only appear once Google Maps is set up (maps-config.js).
-function paintPlace(){
-  $("fPL").hidden=!CM.on;$("fML").hidden=!CM.on||!ed.lp;
-  $("fP").firstChild.textContent=ed.lp?ed.l:"None";$("fP").classList.toggle("is-empty",!ed.lp);
-  $("fM").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.m===ed.m));
-}
-// Places used anywhere in the planner, most used first, so Home and Work are one tap away.
-function recentPlaces(){
-  const n={},all=[...st.base];Object.values(st.days).forEach(d=>{(d.add||[]).forEach(b=>all.push(b));Object.values(d.ov||{}).forEach(o=>all.push(o))});
-  all.forEach(b=>{if(b&&b.lp){const x=n[b.lp]||(n[b.lp]={l:b.l,lp:b.lp,k:0});x.k++}});
-  return Object.values(n).sort((a,b)=>b.k-a.k);
-}
-$("fP").addEventListener("click",async()=>{
-  $("fP").setAttribute("aria-expanded","true");
-  const v=await CM.placeSheet({value:ed.lp?{l:ed.l,lp:ed.lp}:null,recent:recentPlaces(),back:$("fP")});
-  $("fP").setAttribute("aria-expanded","false");
-  if(v===undefined)return;
-  ed.l=v?v.l:"";ed.lp=v?v.lp:"";if(v&&!ed.m)ed.m=CM.lastMode();
-  // a new block named after nothing yet takes the place's name
-  if(v&&!$("fA").value.trim())$("fA").value=v.l;
-  paintPlace();
-});
-$("fM").addEventListener("click",ev=>{const b=ev.target.closest("[data-m]");if(!b)return;ed.m=b.dataset.m;CM.setLastMode(ed.m);paintPlace()});
 $("ov").addEventListener("sheetclosed",()=>{
   const id=ed&&ed.id;ed=null;
   if(id&&!$("ov")._back?.isConnected){const n=document.querySelector(`.body[data-id="${id}"]`);n&&n.focus({preventScroll:true})}
@@ -263,7 +252,7 @@ async function pickTime(which){
   const m=await ui.time({title:lbl,value:tv[which]%1440,back:btn});
   btn.setAttribute("aria-expanded","false");
   if(m===undefined)return;
-  tv[which]=m;
+  tv[which]=m;if(which==="e")ed.fixedE=true;
   // keep the length when the start moves past the end
   if(which==="s"&&!(tv.e>tv.s||(tv.e===0&&tv.s>0))){tv.e=Math.min(1440,m+30)}
   $("fErr").textContent="";["fF","fU"].forEach(k=>$(k).removeAttribute("aria-invalid"));paintTimes();
@@ -299,7 +288,9 @@ function apply(x){
     if(!name){err("Give the block a name.",$("fA"));return}
     if(e<=s){err("The end time has to be after the start time.",$("fU"));return}
     const v={s,e,a:name,c:CATS_ON?ed.c:(ed.b?ed.b.c:CATS[4][0]),n:$("fN").value.trim()};
-    if(CM.on)Object.assign(v,{l:ed.lp?ed.l:"",lp:ed.lp,m:ed.lp?ed.m:""});
+    const cm=CM.on&&ed.k==="commute";
+    if(cm&&!ed.lp){err("Pick where you're going.",$("fP"));return}
+    if(CM.on)Object.assign(v,cm?{k:"commute",l:ed.l,lp:ed.lp,f:ed.f,fl:ed.f==="place"?ed.fl:"",flp:ed.f==="place"?ed.flp:"",m:ed.m}:{k:"",l:"",lp:"",f:"",fl:"",flp:"",m:""});
     push();
     if(x==="base"){const o=ops("d");o.carve(s,e,id);if(id)o.update(id,v);else o.add(v);msg=id?"Routine updated":"Added to your routine"}
     else if(x==="today"){const o=ops("t");o.carve(s,e,id);if(id)o.update(id,v);else o.add(v);msg=id?`Saved for ${whenTxt()}`:"Added"}
@@ -319,6 +310,72 @@ function apply(x){
 $("dlg").addEventListener("submit",ev=>{ev.preventDefault();apply(isT()?($("fBoth").checked?"both":"today"):"base")});
 $("dlg").addEventListener("click",ev=>{const b=ev.target.closest("[data-x]");if(!b)return;if(b.dataset.x==="cancel")closeEd();else apply(b.dataset.x)});
 $("fA").addEventListener("input",()=>{$("fA").removeAttribute("aria-invalid");if($("fErr").textContent.startsWith("Give"))$("fErr").textContent=""});
+
+/* ---------- commute blocks ---------- */
+// "Add a block" can add a Commute instead: To, From (Home, where you are, or another place) and how.
+// Its length follows the travel time until you set Until yourself.
+const fromLabel=()=>ed.f==="here"?"Current location":ed.f==="place"&&ed.flp?ed.fl:st.home?`Home · ${st.home.l}`:"Home (not set yet)";
+function paintKind(){
+  const c=ed.k==="commute";
+  $("fK").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.k===ed.k));
+  $("fCM").hidden=!c;
+  $("fP").firstChild.textContent=ed.lp?ed.l:"Where are you going?";$("fP").classList.toggle("is-empty",!ed.lp);
+  $("fO").firstChild.textContent=fromLabel();$("fO").classList.toggle("is-empty",ed.f!=="here"&&ed.f!=="place"&&!st.home);
+  $("fM").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.m===ed.m));
+  if(c)paintTrip();else paintTimesOnly();
+}
+const paintTimesOnly=()=>{const e=tv.e===0&&tv.s>0?1440:tv.e;$("fDur").textContent=e>tv.s?fh(e-tv.s):""};
+// The travel time for the editor's choices, and (unless Until was set by hand) the block's end.
+function paintTrip(){
+  if(!ed||ed.k!=="commute")return;
+  const g=CM.trip({k:"commute",l:ed.l,lp:ed.lp,f:ed.f,flp:ed.flp,fl:ed.fl,m:ed.m,s:tv.s},st.home,isT()?cur:today),m=CM.modeOf(g.mode);
+  if(g.min>0&&!ed.fixedE){const e=Math.min(1440,tv.s+Math.ceil(g.min/5)*5);if(e!==tv.e){tv.e=e;$("fU").firstChild.textContent=fmt(tv.e%1440);$("fU").dataset.m=tv.e}}
+  $("fDur").textContent=!ed.lp?"Pick where you're going and the time works itself out."
+    :g.min>0?`${fh(g.min)} ${m.verb} · arrive ${fmt(tv.s+g.min)}`
+    :g.min===null?"Working out the travel time…":g.min===-1?`No ${m.label.toLowerCase()} route between these places.`
+    :g.min===-3?(ed.f==="here"?g.from.err||"Finding where you are…":"Set your home address under Starting from."):"Travel time unavailable right now.";
+}
+$("fK").addEventListener("click",ev=>{const b=ev.target.closest("[data-k]");if(!b||!ed)return;ed.k=b.dataset.k;
+  if(ed.k==="commute"&&ed.autoName&&!$("fA").value.trim())$("fA").value=ed.lp?`Commute to ${ed.l}`:"Commute";
+  if(!ed.k&&ed.autoName&&/^Commute( to |$)/.test($("fA").value))$("fA").value="";
+  paintKind()});
+$("fA").addEventListener("input",()=>{if(ed)ed.autoName=false});
+// Places used by any commute, most used first, so Work and the gym are one tap away.
+function recentPlaces(){
+  const n={},all=[...st.base];Object.values(st.days).forEach(d=>{(d.add||[]).forEach(b=>all.push(b));Object.values(d.ov||{}).forEach(o=>all.push(o))});
+  const add=(l,lp)=>{if(lp&&(!st.home||lp!==st.home.lp)){const x=n[lp]||(n[lp]={l,lp,k:0});x.k++}};
+  all.forEach(b=>{if(b){add(b.l,b.lp);add(b.fl,b.flp)}});
+  return Object.values(n).sort((a,b)=>b.k-a.k);
+}
+async function askPlace(btn,title,value){
+  btn.setAttribute("aria-expanded","true");
+  const v=await CM.placeSheet({title,value,recent:recentPlaces(),back:btn});
+  btn.setAttribute("aria-expanded","false");return v;
+}
+$("fP").addEventListener("click",async()=>{
+  const v=await askPlace($("fP"),"Where to?",ed.lp?{l:ed.l,lp:ed.lp}:null);if(v===undefined)return;
+  ed.l=v?v.l:"";ed.lp=v?v.lp:"";ed.fixedE=false;
+  if(ed.autoName||!$("fA").value.trim()){$("fA").value=ed.lp?`Commute to ${ed.l}`:"Commute";ed.autoName=true}
+  paintKind();
+});
+async function setHome(back){
+  const v=await askPlace(back,"Home address",st.home||null);if(v===undefined)return false;
+  push();if(v)st.home={l:v.l,lp:v.lp};else delete st.home;save();render();toast(v?"Home address saved":"Home address removed");return true;
+}
+$("fO").addEventListener("click",async()=>{
+  const opts=[{value:"",label:"Home",sub:st.home?st.home.l:"Set your home address"},{value:"here",label:"Current location",sub:"Where your phone is when you look"},
+    {value:"place",label:ed.f==="place"&&ed.flp?ed.fl:"Another place…",sub:ed.f==="place"&&ed.flp?"Tap to change":"Search for a place"}];
+  $("fO").setAttribute("aria-expanded","true");
+  const v=await ui.pick({title:"Starting from",value:ed.f||"",options:opts,back:$("fO")});
+  $("fO").setAttribute("aria-expanded","false");
+  if(v===undefined)return;
+  if(v===""&&!st.home){if(!await setHome($("fO")))return}
+  if(v==="place"){const p=await askPlace($("fO"),"Starting from",ed.flp?{l:ed.fl,lp:ed.flp}:null);if(!p)return;ed.fl=p.l;ed.flp=p.lp}
+  if(v==="here")CM.here();
+  ed.f=v;ed.fixedE=false;paintKind();
+});
+$("fM").addEventListener("click",ev=>{const b=ev.target.closest("[data-m]");if(!b)return;ed.m=b.dataset.m;ed.fixedE=false;CM.setLastMode(ed.m);paintKind()});
+$("homeM").onclick=()=>{$("menu")._noReturn=true;closeMenu();setHome($("menuB"))};
 
 /* ---------- block actions ---------- */
 function toggleDone(id){push();const d=D();if(d.done[id])delete d.done[id];else d.done[id]=true;save();render()}
@@ -360,7 +417,6 @@ $("list").addEventListener("click",ev=>{
   else if(un)toggleSkip(un.dataset.un);
   else if(fo){earlier=!earlier;render()}
   else if(gp)openEd(null,{s:+gp.dataset.s,e:+gp.dataset.e});
-  else if(ev.target.closest("[data-leg]"))pickMode(ev.target.closest("[data-leg]"));
   else if(bd)openEd(bd.dataset.id);
   else if(ev.target.closest("[data-bed]"))setBed();
 });
@@ -369,21 +425,7 @@ $("rib").addEventListener("click",ev=>{if(performance.now()<suppressClick)return
   if(el&&el.closest(".past")&&!earlier){earlier=true;render();el=document.querySelector(`.body[data-id="${r.dataset.id}"]`)}
   if(!el)return;el.scrollIntoView({block:"center",behavior:reduced()?"auto":"smooth"});el.focus({preventScroll:true})});
 $("addB").onclick=()=>openEd(null);
-// Tap a travel line to choose how you get there. Each option shows its time, so the choice is easy.
-// It saves like any other change: for this day in My day, for every day in Routine.
-async function pickMode(btn){
-  const id=btn.dataset.leg,dk=isT()?cur:today,g=CM.legs(blocks(),dk).find(x=>x.to.id===id);if(!g)return;
-  btn.setAttribute("aria-busy","true");
-  const t=await CM.allModes(g.from.lp,g.to.lp,dk,g.to.s);
-  btn.removeAttribute("aria-busy");
-  if(!btn.isConnected)return;
-  const sub=m=>m>0?`${fh(m)} · leave ${fmt(g.to.s-m)}`:m===-1?"No route":m===null?"Still working it out":"Unavailable";
-  const v=await ui.pick({title:`Getting to ${g.to.l}`,value:g.mode,back:btn,
-    options:CM.MODES.map(m=>({value:m.id,label:m.label,sub:sub(t[m.id])}))});
-  if(v===undefined||v===g.to.m)return;
-  CM.setLastMode(v);push();ops(mode).update(id,{m:v});st.seen=true;save();render();
-  toast(isT()?`${CM.modeOf(v).label} to ${g.to.l} ${whenTxt()}`:`${CM.modeOf(v).label} to ${g.to.l} every day`);
-}
+
 
 /* ---------- lights out ---------- */
 // Pick bedtime on the time wheel. From a day it changes just that day (picking the routine's time puts it back);
@@ -486,8 +528,9 @@ addEventListener("pageshow",tick);addEventListener("focus",tick);
 let rz=0,rzW=innerWidth;addEventListener("resize",()=>{if(innerWidth===rzW)return;rzW=innerWidth;clearTimeout(rz);rz=setTimeout(()=>{if(!typing(document.activeElement))draw()},120)});
 
 // When travel times arrive, redraw; if a sheet is open or you're typing, wait until you're done.
-const legsLanded=()=>{if(sheetOpen()||typing(document.activeElement)){setTimeout(legsLanded,800);return}tick()};
-CM.onChange(legsLanded);
+// When travel times arrive: update the editor if it's open, and redraw once nothing is open or being typed in.
+const tripsLanded=()=>{if(ed&&ed.k==="commute")paintTrip();if(sheetOpen()||typing(document.activeElement)){setTimeout(tripsLanded,800);return}tick()};
+CM.onChange(tripsLanded);
 
 /* ---------- hooks for the sync layer ---------- */
 window.planner={store,state:()=>st,ui,closeMenu,

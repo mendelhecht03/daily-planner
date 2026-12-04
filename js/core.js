@@ -10,11 +10,16 @@ const CATS=[["Deep Work","--c-cat-deep"],["Meetings & Admin","--c-cat-meet"],["H
 // the editor hides the picker and the hours-by-category panel is hidden. Set CATS_ON to true to bring them back.
 const CATS_ON=false;
 const col=c=>CATS_ON?`var(${(CATS.find(x=>x[0]===c)||CATS[4])[1]})`:"var(--c-block)";
+// A block's colour: commutes always have their own, whatever the categories say.
+const colB=b=>b.k==="commute"?"var(--c-commute)":col(b.c);
 const R=[["Morning Routine & Hydration",2,"No screens for first 20 mins"],["Exercise / Workout",2],["Shower & Breakfast",2],["Commute / Morning Prep",4],["Email & Daily Planning",1,"Review top 3 priorities"],["Deep Work Block 1",0,"Focus on #1 priority"],["Deep Work Block 1",0],["Deep Work Block 1",0],["Deep Work Block 1",0],["Short Break / Stretch",4],["Team Standup & Syncs",1],["Team Standup & Syncs",1],["Lunch & Walk",2,"Step away from desk"],["Lunch & Walk",2],["Meetings & Collaboration",1],["Meetings & Collaboration",1],["Deep Work Block 2",0],["Deep Work Block 2",0],["Deep Work Block 2",0],["Buffer & Admin Catch-up",4],["Admin, Inbox Zero & Wrap-up",1],["Admin, Inbox Zero & Wrap-up",1],["Shutdown & Tomorrow Prep",1],["Evening Walk / Decompress",2],["Dinner",2],["Dinner",2],["Personal & Family Time",3],["Personal & Family Time",3],["Personal & Family Time",3],["Reading / Leisure",3],["Wind-Down Routine",2],["Screen-Free / Prep for Sleep",3]];
 const DAY0=360,DAY1=1320; // 6 AM and 10 PM: the ribbon always shows at least this span
-// Fields a day can change on a routine block. l and lp are the block's place (its name and Google place id),
-// m is how you get there (walk, bike, drive, transit). An empty field and a missing one count as the same.
-const F=["s","e","a","c","n","l","lp","m"];
+// Fields a day can change on a routine block. k is the block's type ("commute", or empty for a normal block).
+// A commute has a destination (l, lp: its name and Google place id), a start (f: "" for Home, "here" for
+// wherever you are, "place" for fl/flp) and a mode (m: walk, bike, drive, transit). An empty field and a
+// missing one count as the same.
+const CF=["k","l","lp","f","fl","flp","m"];
+const F=["s","e","a","c","n",...CF];
 const same=(x,y)=>x===y||((x==null||x==="")&&(y==null||y===""));
 
 /* ---------- formatting ---------- */
@@ -90,6 +95,7 @@ function load(raw){
   if(!s||typeof s!=="object"||!Array.isArray(s.base))return null;
   s.base=s.base.filter(b=>b&&typeof b==="object"&&b.id&&Number.isFinite(b.s)&&Number.isFinite(b.e)).map(b=>({...b,a:String(b.a??""),c:String(b.c??CATS[4][0]),n:String(b.n??"")}));
   if(!s.days||typeof s.days!=="object"||Array.isArray(s.days))s.days={};
+  if(s.home&&!(typeof s.home==="object"&&s.home.lp))delete s.home;
   let max=0;const seen=id=>{const m=/^b(\d+)/.exec(id||"");if(m)max=Math.max(max,+m[1])};
   s.base.forEach(b=>seen(b.id));Object.values(s.days).forEach(d=>d&&Array.isArray(d.add)&&d.add.forEach(b=>seen(b&&b.id)));
   if(!Number.isFinite(s.nid)||s.nid<=max)s.nid=max+1;
@@ -126,7 +132,7 @@ function makeOps(st,d,inDay){
     if(d.add.some(b=>b.id===id))d.add=d.add.filter(b=>b.id!==id);else d.ov[id]={hide:true};
     delete d.done[id];
   }
-  function add(f){const b={id:nid(),s:f.s,e:f.e,a:f.a,c:f.c,n:f.n||""};["l","lp","m"].forEach(k=>{if(f[k])b[k]=f[k]});if(f.skip)b.skip=true;if(inDay&&f.of)b.of=f.of;(inDay?d.add:st.base).push(b);return b.id}
+  function add(f){const b={id:nid(),s:f.s,e:f.e,a:f.a,c:f.c,n:f.n||""};CF.forEach(k=>{if(f[k])b[k]=f[k]});if(f.skip)b.skip=true;if(inDay&&f.of)b.of=f.of;(inDay?d.add:st.base).push(b);return b.id}
   // Make room for s..e: blocks it fully covers go, blocks it cuts into are shortened, a block it lands inside is split in two.
   function carve(s,e,keep){
     list().forEach(y=>{if(y.id===keep||y.s>=e||y.e<=s)return;
@@ -168,6 +174,6 @@ const store={
   keys:{state:LS,undo:LSH,legacy:LS1}
 };
 
-Object.assign(DP,{CATS,CATS_ON,col,DAY0,DAY1,F,esc,fmt,short,fh,hhmm,toMin,key,parse,todayK,plusDays,nowMin,dayName,relName,
+Object.assign(DP,{CATS,CATS_ON,col,colB,DAY0,DAY1,F,esc,fmt,short,fh,hhmm,toMin,key,parse,todayK,plusDays,nowMin,dayName,relName,
   blank,blankPri,seed,normBed,routineBed,bedOf,eff,migrate,load,repairDay,isEmptyDay,makeOps,own,store});
 })();

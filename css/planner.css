@@ -107,26 +107,15 @@ aside{display:grid;gap:var(--s-5)}
 .gap__b:active .gap__plus{background:var(--c-surface)}
 .gap__b:focus-visible{outline-offset:-2px}
 
-/* travel between places: a quiet dotted line, the time, and when to leave */
-.list>li.trv{border-top:0}
-.list>li.trv+li{border-top-color:transparent}
-.trv__b{width:100%;min-height:36px;padding:2px 0 var(--s-1);border:0;background:none;text-align:left;cursor:pointer;color:var(--c-ink-2);font-size:var(--t-sm);align-items:center}
-.trv__rail{align-self:stretch;margin:2px 0;background:radial-gradient(circle,var(--c-ink-3) 1px,transparent 1.5px) center top/3px 6px repeat-y}
-.trv__t{grid-column:3/5;display:flex;align-items:center;gap:var(--s-2);min-width:0}
-.trv__t>span{min-width:0;line-height:1.35}
-.trv__t .i{--icon:16px;color:var(--c-ink-3)}
-.trv__t b{color:var(--c-ink);font-weight:600;font-variant-numeric:tabular-nums}
-.trv__t em{font-style:normal;color:var(--c-warn);white-space:nowrap}
-.trv__b[aria-busy=true] .trv__t{opacity:.6}
-@media (hover:hover){.trv__b:hover{color:var(--c-ink)}}
-.trv__b:focus-visible{outline-offset:-2px}
-.trv.is-short .trv__t .i{color:var(--c-warn)}
-.plc{display:inline-flex;align-items:center;gap:3px;min-width:0}
-.plc .i{--icon:13px;color:var(--c-ink-3)}
-/* on the ribbon: a hairline under the time spent getting somewhere */
-.rt{position:absolute;bottom:4px;height:2px;border-radius:1px;background:var(--c-ink-2);opacity:.55;pointer-events:none}
-
-/* place search and travel mode, in the block editor */
+/* commute blocks: how, from where, and a warning when the trip no longer fits */
+.cmt .i{--icon:15px;color:var(--c-commute)}
+.cmt{gap:2px 6px}
+/* commute fields, place search and travel mode, in the block editor */
+.seg--type{display:flex;width:100%}
+.seg--type>button{flex:1 1 0;gap:6px}
+.seg--type .i{--icon:17px}
+.ed__cm{display:grid;gap:var(--s-4)}
+.ed__cm[hidden]{display:none}
 .seg--modes{display:flex;width:100%}
 .seg--modes>button{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 var(--s-1);min-height:38px;font-size:var(--t-sm)}
 .seg--modes .i{--icon:17px}

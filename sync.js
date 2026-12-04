@@ -14,7 +14,7 @@
 // - Nothing is uploaded until the first answer from the server has been merged in, so a slow
 //   or offline start can never overwrite the cloud with older local data.
 //
-// Cloud layout: planners/{uid} = {base, at, bed, bedAt}; planners/{uid}/days/{YYYY-MM-DD} = {j, at}.
+// Cloud layout: planners/{uid} = {base, at, bed, bedAt, home, homeAt} (home: the commute start, {l, lp}); planners/{uid}/days/{YYYY-MM-DD} = {j, at}.
 // j, base and bed are JSON text; j is null when the day was cleared (a tombstone, so the clear syncs).
 // bed is the routine's lights-out time, its own part with its own edit time; a day's own bedtime travels inside j.
 
@@ -44,7 +44,8 @@ async function start() {
   // ---- local change tracking -------------------------------------------------------------
 
   function partsOf(st) {
-    const out = { base: JSON.stringify(st.base || []), bed: JSON.stringify(Number.isFinite(st.bed) ? st.bed : null) };
+    const out = { base: JSON.stringify(st.base || []), bed: JSON.stringify(Number.isFinite(st.bed) ? st.bed : null),
+      home: JSON.stringify(st.home && st.home.lp ? st.home : null) };
     for (const k in st.days || {}) out["d:" + k] = JSON.stringify(st.days[k]);
     return out;
   }
@@ -96,6 +97,7 @@ async function start() {
     try { st.base = JSON.parse(meta.p.base.j); } catch (e) { ok = false; }
     if (!Array.isArray(st.base)) ok = false;
     try { const b = meta.p.bed ? JSON.parse(meta.p.bed.j) : null; if (Number.isFinite(b)) st.bed = b; else delete st.bed; } catch (e) {}
+    try { const h = meta.p.home ? JSON.parse(meta.p.home.j) : null; if (h && h.lp) st.home = h; else delete st.home; } catch (e) {}
     st.days = {};
     for (const n in meta.p) {
       if (!n.startsWith("d:") || meta.p[n].j === null) continue;
@@ -110,7 +112,8 @@ async function start() {
     if (!snap.metadata.hasPendingWrites && snap.exists()) {
       const d = snap.data();
       const a = take("base", d.base, d.at), b = typeof d.bed === "string" && take("bed", d.bed, d.bedAt);
-      if (a || b) applyToPlanner(); else writeMeta();
+      const h = typeof d.home === "string" && take("home", d.home, d.homeAt);
+      if (a || b || h) applyToPlanner(); else writeMeta();
     }
     if (!snap.metadata.fromCache) markReady("base");
   }
@@ -152,6 +155,7 @@ async function start() {
           // merge, so the routine and its bedtime (two fields of one doc) never overwrite each other
           if (n === "base") batch.set(fb.doc(db, "planners", uid), { base: j, at }, { merge: true });
           else if (n === "bed") batch.set(fb.doc(db, "planners", uid), { bed: j, bedAt: at }, { merge: true });
+          else if (n === "home") batch.set(fb.doc(db, "planners", uid), { home: j, homeAt: at }, { merge: true });
           else batch.set(fb.doc(db, "planners", uid, "days", n.slice(2)), { j, at });
         });
         await batch.commit();
