@@ -241,8 +241,9 @@ async function start() {
 #acctSlot .who span{color:var(--mute);font-size:13px;word-break:break-all}
 #acctSlot .st{padding:0 14px 6px;font-size:13px;color:var(--mute)}
 #acctSlot .st.error{color:#c62f4f}
-@media(max-width:600px){.acct .nm,.acct.out span{display:none}.acct{padding:0 6px}.acct.out{padding:0;width:44px;justify-content:center}}
-@media(max-width:420px){#syncSlot{display:none}}`;
+@media(max-width:600px){.acct .nm,.acct.out span{display:none}.acct{padding:0 6px}.acct.out{padding:0;width:44px;justify-content:center}}`;
+  // The older header has no room for the chip on the narrowest phones; sign-in stays in the ⋯ menu there.
+  if (!document.getElementById("menuB")) css.textContent += "@media(max-width:420px){#syncSlot{display:none}}";
   document.head.appendChild(css);
 
   const G = `<svg class="gl" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>`;
@@ -254,7 +255,10 @@ async function start() {
     error: ""
   };
   const $ = id => document.getElementById(id);
-  function openMenu() { const m = $("menu"); if (m) m.open = true; }
+  // The ⋯ menu is a <details> in older layouts and a <dialog> sheet (opened by #menuB) in newer ones.
+  const isSheet = () => { const m = $("menu"); return !!(m && m.tagName === "DIALOG"); };
+  function openMenu() { const m = $("menu"); if (!m || m.open) return; if (isSheet()) { const b = $("menuB"); if (b) b.click(); } else m.open = true; }
+  function closeMenu() { const m = $("menu"); if (!m || !m.open) return; if (P.closeMenu) P.closeMenu(); else if (isSheet()) m.close(); else m.open = false; }
 
   function setStatus(s) { status = s; if (s !== "error") lastErr = ""; render(); }
 
@@ -263,7 +267,7 @@ async function start() {
     if (!slot || !acct) return;
     if (!user) {
       slot.innerHTML = `<button type="button" class="acct out" id="syncIn" aria-label="Sign in with Google" title="Sign in with Google to sync your devices">${G}<span>Sign in</span></button>`;
-      acct.innerHTML = `<button type="button" id="syncIn2">Sign in with Google</button><div class="st${lastErr ? " error" : ""}">${esc(lastErr || "Sign in to keep your planner in sync across your devices.")}</div>`;
+      acct.innerHTML = `<button type="button" class="menu__item" role="menuitem" id="syncIn2">Sign in with Google</button><div class="st${lastErr ? " error" : ""}">${esc(lastErr || "Sign in to keep your planner in sync across your devices.")}</div>`;
       wire();
       return;
     }
@@ -271,7 +275,7 @@ async function start() {
     const shown = navigator.onLine === false && status !== "error" ? "offline" : status;
     const msg = shown === "error" ? lastErr : words[shown];
     slot.innerHTML = `<button type="button" class="acct" id="syncChip" title="${esc(name)}" aria-label="Account: ${esc(name)}. ${esc(msg)}"><span class="av">${esc(name.trim()[0] || "?").toUpperCase()}<i class="sd ${shown}"></i></span><span class="nm">${esc(name.split(" ")[0])}</span></button>`;
-    acct.innerHTML = `<div class="who"><b>${esc(user.displayName || "Signed in")}</b><span>${esc(user.email || "")}</span></div><div class="st ${shown}" role="status">${esc(msg)}</div><button type="button" id="syncOut">Sign out</button>`;
+    acct.innerHTML = `<div class="who"><b>${esc(user.displayName || "Signed in")}</b><span>${esc(user.email || "")}</span></div><div class="st ${shown}" role="status">${esc(msg)}</div><button type="button" class="menu__item" role="menuitem" id="syncOut">Sign out</button>`;
     wire();
   }
 
@@ -279,8 +283,8 @@ async function start() {
   // "click outside closes the menu" handler doesn't undo the chip's toggle.
   function wire() {
     const on = (id, fn) => { const b = $(id); if (b) b.onclick = ev => { ev.stopPropagation(); fn(); }; };
-    const close = () => { const m = $("menu"); if (m) m.open = false; };
-    on("syncChip", () => { const m = $("menu"); if (m) m.open = !m.open; });
+    const close = closeMenu;
+    on("syncChip", () => { const m = $("menu"); if (m && m.open) closeMenu(); else openMenu(); });
     on("syncIn", () => { close(); signIn(); });
     on("syncIn2", () => { close(); signIn(); });
     on("syncOut", () => { close(); signOutNow(); });
