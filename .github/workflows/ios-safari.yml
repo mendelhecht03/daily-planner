@@ -52,6 +52,9 @@ jobs:
           cat device.txt
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
+          # Open Safari once so its first-launch setup is done before the driver connects.
+          xcrun simctl launch "$UDID" com.apple.mobilesafari
+          sleep 20
 
       - name: Turn on Safari automation
         run: |

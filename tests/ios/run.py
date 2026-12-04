@@ -51,13 +51,17 @@ opts.set_capability("safari:useSimulator", True)
 if UDID:
     opts.set_capability("safari:deviceUDID", UDID)
 drv = None
-for attempt in range(3):
+# Safari on a fresh simulator is sometimes slow to show up to the driver: restart it and retry.
+for attempt in range(5):
     try:
         drv = webdriver.Safari(options=opts)
         break
     except Exception as e:
-        print(f"session attempt {attempt + 1} failed: {e}")
-        time.sleep(10)
+        print(f"session attempt {attempt + 1} failed: {str(e).splitlines()[0][:200]}")
+        if UDID:
+            subprocess.run(["xcrun", "simctl", "terminate", UDID, "com.apple.mobilesafari"], capture_output=True)
+            subprocess.run(["xcrun", "simctl", "launch", UDID, "com.apple.mobilesafari"], capture_output=True)
+        time.sleep(20)
 if not drv:
     sys.exit("Could not start a Safari session on the simulator")
 
