@@ -8,7 +8,8 @@ body{margin:0;background:var(--c-bg);color:var(--c-ink);font:var(--t-base)/var(-
   -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 h1,h2,h3{font-family:var(--f-display);margin:0;letter-spacing:-.01em;line-height:var(--lh-tight)}
 button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
-button{touch-action:manipulation}
+/* no double-tap zoom, so quick taps (checking blocks off in a row) never zoom the page; pinch zoom still works */
+html,button,[role=button],.sheet,.lb,.wheel__col{touch-action:manipulation}
 [hidden]{display:none!important}
 .vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 ::-webkit-scrollbar{width:10px;height:10px}
@@ -16,9 +17,11 @@ button{touch-action:manipulation}
 ::-webkit-scrollbar-track{background:transparent}
 ::selection{background:var(--c-accent-soft)}
 
-/* One focus ring everywhere: shown for keyboard, never after a tap. */
+/* One focus ring everywhere: shown for keyboard, never after a tap. Safari doesn't focus a button you tap,
+   so it treats the focus a sheet moves in for you as keyboard focus; ui.js marks real keyboard use with .is-kbd. */
 :focus{outline:none}
 :focus-visible{outline:2px solid var(--c-focus);outline-offset:2px;border-radius:var(--r-sm)}
+:root:not(.is-kbd) :focus-visible{outline:none!important}
 
 /* ---------- icon ---------- */
 .i{width:var(--icon);height:var(--icon);flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;display:block}

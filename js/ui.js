@@ -23,6 +23,15 @@ const P={
 };
 const icon=(n,cls="")=>`<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${P[n]||""}</svg>`;
 
+/* ---------- input modality ---------- */
+// Focus rings are for the keyboard. Safari never focuses a tapped button, so when a sheet moves focus in for you
+// it shows the ring as if you'd tabbed there. Track how you last interacted and only allow rings after a key.
+const root=document.documentElement;
+addEventListener("keydown",ev=>{if(!ev.metaKey&&!ev.ctrlKey&&!ev.altKey&&ev.key!=="Shift")root.classList.add("is-kbd")},true);
+addEventListener("pointerdown",()=>root.classList.remove("is-kbd"),true);
+// iOS only shows :active (press feedback) on pages that listen for touches.
+addEventListener("touchstart",()=>{},{passive:true});
+
 /* ---------- sheet ---------- */
 const wide=()=>matchMedia("(min-width:640px)").matches;
 const fine=()=>matchMedia("(pointer:fine)").matches;
@@ -30,7 +39,7 @@ const slow=()=>parseFloat(getComputedStyle(document.documentElement).getProperty
 // Open a <dialog class="sheet">. opts.anchor {x,y} shows it as a small popover at the pointer (mouse only, wide screens).
 // iOS doesn't shrink the page for the on-screen keyboard; it covers the bottom of it. Track the visible
 // area so a bottom sheet sits on top of the keyboard instead of behind it, and never taller than what's visible.
-const vv=window.visualViewport,root=document.documentElement;
+const vv=window.visualViewport;
 function syncVV(){if(!vv)return;
   const kb=Math.max(0,Math.round(innerHeight-(vv.height+vv.offsetTop)));
   root.style.setProperty("--kb",kb+"px");root.style.setProperty("--vvh",Math.round(vv.height)+"px");
@@ -46,8 +55,10 @@ function openSheet(dlg,opts={}){
   const anchored=!!(opts.anchor&&wide()&&fine());
   dlg.classList.toggle("is-anchored",anchored);
   if(!dlg._wired){dlg._wired=true;
-    // a tap on the scrim lands on the <dialog> itself, outside the panel
-    dlg.addEventListener("click",ev=>{if(ev.target===dlg)closeSheet(dlg)});
+    // A tap on the scrim lands on the <dialog> itself, outside the panel. Only close when the press also started
+    // there: lifting the finger from the press-and-hold that opened a sheet (or ending a drag) must not close it.
+    dlg.addEventListener("pointerdown",ev=>{dlg._downScrim=ev.target===dlg});
+    dlg.addEventListener("click",ev=>{if(ev.target===dlg&&dlg._downScrim)closeSheet(dlg);dlg._downScrim=false});
     dlg.addEventListener("cancel",ev=>{ev.preventDefault();closeSheet(dlg)});
     dlg.addEventListener("close",()=>{dlg.classList.remove("is-closing","is-anchored");dlg.style.left=dlg.style.top="";
       const b=dlg._back;if(b&&b.isConnected&&!dlg._noReturn)b.focus({preventScroll:true});dlg._noReturn=false;
@@ -152,9 +163,15 @@ function time({title,value,back}){
       el.setAttribute("aria-valuenow",c.i);el.setAttribute("aria-valuemin",0);el.setAttribute("aria-valuemax",c.items.length-1);el.setAttribute("aria-valuetext",c.items[c.i].t)});
       d.querySelector("[data-live]").textContent=fmt(cur())};
     const set=(ci,k,smooth)=>{const c=cols[ci];c.i=Math.max(0,Math.min(c.items.length-1,k));els[ci].scrollTo({top:c.i*row(),behavior:smooth&&slow()?"smooth":"auto"});paint()};
-    els.forEach((el,ci)=>{let t=0;
-      el.addEventListener("scroll",()=>{clearTimeout(t);const k=Math.round(el.scrollTop/row());if(k!==cols[ci].i){cols[ci].i=Math.max(0,Math.min(cols[ci].items.length-1,k));paint()}
-        t=setTimeout(()=>{if(Math.abs(el.scrollTop-cols[ci].i*row())>1)el.scrollTo({top:cols[ci].i*row(),behavior:"smooth"})},140)},{passive:true});
+    els.forEach((el,ci)=>{let t=0,held=false;
+      // Settle on the nearest row once scrolling stops, but never while a finger is still on the wheel:
+      // pulling it out from under the finger is what makes a wheel feel like it's fighting you.
+      const settle=()=>{clearTimeout(t);t=setTimeout(()=>{if(!held&&Math.abs(el.scrollTop-cols[ci].i*row())>1)el.scrollTo({top:cols[ci].i*row(),behavior:"smooth"})},140)};
+      el.addEventListener("touchstart",()=>{held=true;clearTimeout(t)},{passive:true});
+      el.addEventListener("touchend",()=>{held=false;settle()},{passive:true});
+      el.addEventListener("touchcancel",()=>{held=false;settle()},{passive:true});
+      el.addEventListener("scroll",()=>{const k=Math.round(el.scrollTop/row());if(k!==cols[ci].i){cols[ci].i=Math.max(0,Math.min(cols[ci].items.length-1,k));paint()}
+        if(!held)settle()},{passive:true});
       el.addEventListener("click",ev=>{const o=ev.target.closest(".wheel__opt");if(o)set(ci,+o.dataset.k,true)});
       el.addEventListener("keydown",ev=>{const c=cols[ci],n=c.items.length,map={ArrowDown:1,ArrowUp:-1,PageDown:3,PageUp:-3};
         if(ev.key in map){ev.preventDefault();set(ci,ci<2?(c.i+map[ev.key]+n)%n:c.i+Math.sign(map[ev.key]),true)}
