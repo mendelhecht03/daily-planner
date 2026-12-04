@@ -1,0 +1,5 @@
+node_modules/
+dist/
+bundle/server/
+bundle/icon.png
+*.mcpb

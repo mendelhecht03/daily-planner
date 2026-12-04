@@ -1,0 +1,27 @@
+{
+  "name": "daily-planner-mcp",
+  "version": "1.0.0",
+  "description": "MCP server that lets AI assistants read and change Daily Planner, syncing live to the app.",
+  "private": true,
+  "type": "module",
+  "main": "dist/server.js",
+  "bin": { "daily-planner-mcp": "dist/server.js" },
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node dist/server.js",
+    "login": "node dist/server.js login",
+    "test": "node --test test/model.test.js",
+    "test:e2e": "node test/e2e.mjs",
+    "pack": "npm run build && mcpb pack bundle daily-planner.mcpb"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@anthropic-ai/mcpb": "^2.1.2",
+    "esbuild": "^0.25.0",
+    "firebase": "^13.4.0"
+  }
+}

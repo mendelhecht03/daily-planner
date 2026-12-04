@@ -1,0 +1,36 @@
+{
+  "manifest_version": "0.3",
+  "name": "daily-planner",
+  "display_name": "Daily Planner",
+  "version": "1.0.0",
+  "description": "Read and change your Daily Planner: blocks, routine, check marks and Top 3. Changes sync live to the app.",
+  "long_description": "Lets Claude see and edit your Daily Planner. It signs in with the same Google account as the app (a one-time sign-in in your browser) and works through the planner's own Firebase project, so it can only reach your planner, and every change shows up on your phone within a second or two.",
+  "author": { "name": "mendelhecht03", "url": "https://github.com/mendelhecht03" },
+  "repository": { "type": "git", "url": "https://github.com/mendelhecht03/daily-planner" },
+  "homepage": "https://mendelhecht03.github.io/daily-planner/",
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server/server.js",
+    "mcp_config": { "command": "node", "args": ["${__dirname}/server/server.js"] }
+  },
+  "tools": [
+    { "name": "get_day", "description": "A day's blocks, check marks, Top 3 and progress" },
+    { "name": "get_days", "description": "Summary of a range of days" },
+    { "name": "get_routine", "description": "The routine every day starts from" },
+    { "name": "add_block", "description": "Add a block to a day or the routine" },
+    { "name": "update_block", "description": "Rename or retime a block" },
+    { "name": "delete_block", "description": "Remove a block" },
+    { "name": "set_block_done", "description": "Check a block off" },
+    { "name": "skip_block", "description": "Skip or unskip a block for a day" },
+    { "name": "revert_block", "description": "Put a block back to the routine" },
+    { "name": "set_priority", "description": "Set a Top 3 priority" },
+    { "name": "carry_unfinished", "description": "Carry unfinished Top 3 to the next day" },
+    { "name": "reset_day", "description": "Clear a day's changes" },
+    { "name": "undo_last_change", "description": "Undo the last change made by Claude" },
+    { "name": "planner_account", "description": "See, switch or forget the planner sign-in" }
+  ],
+  "keywords": ["planner", "calendar", "routine", "productivity"],
+  "license": "MIT",
+  "compatibility": { "platforms": ["win32", "darwin", "linux"], "runtimes": { "node": ">=18.0.0" } }
+}
