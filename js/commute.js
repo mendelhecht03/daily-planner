@@ -1,6 +1,7 @@
-/* Places and travel time, from Google Maps Platform (Places API (New) for search, Routes API for travel time).
-   Off until maps-config.js sets window.PLANNER_MAPS = {key: "..."}: then blocks can have a place, and the
-   schedule shows how long it takes to get from one place to the next. No Google script is loaded; the two
+/* Commute blocks: places and travel time from Google Maps Platform (Places API (New) for search, Routes API
+   for travel time). Off until maps-config.js sets window.PLANNER_MAPS = {key: "..."}: then "Add a block" can
+   add a Commute, which goes from Home (or where you are now, or another place) to a destination, and its
+   length is the travel time. No Google script is loaded; the two
    REST endpoints are called directly, and travel times are cached on the device so a day costs a handful of
    requests, not one per redraw. Exposed as DP.commute. */
 (function(){
@@ -12,9 +13,9 @@ const {esc,fmt,fh,parse,store}=DP,{icon,openSheet,closeSheet}=DP.ui;
 /* ---------- travel modes ---------- */
 const MODES=[
   {id:"walk",api:"WALK",label:"Walk",verb:"walk",icon:"walk"},
-  {id:"bike",api:"BICYCLE",label:"Bike",verb:"bike",icon:"bike"},
+  {id:"bike",api:"BICYCLE",label:"Bike",verb:"bike ride",icon:"bike"},
   {id:"drive",api:"DRIVE",label:"Drive",verb:"drive",icon:"car"},
-  {id:"transit",api:"TRANSIT",label:"Transit",verb:"transit",icon:"transit"},
+  {id:"transit",api:"TRANSIT",label:"Transit",verb:"by transit",icon:"transit"},
 ];
 const modeOf=id=>MODES.find(m=>m.id===id)||null;
 // The mode a new place starts with: the one you picked last on this device.
@@ -33,21 +34,21 @@ const failed={},inflight={},subs=[];
 const onChange=fn=>subs.push(fn);
 let changeT=0;const changed=()=>{clearTimeout(changeT);changeT=setTimeout(()=>subs.forEach(f=>{try{f()}catch(e){}}),60)};
 
-// The moment you need to arrive, moved forward by whole weeks if it has passed: Google only plans
-// traffic and transit for the future, and next week's same weekday and hour is the best stand-in.
-function arriveAt(dayKey,min){
+// The moment you leave, moved forward by whole weeks if it has passed: Google only plans traffic and
+// transit for the future, and next week's same weekday and hour is the best stand-in.
+function leaveAt(dayKey,min){
   const d=parse(dayKey);d.setHours(0,min,0,0);
   while(d.getTime()<Date.now()+60e3)d.setDate(d.getDate()+7);
   return d;
 }
 const slotOf=(mode,d)=>mode==="walk"||mode==="bike"?"":`${d.getDay()%6===0?"we":"wd"}${d.getHours()}`;
 
+// A start or end is a place id, or "lat,lng" for where you are now.
+const wp=x=>/^-?[\d.]+,-?[\d.]+$/.test(x)?{location:{latLng:{latitude:+x.split(",")[0],longitude:+x.split(",")[1]}}}:{placeId:x};
 async function fetchRoute(from,to,mode,at){
-  const m=modeOf(mode),body={origin:{placeId:from},destination:{placeId:to},travelMode:m.api};
-  if(mode==="drive"){body.routingPreference="TRAFFIC_AWARE";
-    // aim to leave about as long before the block as a typical city drive; close enough for the traffic model
-    body.departureTime=new Date(Math.max(at.getTime()-25*60e3,Date.now()+60e3)).toISOString()}
-  else if(mode==="transit")body.arrivalTime=at.toISOString();
+  const m=modeOf(mode),body={origin:wp(from),destination:wp(to),travelMode:m.api};
+  if(mode==="drive")body.routingPreference="TRAFFIC_AWARE";
+  if(mode==="drive"||mode==="transit")body.departureTime=at.toISOString();
   const r=await fetch("https://routes.googleapis.com/directions/v2:computeRoutes",{method:"POST",
     headers:{"Content-Type":"application/json","X-Goog-Api-Key":KEY,"X-Goog-FieldMask":"routes.duration"},body:JSON.stringify(body)});
   if(!r.ok)throw new Error("routes "+r.status);
@@ -56,9 +57,9 @@ async function fetchRoute(from,to,mode,at){
 }
 // Minutes from one place to another, or: null while it's being looked up, -1 when there's no route,
 // -2 when the lookup failed (offline, quota). Starts the lookup if needed; onChange fires when it lands.
-function minutes(from,to,mode,dayKey,arriveMin){
+function minutes(from,to,mode,dayKey,leaveMin){
   if(!KEY||!from||!to||!modeOf(mode))return -2;
-  const at=arriveAt(dayKey,arriveMin),k=`${from}>${to}>${mode}>${slotOf(mode,at)}`,c=cache[k];
+  const at=leaveAt(dayKey,leaveMin),k=`${from}>${to}>${mode}>${slotOf(mode,at)}`,c=cache[k];
   if(c)return c.m;
   if(failed[k]&&Date.now()-failed[k]<RETRY)return -2;
   if(!inflight[k]){
@@ -71,34 +72,35 @@ function minutes(from,to,mode,dayKey,arriveMin){
   return null;
 }
 // Look up every mode at once (for the mode picker), waiting up to `wait` ms for answers.
-function allModes(from,to,dayKey,arriveMin,wait=1500){
-  MODES.forEach(m=>minutes(from,to,m.id,dayKey,arriveMin));
-  const ps=Object.values(inflight);
-  return Promise.race([Promise.allSettled(ps),new Promise(r=>setTimeout(r,wait))])
-    .then(()=>Object.fromEntries(MODES.map(m=>[m.id,minutes(from,to,m.id,dayKey,arriveMin)])));
+function allModes(from,to,dayKey,leaveMin){
+  return Object.fromEntries(MODES.map(m=>[m.id,minutes(from,to,m.id,dayKey,leaveMin)]));
 }
 
-/* ---------- the legs of a day ---------- */
-// Walk the day's blocks in order, remembering the last place you were. Each block at a different place
-// gets a leg: where from, how, and how long. Blocks with no place (like "Commute") can happen on the way,
-// so the time free to travel runs from the end of the last block with a place to the start of this one.
-function legs(bs,dayKey){
-  if(!KEY)return [];
-  const out=[];let at=null;
-  bs.forEach(b=>{
-    if(b.skip||!b.lp)return;
-    if(at&&at.lp!==b.lp){const mode=modeOf(b.m)?b.m:lastMode(),min=minutes(at.lp,b.lp,mode,dayKey,b.s);
-      out.push({to:b,from:at,mode,min,leave:min>0?b.s-min:null,free:Math.max(0,b.s-at.e)})}
-    if(!at||at.lp!==b.lp||b.e>at.e)at=b;
-  });
-  return out;
+/* ---------- where you are now ---------- */
+// The last fix, rounded to about 100 m so travel times can be cached; a new one is asked for at most
+// every 5 minutes, and only when a commute starts from "where I am".
+let herePos=null,hereAt=0,hereErr="";
+function here(){
+  if(!navigator.geolocation)hereErr="This device can't share its location.";
+  else if(Date.now()-hereAt>5*60e3){hereAt=Date.now();
+    navigator.geolocation.getCurrentPosition(p=>{const v=p.coords.latitude.toFixed(3)+","+p.coords.longitude.toFixed(3);hereErr="";if(v!==herePos){herePos=v;changed()}},
+      e=>{hereErr=e.code===1?"Location is off for the planner.":"Couldn't find where you are.";hereAt=Date.now()-4*60e3;changed()},{maximumAge:5*60e3,timeout:15e3})}
+  return herePos;
 }
-const legText=g=>{const m=modeOf(g.mode);
-  if(g.min===null)return `${m.label} · working out the time…`;
-  if(g.min===-1)return `No ${m.label.toLowerCase()} route from ${g.from.l}`;
-  if(g.min===-2)return `${m.label} · travel time unavailable`;
-  return `<b>${fh(g.min)}</b> ${m.verb} · leave ${fmt(g.leave)}`;
-};
+
+/* ---------- a commute block ---------- */
+// Where a commute starts: Home (st.home), where you are now, or a place of its own.
+function startOf(b,home){
+  if(b.f==="here")return {id:here(),l:"Current location",err:herePos?"":hereErr};
+  if(b.f==="place"&&b.flp)return {id:b.flp,l:b.fl};
+  return home&&home.lp?{id:home.lp,l:"Home"}:{id:null,l:"Home",err:"Set your home address"};
+}
+// {min, from, mode} for a commute block on a day; min as minutes() returns it.
+function trip(b,home,dayKey){
+  const from=startOf(b,home),mode=modeOf(b.m)?b.m:lastMode();
+  const min=!b.lp?-2:from.id?minutes(from.id,b.lp,mode,dayKey,b.s):from.err?-3:null;
+  return {min,from,mode};
+}
 
 /* ---------- place search ---------- */
 async function autocomplete(input,session,signal){
@@ -112,12 +114,12 @@ async function autocomplete(input,session,signal){
 }
 const token=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
 // Search for a place. recent: [{l,lp}] shown before you type. Resolves with {l,lp}, null to clear, or undefined if dismissed.
-function placeSheet({value,recent=[],back}){
+function placeSheet({value,recent=[],back,title="Place"}){
   return new Promise(res=>{
     let out,results=[],ctl=null,t=0;const session=token();
-    const d=document.createElement("dialog");d.className="sheet";d.setAttribute("aria-label","Place");
+    const d=document.createElement("dialog");d.className="sheet";d.setAttribute("aria-label",title);
     d.innerHTML=`<div class="sheet__in" tabindex="-1"><div class="sheet__grab" aria-hidden="true"></div>
-      <div class="sheet__hd"><h2 class="sheet__title">Place</h2></div>
+      <div class="sheet__hd"><h2 class="sheet__title">${esc(title)}</h2></div>
       <label class="field plq"><span class="vh">Search for a place</span>${icon("search")}<input class="input" type="text" placeholder="Search places" autocomplete="off" enterkeyhint="search" aria-controls="plList" aria-autocomplete="list"></label>
       <div class="lb pl" id="plList" role="listbox" aria-label="Places"></div>
       <p class="pl__by">Places from Google Maps</p></div>`;
@@ -148,5 +150,5 @@ function placeSheet({value,recent=[],back}){
   });
 }
 
-DP.commute={on:!!KEY,MODES,modeOf,lastMode,setLastMode,minutes,allModes,legs,legText,placeSheet,onChange};
+DP.commute={on:!!KEY,MODES,modeOf,lastMode,setLastMode,minutes,allModes,here,startOf,trip,placeSheet,onChange};
 })();

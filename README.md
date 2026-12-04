@@ -49,13 +49,16 @@ These config values are public identifiers, not secrets; the Firestore rules are
 
 ## Commute times
 
-Give a block a **place** (in the block editor, search Google Maps places) and the schedule shows how long it takes to get there from the last place you were, as a quiet dotted line just above the block: "18 min bike · leave 7:42 AM". When you'd arrive late leaving after the previous place's block ends, it says by how much.
+A **Commute** is its own kind of block, in its own colour. Tap **Add a block**, switch **Block** to **Commute**, and pick where you're going: the planner works out the travel time and sets the block's length to it.
 
-- **How you get there**: Walk, Bike, Drive or Transit, chosen per block under "Getting there" in the editor, or by tapping the travel line, which lists every mode with its time. In My day the choice is for that day; in Routine (or with "Also change my routine") it's every day. A new place starts with the mode you picked last.
-- **Blocks with no place** (like "Commute / Morning Prep") are assumed to happen on the way, so travel time can use them.
-- **Leave reminder**: within 30 minutes of when you need to leave, the line under the ribbon says "Leave at 7:42 AM for Office" (or "Leave now"). The ribbon shows travel as a thin line under the blocks.
-- **Driving** uses Google's traffic prediction for that time of day; **transit** uses the timetable for arriving on time. For a day in the past, the same weekday and hour next week stands in.
-- **Places sync** with the rest of the planner. Travel times are cached on each device (30 days, per hour for driving and transit), so a normal day costs a handful of requests.
+- **Going to**: search Google Maps places; places you've used before are one tap away. The name fills in as "Commute to Office" unless you type your own.
+- **Starting from**: **Home** by default (set once from the ⋯ menu, or the first time you need it), **Current location** (asks the phone where it is, each time you look), or any other place.
+- **Getting there**: Walk, Bike, Drive or Transit. The editor shows the time and when you'll arrive ("24 min by transit · arrive 7:54 AM") and moves Until to match, unless you set Until yourself.
+- **In the schedule**: under the commute, "Home to Office · 24 min". If the trip now takes longer than the block (traffic, a slower mode), it says by how much in the warning colour.
+- **Leave reminder**: within 30 minutes of a commute, the line under the ribbon says "Leave at 7:30 AM for Office".
+- A block named like a commute (such as "Commute / Morning Prep") also offers the Block/Commute switch when you edit it, so an existing one can be turned into a real commute. Other blocks' editors don't change.
+- Driving uses Google's traffic prediction for the time you leave; transit uses the timetable. For a day in the past, the same weekday and hour next week stands in.
+- The home address syncs with the rest of the planner. Travel times are cached on each device (30 days, per hour for driving and transit).
 
 It uses Google's Routes API and Places API (New), called straight from the browser. It's off until `maps-config.js` has a key; while it's `null` nothing changes and no request is made.
 

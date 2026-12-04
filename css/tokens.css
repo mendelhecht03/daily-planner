@@ -32,6 +32,7 @@
   --c-brand-soft:color-mix(in srgb,var(--c-brand) 9%,var(--c-bg));
   --c-brand-tint:color-mix(in srgb,var(--c-brand) 5%,var(--c-bg));
   --c-block:#7b8290;          /* a planned block when categories are off */
+  --c-commute:#0b8fa3;        /* commute blocks, always */
 
   /* colour: categories (used only when categories are on) */
   --c-cat-deep:#3b4fd8;--c-cat-meet:#b87800;--c-cat-health:#00a862;--c-cat-pers:#d94f78;--c-cat-buf:#8d939b;
@@ -78,7 +79,7 @@
     --c-ink:#ececf0;--c-ink-2:#a2a5ad;--c-ink-3:#6f737b;--c-on-ink:#0f1012;
     --c-line:#26282d;--c-line-2:#33353b;
     --c-accent:#1fc27c;--c-accent-strong:#0a7446;--c-accent-soft:rgb(31 194 124/.16);
-    --c-danger:#ff6b86;--c-warn:#e0a040;--c-focus:#8c9bff;--c-block:#6f7685;
+    --c-danger:#ff6b86;--c-warn:#e0a040;--c-focus:#8c9bff;--c-block:#6f7685;--c-commute:#38bfd2;
     --c-brand:#8c9bff;--c-on-brand:#0f1012;--c-brand-soft:color-mix(in srgb,var(--c-brand) 14%,var(--c-bg));--c-brand-tint:color-mix(in srgb,var(--c-brand) 7%,var(--c-bg));
     --e-2:0 8px 24px rgb(0 0 0/.5);--e-3:0 18px 48px rgb(0 0 0/.6);
   }
