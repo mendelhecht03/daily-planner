@@ -8,4 +8,4 @@
 // The key is visible to anyone who opens the site, like every browser key. What keeps it safe is
 // how it's restricted in Google Cloud: only this site may use it, only for the Routes and Places
 // APIs, with a daily cap that stays inside Google's free monthly allowance.
-window.PLANNER_MAPS = null;
+window.PLANNER_MAPS = { key: "AIzaSyAvxWPDlnE_2YUn7UdWQwYeiIvJFMNECq8" };
