@@ -26,6 +26,17 @@ return {open:o, focused:a&&a!==document.body?(a.id||a.tagName.toLowerCase()+'.'+
  scrollY:Math.round(scrollY), vv:window.visualViewport?Math.round(visualViewport.height):null, errors:__iosErr.splice(0)};
 """
 
+DESCRIBE = """const e=arguments[0],r=e.getBoundingClientRect();
+return {text:(e.innerText||e.value||e.getAttribute('aria-label')||'').trim().slice(0,40), x:Math.round(r.x), y:Math.round(r.y), w:Math.round(r.width), h:Math.round(r.height)};"""
+
+def visible(sel):
+    """First match that is actually on the page (hidden matches can't be tapped)."""
+    els = drv.find_elements(By.CSS_SELECTOR, sel)
+    for e in els:
+        if e.is_displayed():
+            return e
+    raise RuntimeError(f"no visible match for {sel} ({len(els)} hidden)")
+
 def shot(name):
     path = os.path.join(OUT, f"{name}.png")
     if UDID:  # whole phone screen, Safari's toolbars included
@@ -61,10 +72,11 @@ try:
         entry = {"step": i, **st}
         try:
             if "tap" in st:
-                el = drv.find_element(By.CSS_SELECTOR, st["tap"])
+                el = visible(st["tap"])
+                entry["target"] = drv.execute_script(DESCRIBE, el)
                 el.click()  # safaridriver turns this into a real touch
             if "type" in st:
-                drv.find_element(By.CSS_SELECTOR, st["type"]).send_keys(st["text"])
+                visible(st["type"]).send_keys(st["text"])
             if "js" in st:
                 entry["js_result"] = drv.execute_script(st["js"])
             time.sleep(st.get("wait", 1.2))

@@ -23,6 +23,8 @@ concurrency:
 jobs:
   safari:
     runs-on: macos-15
+    permissions:
+      contents: write
     timeout-minutes: 30
     env:
       OUT_DIR: ios-results
@@ -82,6 +84,22 @@ jobs:
           sleep 1
           kill -INT $REC; wait $REC
           exit $STATUS
+
+      - name: Print report
+        if: always()
+        run: cat "$OUT_DIR/report.json" || true
+
+      # Also push the results to an ios-results/<branch> branch, so they can be
+      # fetched with plain git (some environments can't download artifacts).
+      - name: Push results branch
+        if: always()
+        env:
+          SRC: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          cd "$OUT_DIR" && git init -q -b r && git add -A
+          git -c user.name=ios-check -c user.email=ios-check@users.noreply.github.com commit -qm "iPhone Safari results for $SRC @ ${SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "r:refs/heads/ios-results/$SRC"
 
       - name: Save results
         if: always()
