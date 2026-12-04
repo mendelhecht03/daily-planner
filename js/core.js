@@ -12,7 +12,10 @@ const CATS_ON=false;
 const col=c=>CATS_ON?`var(${(CATS.find(x=>x[0]===c)||CATS[4])[1]})`:"var(--c-block)";
 const R=[["Morning Routine & Hydration",2,"No screens for first 20 mins"],["Exercise / Workout",2],["Shower & Breakfast",2],["Commute / Morning Prep",4],["Email & Daily Planning",1,"Review top 3 priorities"],["Deep Work Block 1",0,"Focus on #1 priority"],["Deep Work Block 1",0],["Deep Work Block 1",0],["Deep Work Block 1",0],["Short Break / Stretch",4],["Team Standup & Syncs",1],["Team Standup & Syncs",1],["Lunch & Walk",2,"Step away from desk"],["Lunch & Walk",2],["Meetings & Collaboration",1],["Meetings & Collaboration",1],["Deep Work Block 2",0],["Deep Work Block 2",0],["Deep Work Block 2",0],["Buffer & Admin Catch-up",4],["Admin, Inbox Zero & Wrap-up",1],["Admin, Inbox Zero & Wrap-up",1],["Shutdown & Tomorrow Prep",1],["Evening Walk / Decompress",2],["Dinner",2],["Dinner",2],["Personal & Family Time",3],["Personal & Family Time",3],["Personal & Family Time",3],["Reading / Leisure",3],["Wind-Down Routine",2],["Screen-Free / Prep for Sleep",3]];
 const DAY0=360,DAY1=1320; // 6 AM and 10 PM: the ribbon always shows at least this span
-const F=["s","e","a","c","n"];
+// Fields a day can change on a routine block. l and lp are the block's place (its name and Google place id),
+// m is how you get there (walk, bike, drive, transit). An empty field and a missing one count as the same.
+const F=["s","e","a","c","n","l","lp","m"];
+const same=(x,y)=>x===y||((x==null||x==="")&&(y==null||y===""));
 
 /* ---------- formatting ---------- */
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
@@ -50,7 +53,7 @@ function eff(base,d,withDay){
   base.forEach(b=>{const o=withDay&&d.ov[b.id];
     if(!o){out.push({...b,kind:"base"});return}
     if(o.hide)return;
-    const x={...b,...o,kind:"base",was:b};x.ed=F.some(f=>f in o&&o[f]!==b[f]);out.push(x)});
+    const x={...b,...o,kind:"base",was:b};x.ed=F.some(f=>f in o&&!same(o[f],b[f]));out.push(x)});
   if(withDay)(d.add||[]).forEach(b=>{const w=b.of&&base.find(x=>x.id===b.of);out.push({...b,kind:"add",ed:true,added:!w,was:w||undefined})});
   return out.filter(b=>b.e>b.s).sort((x,y)=>x.s-y.s||x.e-y.e);
 }
@@ -113,7 +116,7 @@ function makeOps(st,d,inDay){
     const a=d.add.find(b=>b.id===id);
     if(a){Object.assign(a,f);if(!a.skip)delete a.skip;return}
     const b=baseOf(id),o={...(d.ov[id]||{}),...f};delete o.hide;
-    F.forEach(k=>{if(k in o&&o[k]===b[k])delete o[k]});if(!o.skip)delete o.skip;
+    F.forEach(k=>{if(k in o&&same(o[k],b[k]))delete o[k]});if(!o.skip)delete o.skip;
     if(Object.keys(o).length)d.ov[id]=o;else delete d.ov[id];
   }
   function remove(id){
@@ -121,7 +124,7 @@ function makeOps(st,d,inDay){
     if(d.add.some(b=>b.id===id))d.add=d.add.filter(b=>b.id!==id);else d.ov[id]={hide:true};
     delete d.done[id];
   }
-  function add(f){const b={id:nid(),s:f.s,e:f.e,a:f.a,c:f.c,n:f.n||""};if(f.skip)b.skip=true;if(inDay&&f.of)b.of=f.of;(inDay?d.add:st.base).push(b);return b.id}
+  function add(f){const b={id:nid(),s:f.s,e:f.e,a:f.a,c:f.c,n:f.n||""};["l","lp","m"].forEach(k=>{if(f[k])b[k]=f[k]});if(f.skip)b.skip=true;if(inDay&&f.of)b.of=f.of;(inDay?d.add:st.base).push(b);return b.id}
   // Make room for s..e: blocks it fully covers go, blocks it cuts into are shortened, a block it lands inside is split in two.
   function carve(s,e,keep){
     list().forEach(y=>{if(y.id===keep||y.s>=e||y.e<=s)return;

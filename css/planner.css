@@ -107,6 +107,40 @@ aside{display:grid;gap:var(--s-5)}
 .gap__b:active .gap__plus{background:var(--c-surface)}
 .gap__b:focus-visible{outline-offset:-2px}
 
+/* travel between places: a quiet dotted line, the time, and when to leave */
+.list>li.trv{border-top:0}
+.list>li.trv+li{border-top-color:transparent}
+.trv__b{width:100%;min-height:36px;padding:2px 0 var(--s-1);border:0;background:none;text-align:left;cursor:pointer;color:var(--c-ink-2);font-size:var(--t-sm);align-items:center}
+.trv__rail{align-self:stretch;margin:2px 0;background:radial-gradient(circle,var(--c-ink-3) 1px,transparent 1.5px) center top/3px 6px repeat-y}
+.trv__t{grid-column:3/5;display:flex;align-items:center;gap:var(--s-2);min-width:0}
+.trv__t>span{min-width:0;line-height:1.35}
+.trv__t .i{--icon:16px;color:var(--c-ink-3)}
+.trv__t b{color:var(--c-ink);font-weight:600;font-variant-numeric:tabular-nums}
+.trv__t em{font-style:normal;color:var(--c-warn);white-space:nowrap}
+.trv__b[aria-busy=true] .trv__t{opacity:.6}
+@media (hover:hover){.trv__b:hover{color:var(--c-ink)}}
+.trv__b:focus-visible{outline-offset:-2px}
+.trv.is-short .trv__t .i{color:var(--c-warn)}
+.plc{display:inline-flex;align-items:center;gap:3px;min-width:0}
+.plc .i{--icon:13px;color:var(--c-ink-3)}
+/* on the ribbon: a hairline under the time spent getting somewhere */
+.rt{position:absolute;bottom:4px;height:2px;border-radius:1px;background:var(--c-ink-2);opacity:.55;pointer-events:none}
+
+/* place search and travel mode, in the block editor */
+.seg--modes{display:flex;width:100%}
+.seg--modes>button{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 var(--s-1);min-height:38px;font-size:var(--t-sm)}
+.seg--modes .i{--icon:17px}
+@media (max-width:360px){.seg--modes>button span{display:none}}
+.plq{position:relative}
+.plq>.i{position:absolute;left:var(--s-3);top:50%;transform:translateY(-50%);--icon:18px;color:var(--c-ink-3);pointer-events:none}
+.plq .input{padding-left:calc(var(--s-3) + 26px)}
+.pl{margin-top:var(--s-3);min-height:96px;align-content:start}
+.pl .lb__opt>span{display:flex;align-items:center;gap:var(--s-3);min-width:0}
+.pl .lb__opt>span>.i{color:var(--c-ink-3);opacity:1;--icon:18px}
+.pl .lb__opt>span>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pl__note{margin:var(--s-2) var(--s-3);font-size:var(--t-sm);color:var(--c-ink-2)}
+.pl__by{margin:var(--s-3) 0 0;font-size:var(--t-xs);color:var(--c-ink-3);text-align:right}
+
 .end{padding:var(--s-3) 0;color:var(--c-ink-2);font-size:var(--t-sm)}
 .end .tm{font-size:var(--t-lg);color:var(--c-ink-2)}
 .end .body{cursor:default;padding-top:2px;justify-content:flex-start}

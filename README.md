@@ -46,6 +46,36 @@ These config values are public identifiers, not secrets; the Firestore rules are
 - `firestore.rules`, `firebase.json`: security rules, and the settings for the local emulator.
 - `tests/sync-e2e.js`: two simulated devices syncing through the Firebase emulator. Run `npx firebase-tools emulators:start --only auth,firestore --project demo-planner`, serve the folder with a `sync-config.js` that sets `useEmulator: true`, then `node tests/sync-e2e.js http://127.0.0.1:5173/`.
 
+## Commute times
+
+Give a block a **place** (in the block editor, search Google Maps places) and the schedule shows how long it takes to get there from the last place you were, as a quiet dotted line just above the block: "18 min bike · leave 7:42 AM". When you'd arrive late leaving after the previous place's block ends, it says by how much.
+
+- **How you get there**: Walk, Bike, Drive or Transit, chosen per block under "Getting there" in the editor, or by tapping the travel line, which lists every mode with its time. In My day the choice is for that day; in Routine (or with "Also change my routine") it's every day. A new place starts with the mode you picked last.
+- **Blocks with no place** (like "Commute / Morning Prep") are assumed to happen on the way, so travel time can use them.
+- **Leave reminder**: within 30 minutes of when you need to leave, the line under the ribbon says "Leave at 7:42 AM for Office" (or "Leave now"). The ribbon shows travel as a thin line under the blocks.
+- **Driving** uses Google's traffic prediction for that time of day; **transit** uses the timetable for arriving on time. For a day in the past, the same weekday and hour next week stands in.
+- **Places sync** with the rest of the planner. Travel times are cached on each device (30 days, per hour for driving and transit), so a normal day costs a handful of requests.
+
+It uses Google's Routes API and Places API (New), called straight from the browser. It's off until `maps-config.js` has a key; while it's `null` nothing changes and no request is made.
+
+### Turning it on (about 10 minutes)
+
+Google requires a billing account even for free usage, but each API has a free monthly allowance (10,000 place searches; 10,000 travel times, or 5,000 for driving with traffic) and the daily caps below keep usage under it, so the bill stays at $0. A separate Cloud project keeps the Firebase project on its free Spark plan.
+
+1. Open the [Google Cloud console](https://console.cloud.google.com/), click the project picker at the top, **New project**, name it `planner-maps`, **Create**, and select it.
+2. **Billing**: link a billing account (create one if asked; it needs a card).
+3. **APIs & Services > Library**: search for and **Enable** both **Routes API** and **Places API (New)**.
+4. **APIs & Services > Credentials > Create credentials > API key**. Open the new key and set:
+   - **Application restrictions > Websites**: add `https://mendelhecht03.github.io/*`
+   - **API restrictions > Restrict key**: tick **Routes API** and **Places API (New)**. Save.
+5. **Cap the daily usage** (APIs & Services > Enabled APIs > pick the API > **Quotas & System Limits**, edit the per-day request quota):
+   - Routes API: **160 per day** (5,000 free driving-with-traffic requests / 31)
+   - Places API (New), autocomplete: **300 per day**
+6. Optional: **Billing > Budgets & alerts**: a $1 budget emails you if anything is ever charged.
+7. Paste the key into `maps-config.js`: `window.PLANNER_MAPS = { key: "AIza..." };` and push.
+
+The key is public, like the Firebase config: anyone can read it from the site. The website restriction stops other sites from using it in a browser, the API restriction limits it to these two APIs, and the daily caps limit what anyone could run up even by faking the site's address.
+
 ## Controlling it from an AI assistant
 
 `mcp/` is an MCP server that lets Claude (or any MCP app) read and change the planner: blocks, the routine, check marks and Top 3. It signs in with the same Google account and writes to the same cloud copy, so changes show up live on every device. See [mcp/README.md](mcp/README.md) for setup.
@@ -57,6 +87,7 @@ These config values are public identifiers, not secrets; the Firestore rules are
 - `css/components.css`: shared controls built only from tokens (buttons, segmented control, fields, pickers, switch, check, tag, sheet, menu, list picker, time wheel, toast, focus ring, scrollbars).
 - `css/planner.css`: the planner's own layout (header, day ribbon, schedule, panels).
 - `js/core.js`: data model, formatting, dates and the `store` storage wrapper (no DOM).
+- `js/commute.js`: places and travel times (Google Places search, Routes travel time, the device cache, and the legs of a day). `maps-config.js` holds the key.
 - `js/ui.js`: component behaviour, with keyboard and screen-reader support: bottom sheets (a centred dialog on wide screens), action menus, a picker that replaces `<select>`, a time wheel that replaces `<input type=time>`, a confirm sheet and the toast.
 - `js/app.js`: state, rendering and events. It sets `window.planner` (`store`, `state()`, `replace()`, `ui`, `closeMenu()`) for the sync layer.
 

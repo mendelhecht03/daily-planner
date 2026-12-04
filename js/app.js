@@ -3,7 +3,7 @@
 "use strict";
 const {CATS,CATS_ON,col,DAY0,DAY1,esc,fmt,short,fh,hhmm,todayK,plusDays,nowMin,dayName,relName,
   blank,seed,eff,migrate,load,repairDay,isEmptyDay,makeOps,own,store,ui}=window.DP;
-const {icon}=ui;
+const {icon}=ui,CM=window.DP.commute;
 const $=id=>document.getElementById(id);
 const LS=store.keys.state,LS1=store.keys.legacy,LSH=store.keys.undo,HMAX=20;
 
@@ -34,6 +34,8 @@ $("dX").innerHTML=icon("x");$("addB").innerHTML=icon("plus")+"<span>Add a block<
 $("fF").insertAdjacentHTML("beforeend",icon("clock"));$("fU").insertAdjacentHTML("beforeend",icon("clock"));$("fC").insertAdjacentHTML("beforeend",icon("chevD"));
 $("undoM").innerHTML=icon("undo")+"<span>Undo last change</span>";
 document.body.classList.toggle("no-cats",!CATS_ON);
+$("fP").insertAdjacentHTML("beforeend",icon("chevD"));
+$("fM").innerHTML=CM.MODES.map(m=>`<button type="button" data-m="${m.id}" aria-pressed="false">${icon(m.icon)}<span>${m.label}</span></button>`).join("");
 
 /* ---------- render ---------- */
 // Re-rendering replaces most of the page, so put keyboard focus (and the caret) back where it was.
@@ -62,12 +64,14 @@ function draw(){
 
   // ribbon: always 6 AM to 10 PM at least, wider for earlier or later blocks, and today it always includes now
   const pri=d.pri.map((p,i)=>({...p,n:i+1})).filter(p=>p.t&&p.at!=="");
+  const legs=CM.legs(bs,t?cur:today),legTo={};legs.forEach(g=>legTo[g.to.id]=g);
   let lo=Math.min(DAY0,...bs.map(b=>Math.floor(b.s/60)*60)),hi=Math.max(DAY1,...bs.map(b=>Math.ceil(b.e/60)*60));
   if(isToday){lo=Math.min(lo,Math.floor(nm/60)*60);hi=Math.max(hi,Math.min(1440,Math.floor(nm/60)*60+60))}
   const span=hi-lo,pos=m=>(m-lo)/span*100;
   $("rib").innerHTML=bs.map(b=>{const dn=d.done[b.id];
     const c=b.skip?"is-skip":t&&dn?"is-done":t?"is-todo":"";
     return `<div class="rs ${c}${b.ed?" is-ed":""}" data-id="${b.id}" style="left:${pos(b.s)}%;width:${(b.e-b.s)/span*100}%;--rs:${col(b.c)}" title="${esc(fmt(b.s)+" to "+fmt(b.e)+" · "+b.a)}"></div>`}).join("")+
+    legs.filter(g=>g.min>0).map(g=>`<div class="rt" style="left:${pos(Math.max(lo,g.leave))}%;width:${Math.min(g.min,g.to.s-lo)/span*100}%"></div>`).join("")+
     (isToday?`<div class="ribbon__past" style="width:${pos(nm)}%"></div>`:"");
   // the "you are here" marker sits outside the clipped ribbon so its pill and knobs are never cut off
   document.querySelectorAll("#ribBox .nowm,#ribBox .nowp").forEach(n=>n.remove());
@@ -91,7 +95,10 @@ function draw(){
   let where="";
   if(isToday){
     const next=live.filter(b=>b.s>nm).sort((a,b)=>a.s-b.s)[0];
-    if(nowB)where=`<b>Now</b> · ${esc(nowB.a)} · ${fh(nowB.e-nm)} left`;
+    // within half an hour of when you need to leave for the next place, that matters more than what's on now
+    const go=legs.find(g=>g.min>0&&g.to.s>nm&&g.leave<=nm+30&&!d.done[g.to.id]);
+    if(go)where=`<b>Leave ${go.leave<=nm?"now":"at "+fmt(go.leave)}</b> for ${esc(go.to.l)}`;
+    else if(nowB)where=`<b>Now</b> · ${esc(nowB.a)} · ${fh(nowB.e-nm)} left`;
     else if(!live.length)where="Nothing planned today";
     else if(nm<Math.min(...live.map(b=>b.s)))where=`<b>Day starts</b> at ${fmt(next.s)} · in ${fh(next.s-nm)}`;
     else if(next)where=`<b>Open time</b> · ${esc(next.a)} at ${fmt(next.s)}`;
@@ -107,6 +114,9 @@ function draw(){
   const tmHtml=m=>`<div class="tm">${fmt(m).replace(/ (AM|PM)/,"")}<small>${fmt(m).slice(-2)}</small></div>`;
   bs.forEach(b=>{
     if(reach!==null&&b.s-reach>=5)rows+=`<li class="gap${isToday&&b.s<=nm?" past":""}"><button type="button" class="row gap__b" data-s="${reach}" data-e="${b.s}" data-fk="gap-${reach}" aria-label="Open time, ${fmt(reach)} to ${fmt(b.s)}, ${fh(b.s-reach)}. Add a block">${tmHtml(reach).replace('class="tm"','class="tm" style="color:var(--c-ink-3)"')}<span class="gap__rail"></span><span class="gap__t"><b>${fh(b.s-reach)}</b> open</span><span class="gap__plus">${icon("plus")}</span></button></li>`;
+    const g=legTo[b.id];
+    if(g){const m=CM.modeOf(g.mode),tight=g.min>0&&g.min>g.free;
+      rows+=`<li class="trv${isToday&&b.s<=nm?" past":""}${tight?" is-short":""}"><button type="button" class="row trv__b" data-leg="${b.id}" data-fk="leg-${b.id}" aria-haspopup="dialog" aria-label="Getting to ${esc(b.l)}: ${esc(m.label)}${g.min>0?`, ${fh(g.min)}, leave at ${fmt(g.leave)}`:""}${tight?`, you would be ${fh(g.min-g.free)} late`:""}. Change how you get there"><span></span><span class="trv__rail"></span><span class="trv__t">${icon(m.icon)}<span>${CM.legText(g)}${tight?` <em>· ${fh(g.min-g.free)} late</em>`:""}</span></span></button></li>`}
     const over=bs.filter(x=>x!==b&&x.s<b.e&&x.e>b.s&&!x.skip&&!b.skip);
     const dn=!!d.done[b.id],isNow=b===nowB,missed=past(b)&&!dn&&!b.skip;
     const tags=(isNow?`<span class="tag tag--now">Now</span>`:"")+pri.filter(p=>p.at===b.id).map(p=>`<span class="tag tag--ink">#${p.n}</span>`).join("")+
@@ -117,7 +127,7 @@ function draw(){
     rows+=`<li class="row bl ${cls}" style="--rs:${col(b.c)}">${tmHtml(b.s)}<div class="bar"></div>
       <div class="body" data-id="${b.id}" data-fk="b-${b.id}" tabindex="0" role="button" aria-haspopup="dialog">
         <div class="ttl">${esc(b.a)}</div>
-        <div class="meta"><span><span class="vh">${fmt(b.s)} </span>until ${fmt(b.e)} · ${fh(b.e-b.s)}</span><span class="catn">· ${esc(b.c)}</span>${tags}</div>
+        <div class="meta"><span><span class="vh">${fmt(b.s)} </span>until ${fmt(b.e)} · ${fh(b.e-b.s)}</span><span class="catn">· ${esc(b.c)}</span>${CM.on&&b.lp?`<span class="plc">${icon("pin")}${esc(b.l)}</span>`:""}${tags}</div>
         ${over.length?`<div class="meta warn">Overlaps ${over.map(x=>esc(x.a)).join(", ")}</div>`:""}${usual}${missed?`<div class="meta">Not checked off</div>`:""}${b.n?`<div class="note">${esc(b.n)}</div>`:""}</div>
       <div class="ra">${t?(b.skip?`<button type="button" class="btn btn--sm" data-un="${b.id}" data-fk="un-${b.id}" aria-label="Unskip ${esc(b.a)}">Unskip</button>`
         :`<button type="button" class="check" data-ck="${b.id}" data-fk="ck-${b.id}" aria-pressed="${dn}" aria-label="Done: ${esc(b.a)}, ${fmt(b.s)}"><span class="check__box">${icon("check")}</span></button>`):""}</div></li>`;
@@ -202,6 +212,7 @@ function openEd(id,gap){
   $("dS").textContent=b?`${fmt(b.s)} to ${fmt(b.e)}${t?", "+when:""}`:t?`Just for ${when}, unless you switch on the option below`:"Every day you haven't changed";
   $("fA").value=b?b.a:"";$("fN").value=b?b.n||"":"";$("fA").removeAttribute("aria-invalid");
   ed.c=b?b.c:CATS[4][0];$("fC").firstChild.textContent=ed.c;
+  ed.l=b&&b.lp?b.l:"";ed.lp=b&&b.lp?b.lp:"";ed.m=b&&CM.modeOf(b.m)?b.m:ed.lp?CM.lastMode():"";paintPlace();
   paintTimes();["fF","fU"].forEach(k=>$(k).removeAttribute("aria-invalid"));$("fErr").textContent="";
   $("fBothL").hidden=!t;$("fBoth").checked=false;$("fBothT").textContent=b?"Also change my routine":"Also add to my routine";
   const ovd=b&&t&&b.kind==="base"&&D().ov[b.id];
@@ -211,6 +222,29 @@ function openEd(id,gap){
   ui.openSheet($("ov"),{focus:b?null:"#fA"});
 }
 const closeEd=()=>ui.closeSheet($("ov"));
+// Place and "Getting there" only appear once Google Maps is set up (maps-config.js).
+function paintPlace(){
+  $("fPL").hidden=!CM.on;$("fML").hidden=!CM.on||!ed.lp;
+  $("fP").firstChild.textContent=ed.lp?ed.l:"None";$("fP").classList.toggle("is-empty",!ed.lp);
+  $("fM").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.m===ed.m));
+}
+// Places used anywhere in the planner, most used first, so Home and Work are one tap away.
+function recentPlaces(){
+  const n={},all=[...st.base];Object.values(st.days).forEach(d=>{(d.add||[]).forEach(b=>all.push(b));Object.values(d.ov||{}).forEach(o=>all.push(o))});
+  all.forEach(b=>{if(b&&b.lp){const x=n[b.lp]||(n[b.lp]={l:b.l,lp:b.lp,k:0});x.k++}});
+  return Object.values(n).sort((a,b)=>b.k-a.k);
+}
+$("fP").addEventListener("click",async()=>{
+  $("fP").setAttribute("aria-expanded","true");
+  const v=await CM.placeSheet({value:ed.lp?{l:ed.l,lp:ed.lp}:null,recent:recentPlaces(),back:$("fP")});
+  $("fP").setAttribute("aria-expanded","false");
+  if(v===undefined)return;
+  ed.l=v?v.l:"";ed.lp=v?v.lp:"";if(v&&!ed.m)ed.m=CM.lastMode();
+  // a new block named after nothing yet takes the place's name
+  if(v&&!$("fA").value.trim())$("fA").value=v.l;
+  paintPlace();
+});
+$("fM").addEventListener("click",ev=>{const b=ev.target.closest("[data-m]");if(!b)return;ed.m=b.dataset.m;CM.setLastMode(ed.m);paintPlace()});
 $("ov").addEventListener("sheetclosed",()=>{
   const id=ed&&ed.id;ed=null;
   if(id&&!$("ov")._back?.isConnected){const n=document.querySelector(`.body[data-id="${id}"]`);n&&n.focus({preventScroll:true})}
@@ -257,6 +291,7 @@ function apply(x){
     if(!name){err("Give the block a name.",$("fA"));return}
     if(e<=s){err("The end time has to be after the start time.",$("fU"));return}
     const v={s,e,a:name,c:CATS_ON?ed.c:(ed.b?ed.b.c:CATS[4][0]),n:$("fN").value.trim()};
+    if(CM.on)Object.assign(v,{l:ed.lp?ed.l:"",lp:ed.lp,m:ed.lp?ed.m:""});
     push();
     if(x==="base"){const o=ops("d");o.carve(s,e,id);if(id)o.update(id,v);else o.add(v);msg=id?"Routine updated":"Added to your routine"}
     else if(x==="today"){const o=ops("t");o.carve(s,e,id);if(id)o.update(id,v);else o.add(v);msg=id?`Saved for ${whenTxt()}`:"Added"}
@@ -317,6 +352,7 @@ $("list").addEventListener("click",ev=>{
   else if(un)toggleSkip(un.dataset.un);
   else if(fo){earlier=!earlier;render()}
   else if(gp)openEd(null,{s:+gp.dataset.s,e:+gp.dataset.e});
+  else if(ev.target.closest("[data-leg]"))pickMode(ev.target.closest("[data-leg]"));
   else if(bd)openEd(bd.dataset.id);
 });
 $("rib").addEventListener("click",ev=>{if(performance.now()<suppressClick)return;const r=ev.target.closest(".rs");if(!r)return;
@@ -324,6 +360,21 @@ $("rib").addEventListener("click",ev=>{if(performance.now()<suppressClick)return
   if(el&&el.closest(".past")&&!earlier){earlier=true;render();el=document.querySelector(`.body[data-id="${r.dataset.id}"]`)}
   if(!el)return;el.scrollIntoView({block:"center",behavior:reduced()?"auto":"smooth"});el.focus({preventScroll:true})});
 $("addB").onclick=()=>openEd(null);
+// Tap a travel line to choose how you get there. Each option shows its time, so the choice is easy.
+// It saves like any other change: for this day in My day, for every day in Routine.
+async function pickMode(btn){
+  const id=btn.dataset.leg,dk=isT()?cur:today,g=CM.legs(blocks(),dk).find(x=>x.to.id===id);if(!g)return;
+  btn.setAttribute("aria-busy","true");
+  const t=await CM.allModes(g.from.lp,g.to.lp,dk,g.to.s);
+  btn.removeAttribute("aria-busy");
+  if(!btn.isConnected)return;
+  const sub=m=>m>0?`${fh(m)} · leave ${fmt(g.to.s-m)}`:m===-1?"No route":m===null?"Still working it out":"Unavailable";
+  const v=await ui.pick({title:`Getting to ${g.to.l}`,value:g.mode,back:btn,
+    options:CM.MODES.map(m=>({value:m.id,label:m.label,sub:sub(t[m.id])}))});
+  if(v===undefined||v===g.to.m)return;
+  CM.setLastMode(v);push();ops(mode).update(id,{m:v});st.seen=true;save();render();
+  toast(isT()?`${CM.modeOf(v).label} to ${g.to.l} ${whenTxt()}`:`${CM.modeOf(v).label} to ${g.to.l} every day`);
+}
 
 /* ---------- Top 3 events ---------- */
 // Text is saved as you type, so nothing is lost if you switch apps before leaving the field.
@@ -406,6 +457,10 @@ addEventListener("pageshow",tick);addEventListener("focus",tick);
 // Only a change in width changes the layout. iPhone Safari fires resize every time its toolbar grows or shrinks
 // while you scroll, and rebuilding the list then could swallow the tap you were in the middle of.
 let rz=0,rzW=innerWidth;addEventListener("resize",()=>{if(innerWidth===rzW)return;rzW=innerWidth;clearTimeout(rz);rz=setTimeout(()=>{if(!typing(document.activeElement))draw()},120)});
+
+// When travel times arrive, redraw; if a sheet is open or you're typing, wait until you're done.
+const legsLanded=()=>{if(sheetOpen()||typing(document.activeElement)){setTimeout(legsLanded,800);return}tick()};
+CM.onChange(legsLanded);
 
 /* ---------- hooks for the sync layer ---------- */
 window.planner={store,state:()=>st,ui,closeMenu,
