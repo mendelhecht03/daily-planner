@@ -1,0 +1,294 @@
+// Google sign-in and cloud sync.
+//
+// The planner itself only knows about localStorage. This file watches every save through
+// window.planner.store.onSaved and keeps a copy in Firestore for the signed-in Google account,
+// so the same routine, day changes, check marks and Top 3 show on every device.
+//
+// How it stays simple and safe:
+// - Data is split into parts: the routine ("base") and one part per day. Each part is synced
+//   whole, and a newer edit to a part wins over an older one (last writer wins, per day).
+// - Edits are timestamped on this device as they happen, even while signed out. Data that
+//   existed before this file ever ran has no edit time, so on first sign-in the cloud copy of
+//   that part wins, and anything only this device has is added to the cloud.
+// - Before merging on sign-in, the local copy is saved to localStorage "daily-planner-backup".
+// - Nothing is uploaded until the first answer from the server has been merged in, so a slow
+//   or offline start can never overwrite the cloud with older local data.
+//
+// Cloud layout: planners/{uid} = {base, at}; planners/{uid}/days/{YYYY-MM-DD} = {j, at}.
+// j and base are JSON text; j is null when the day was cleared (a tombstone, so the clear syncs).
+
+const cfg = window.PLANNER_FIREBASE;
+const P = window.planner;
+const META = "daily-planner-sync";
+const BACKUP = "daily-planner-backup";
+
+if (cfg && P && P.store) start().catch(e => console.error("Sync failed to start", e));
+
+async function start() {
+  const fb = await import("./vendor/firebase.js");
+  const app = fb.initializeApp(cfg);
+  const auth = fb.getAuth(app);
+  const db = fb.getFirestore(app);
+  if (cfg.useEmulator) {
+    const host = cfg.emulatorHost || "127.0.0.1";
+    fb.connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
+    fb.connectFirestoreEmulator(db, host, 8080);
+  }
+
+  const stateKey = P.store.keys.state;
+  let meta = readMeta();
+  let user = null, unsubs = [], ready = { base: false, days: false };
+  let busy = false, timer = null, retry = 0, status = "off", lastErr = "";
+
+  // ---- local change tracking -------------------------------------------------------------
+
+  function partsOf(st) {
+    const out = { base: JSON.stringify(st.base || []) };
+    for (const k in st.days || {}) out["d:" + k] = JSON.stringify(st.days[k]);
+    return out;
+  }
+  function readMeta() {
+    try {
+      const m = JSON.parse(localStorage.getItem(META));
+      if (m && typeof m === "object" && m.p && typeof m.p === "object") return m;
+    } catch (e) {}
+    return null;
+  }
+  function writeMeta() { try { localStorage.setItem(META, JSON.stringify(meta)); } catch (e) {} }
+
+  // Note what changed since the last look. at = 0 means "existed before tracking began".
+  function track(at) {
+    const cur = partsOf(P.state());
+    for (const n in cur) {
+      const m = meta.p[n];
+      if (!m || m.j !== cur[n]) meta.p[n] = { j: cur[n], at, dirty: true };
+    }
+    for (const n in meta.p) {
+      if (n.startsWith("d:") && !(n in cur) && meta.p[n].j !== null) meta.p[n] = { j: null, at, dirty: true };
+    }
+    writeMeta();
+  }
+
+  if (!meta) { meta = { uid: null, p: {} }; track(0); }
+  else track(Date.now()); // catches edits made while this file wasn't loaded
+
+  P.store.onSaved(k => { if (k === stateKey) { track(Date.now()); schedule(); } });
+
+  // ---- applying the cloud copy -----------------------------------------------------------
+
+  // Returns true if the local copy changed.
+  function take(n, j, at) {
+    at = Number(at) || 0;
+    if (j !== null && typeof j !== "string") return false;
+    const m = meta.p[n];
+    if (m && m.j === j) { if (at >= m.at) { m.dirty = false; m.at = at; } return false; }
+    if (m && m.at > at) return false; // ours is newer; it goes up on the next flush
+    meta.p[n] = { j, at, dirty: false };
+    return true;
+  }
+
+  function applyToPlanner() {
+    const st = JSON.parse(JSON.stringify(P.state()));
+    let ok = true;
+    try { st.base = JSON.parse(meta.p.base.j); } catch (e) { ok = false; }
+    if (!Array.isArray(st.base)) ok = false;
+    st.days = {};
+    for (const n in meta.p) {
+      if (!n.startsWith("d:") || meta.p[n].j === null) continue;
+      try { st.days[n.slice(2)] = JSON.parse(meta.p[n].j); } catch (e) {}
+    }
+    writeMeta();
+    if (ok) P.replace(st);
+    // replace() saves, which runs track(); anything load() repaired is then sent back up.
+  }
+
+  function onBase(snap) {
+    if (!snap.metadata.hasPendingWrites && snap.exists()) {
+      const d = snap.data();
+      if (take("base", d.base, d.at)) applyToPlanner(); else writeMeta();
+    }
+    if (!snap.metadata.fromCache) markReady("base");
+  }
+  function onDays(snap) {
+    let changed = false;
+    snap.docs.forEach(doc => {
+      if (doc.metadata.hasPendingWrites) return;
+      const d = doc.data();
+      if (take("d:" + doc.id, d.j ?? null, d.at)) changed = true;
+    });
+    if (changed) applyToPlanner(); else writeMeta();
+    if (!snap.metadata.fromCache) markReady("days");
+  }
+  function markReady(k) {
+    if (ready[k]) return;
+    ready[k] = true;
+    if (ready.base && ready.days) { setStatus("synced"); flush(); }
+  }
+
+  // ---- uploading ------------------------------------------------------------------------
+
+  function schedule(ms = 800) {
+    clearTimeout(timer);
+    if (user) timer = setTimeout(flush, ms);
+  }
+
+  async function flush() {
+    clearTimeout(timer);
+    if (!user || !ready.base || !ready.days || busy) return;
+    const items = Object.entries(meta.p).filter(([, m]) => m.dirty).map(([n, m]) => [n, m.j, m.at]);
+    if (!items.length) { setStatus(navigator.onLine === false ? "offline" : "synced"); return; }
+    busy = true;
+    setStatus(navigator.onLine === false ? "offline" : "saving");
+    const uid = user.uid;
+    try {
+      for (let i = 0; i < items.length; i += 400) {
+        const batch = fb.writeBatch(db);
+        items.slice(i, i + 400).forEach(([n, j, at]) => {
+          if (n === "base") batch.set(fb.doc(db, "planners", uid), { base: j, at });
+          else batch.set(fb.doc(db, "planners", uid, "days", n.slice(2)), { j, at });
+        });
+        await batch.commit();
+      }
+      if (user && user.uid === uid) {
+        items.forEach(([n, j, at]) => { const m = meta.p[n]; if (m && m.j === j && m.at === at) m.dirty = false; });
+        writeMeta();
+      }
+      retry = 0;
+      setStatus("synced");
+    } catch (e) {
+      console.error("Sync upload failed", e);
+      lastErr = e && e.code === "permission-denied" ? "The cloud copy refused this save. Check the Firestore rules." : "Couldn't save to the cloud. Retrying.";
+      setStatus("error");
+      retry = Math.min(retry + 1, 6);
+      busy = false;
+      schedule(2000 * 2 ** retry);
+      return;
+    }
+    busy = false;
+    if (Object.values(meta.p).some(m => m.dirty)) schedule(300);
+  }
+
+  // ---- account --------------------------------------------------------------------------
+
+  function connect(u) {
+    unsubs.forEach(f => f()); unsubs = [];
+    ready = { base: false, days: false };
+    user = u;
+    if (!u) { setStatus("off"); return; }
+    if (meta.uid !== u.uid) {
+      // A new sign-in on this device: keep a copy of what's here, then offer all of it to the cloud.
+      try { localStorage.setItem(BACKUP, JSON.stringify({ at: new Date().toISOString(), state: P.state() })); } catch (e) {}
+      for (const n in meta.p) { const m = meta.p[n]; if (m.j === null) delete meta.p[n]; else m.dirty = true; }
+      meta.uid = u.uid;
+      writeMeta();
+    }
+    setStatus("connecting");
+    const opts = { includeMetadataChanges: true };
+    const fail = e => { console.error("Sync listen failed", e); lastErr = e && e.code === "permission-denied" ? "The cloud copy is locked. Check the Firestore rules." : "Couldn't reach the cloud copy."; setStatus("error"); };
+    unsubs.push(fb.onSnapshot(fb.doc(db, "planners", u.uid), opts, onBase, fail));
+    unsubs.push(fb.onSnapshot(fb.collection(db, "planners", u.uid, "days"), opts, onDays, fail));
+  }
+
+  async function signIn() {
+    const provider = new fb.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    lastErr = "";
+    try {
+      await fb.signInWithPopup(auth, provider);
+    } catch (e) {
+      const c = e && e.code;
+      if (c === "auth/popup-blocked" || c === "auth/operation-not-supported-in-this-environment") {
+        try { await fb.signInWithRedirect(auth, provider); return; } catch (e2) { e = e2; }
+      }
+      if (c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request") return;
+      lastErr = c === "auth/unauthorized-domain"
+        ? "Sign-in isn't allowed on this web address yet. Add it under Authentication > Settings > Authorized domains."
+        : c === "auth/network-request-failed" ? "You're offline. Try signing in again once you're connected."
+        : "Sign-in didn't work. Please try again.";
+      console.error("Sign-in failed", e);
+      render();
+      openMenu();
+    }
+  }
+
+  async function signOutNow() {
+    await flush();
+    meta.uid = null; writeMeta();
+    await fb.signOut(auth);
+  }
+
+  fb.getRedirectResult(auth).catch(e => { console.error("Redirect sign-in failed", e); lastErr = "Sign-in didn't work. Please try again."; render(); });
+  fb.onAuthStateChanged(auth, u => { connect(u); render(); });
+
+  addEventListener("online", () => { if (user) schedule(0); render(); });
+  addEventListener("offline", () => { if (user) setStatus("offline"); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
+  addEventListener("pagehide", () => flush());
+
+  // ---- interface ------------------------------------------------------------------------
+
+  const css = document.createElement("style");
+  css.textContent = `
+.acct{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px 0 6px;border-radius:99px;font-size:15px;font-weight:500}
+.acct.out{padding:0 14px}
+.acct .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;position:relative}
+.acct .sd{position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;border:2px solid var(--bg);background:var(--mute)}
+.acct .sd.synced{background:var(--acc)}.acct .sd.saving,.acct .sd.connecting{background:#e59a0b}.acct .sd.error{background:#c62f4f}
+.acct .gl{width:18px;height:18px;flex:none}
+#acctSlot{border-top:1px solid var(--line);margin-top:4px;padding-top:6px;display:grid;gap:2px}
+#acctSlot .who{padding:6px 14px 2px;font-size:14px;line-height:1.35}
+#acctSlot .who b{display:block;font-weight:600}
+#acctSlot .who span{color:var(--mute);font-size:13px;word-break:break-all}
+#acctSlot .st{padding:0 14px 6px;font-size:13px;color:var(--mute)}
+#acctSlot .st.error{color:#c62f4f}
+@media(max-width:600px){.acct .nm,.acct.out span{display:none}.acct{padding:0 6px}.acct.out{padding:0;width:44px;justify-content:center}}
+@media(max-width:420px){#syncSlot{display:none}}`;
+  document.head.appendChild(css);
+
+  const G = `<svg class="gl" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>`;
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const words = {
+    off: "", connecting: "Connecting…", saving: "Saving to your account…",
+    synced: "Synced. Your planner is the same on every device you sign in on.",
+    offline: "Offline. Changes are saved on this device and sync when you reconnect.",
+    error: ""
+  };
+  const $ = id => document.getElementById(id);
+  function openMenu() { const m = $("menu"); if (m) m.open = true; }
+
+  function setStatus(s) { status = s; if (s !== "error") lastErr = ""; render(); }
+
+  function render() {
+    const slot = $("syncSlot"), acct = $("acctSlot");
+    if (!slot || !acct) return;
+    if (!user) {
+      slot.innerHTML = `<button type="button" class="acct out" id="syncIn" aria-label="Sign in with Google" title="Sign in with Google to sync your devices">${G}<span>Sign in</span></button>`;
+      acct.innerHTML = `<button type="button" id="syncIn2">Sign in with Google</button><div class="st${lastErr ? " error" : ""}">${esc(lastErr || "Sign in to keep your planner in sync across your devices.")}</div>`;
+      wire();
+      return;
+    }
+    const name = user.displayName || user.email || "Signed in";
+    const shown = navigator.onLine === false && status !== "error" ? "offline" : status;
+    const msg = shown === "error" ? lastErr : words[shown];
+    slot.innerHTML = `<button type="button" class="acct" id="syncChip" title="${esc(name)}" aria-label="Account: ${esc(name)}. ${esc(msg)}"><span class="av">${esc(name.trim()[0] || "?").toUpperCase()}<i class="sd ${shown}"></i></span><span class="nm">${esc(name.split(" ")[0])}</span></button>`;
+    acct.innerHTML = `<div class="who"><b>${esc(user.displayName || "Signed in")}</b><span>${esc(user.email || "")}</span></div><div class="st ${shown}" role="status">${esc(msg)}</div><button type="button" id="syncOut">Sign out</button>`;
+    wire();
+  }
+
+  // Listeners sit on the buttons themselves and stop the click there, so the page's own
+  // "click outside closes the menu" handler doesn't undo the chip's toggle.
+  function wire() {
+    const on = (id, fn) => { const b = $(id); if (b) b.onclick = ev => { ev.stopPropagation(); fn(); }; };
+    const close = () => { const m = $("menu"); if (m) m.open = false; };
+    on("syncChip", () => { const m = $("menu"); if (m) m.open = !m.open; });
+    on("syncIn", () => { close(); signIn(); });
+    on("syncIn2", () => { close(); signIn(); });
+    on("syncOut", () => { close(); signOutNow(); });
+  }
+
+  render();
+  window.plannerSync = { get status() { return status; }, get user() { return user; }, flush, signIn, signOut: signOutNow };
+  // Automated tests against the local emulator can't open Google's sign-in popup, so they sign in with a fake Google token.
+  if (cfg.useEmulator) window.plannerSync.testSignIn = (email, name) =>
+    fb.signInWithCredential(auth, fb.GoogleAuthProvider.credential(JSON.stringify({ sub: email, email, email_verified: true, name })));
+}
