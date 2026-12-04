@@ -9,6 +9,11 @@ from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.safari.options import Options
 
+# DRIVER=appium (default): Appium's XCUITest driver taps at the element's spot on the
+# screen like a finger (nativeWebTap) and shows the keyboard. DRIVER=safaridriver: Apple's
+# driver; lighter, but its taps were unreliable on GitHub's runners.
+DRIVER = os.environ.get("DRIVER", "appium")
+
 URL = sys.argv[1]
 STEPS = json.load(open(sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(__file__), "steps.json")))
 UDID = sys.argv[3] if len(sys.argv) > 3 else os.environ.get("SIM_UDID")
@@ -51,16 +56,30 @@ def shot(name):
         drv.save_screenshot(path)
     return path
 
-opts = Options()
-opts.set_capability("platformName", "iOS")
-opts.set_capability("safari:useSimulator", True)
-if UDID:
-    opts.set_capability("safari:deviceUDID", UDID)
+def start():
+    if DRIVER == "appium":
+        from appium import webdriver as appium_webdriver
+        from appium.options.ios import XCUITestOptions
+        o = XCUITestOptions()
+        o.browser_name = "Safari"
+        o.udid = UDID
+        o.set_capability("appium:nativeWebTap", True)
+        o.set_capability("appium:safariIgnoreFraudWarning", True)
+        o.set_capability("appium:wdaLaunchTimeout", 600000)
+        o.set_capability("appium:newCommandTimeout", 600)
+        return appium_webdriver.Remote("http://127.0.0.1:4723", options=o)
+    o = Options()
+    o.set_capability("platformName", "iOS")
+    o.set_capability("safari:useSimulator", True)
+    if UDID:
+        o.set_capability("safari:deviceUDID", UDID)
+    return webdriver.Safari(options=o)
+
 drv = None
 # Safari on a fresh simulator is sometimes slow to show up to the driver: restart it and retry.
 for attempt in range(5):
     try:
-        drv = webdriver.Safari(options=opts)
+        drv = start()
         break
     except Exception as e:
         print(f"session attempt {attempt + 1} failed: {str(e).splitlines()[0][:200]}")

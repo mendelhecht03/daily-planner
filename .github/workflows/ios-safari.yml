@@ -56,10 +56,14 @@ jobs:
           xcrun simctl launch "$UDID" com.apple.mobilesafari
           sleep 20
 
-      - name: Turn on Safari automation
+      - name: Install Appium and turn on Safari automation
         run: |
           sudo safaridriver --enable
-          pip3 install --quiet --break-system-packages selenium || pip3 install --quiet selenium
+          pip3 install --quiet --break-system-packages selenium Appium-Python-Client || pip3 install --quiet selenium Appium-Python-Client
+          npm install -g --silent appium
+          appium driver install xcuitest
+          (appium --log-level warn > appium.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4723/status >/dev/null && break; sleep 2; done
 
       - name: Serve this branch
         if: ${{ !inputs.url }}
@@ -91,7 +95,9 @@ jobs:
 
       - name: Print report
         if: always()
-        run: cat "$OUT_DIR/report.json" || true
+        run: |
+          cat "$OUT_DIR/report.json" || true
+          cp appium.log "$OUT_DIR/" 2>/dev/null || true
 
       # Also push the results to an ios-results/<branch> branch, so they can be
       # fetched with plain git (some environments can't download artifacts).
