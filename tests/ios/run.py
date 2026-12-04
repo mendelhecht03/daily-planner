@@ -110,6 +110,9 @@ try:
         try:
             if "tap" in st:
                 el = visible(st["tap"])
+                # A finger can only tap what's on screen: scroll it into view first, like a person would.
+                drv.execute_script("const r=arguments[0].getBoundingClientRect();if(r.top<60||r.bottom>innerHeight-90)arguments[0].scrollIntoView({block:'center'})", el)
+                time.sleep(0.6)
                 entry["target"] = drv.execute_script(DESCRIBE, el)
                 el.click()  # safaridriver turns this into a real touch
             if "type" in st:
