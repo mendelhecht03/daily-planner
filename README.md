@@ -46,6 +46,10 @@ These config values are public identifiers, not secrets; the Firestore rules are
 - `firestore.rules`, `firebase.json`: security rules, and the settings for the local emulator.
 - `tests/sync-e2e.js`: two simulated devices syncing through the Firebase emulator. Run `npx firebase-tools emulators:start --only auth,firestore --project demo-planner`, serve the folder with a `sync-config.js` that sets `useEmulator: true`, then `node tests/sync-e2e.js http://127.0.0.1:5173/`.
 
+## Controlling it from an AI assistant
+
+`mcp/` is an MCP server that lets Claude (or any MCP app) read and change the planner: blocks, the routine, check marks and Top 3. It signs in with the same Google account and writes to the same cloud copy, so changes show up live on every device. See [mcp/README.md](mcp/README.md) for setup.
+
 ## How the code is laid out
 
 - `index.html`: markup only.
