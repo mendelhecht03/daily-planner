@@ -6,10 +6,11 @@ A one-page daily planner built on my routine. It runs entirely in the browser wi
 
 - **Day ribbon**: the whole day (6 AM to 10 PM, or wider if your blocks run earlier or later) as one coloured strip that fills in as you check blocks off.
 - **Any start and end time**: blocks take any times, like 7:15 to 8:40. A block that overlaps others trims or splits them, and open time shows as a gap you can fill.
-- **Today vs. Default day**: change a block for today only, or change the routine every new day starts from.
-- **Skip, undo, reset**: skip a block for today, undo any change, or reset a day back to the default.
-- **Top 3**: three priorities per day, each optionally pinned to a time block, with "carry unfinished to tomorrow".
-- **Where the hours go**: hours per category, compared with the default day.
+- **Opens on now**: today, blocks that have ended fold into one "Earlier today" line and the current block is marked "Now". The day rolls over at midnight even if the app stays open.
+- **My day vs. Routine**: change a block for one day only, or tick "Also change my routine" to change the routine every new day starts from.
+- **Skip, undo, reset**: skip a block for a day, undo any change (from the toast, the ⋯ menu or Ctrl/Cmd+Z, and it survives a reload), or reset a day after confirming.
+- **Top 3**: three priorities per day, saved as you type, each optionally pinned to a block, with "carry unfinished to tomorrow" that skips items already carried.
+- **Categories** are switched off for now. Saved category data is kept; set `CATS_ON` to `true` in `index.html` to bring back category colours, the picker and the "Where the hours go" panel.
 
 ## Where data lives
 
