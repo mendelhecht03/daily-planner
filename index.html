@@ -299,17 +299,28 @@ function load(raw){
   if(!Number.isFinite(s.nid)||s.nid<=max)s.nid=max+1;
   return s;
 }
-st=load(localStorage.getItem(LS));
-if(!st){let old=null;try{old=JSON.parse(localStorage.getItem(LS1))}catch(e){}
+// Storage. Every read and write of saved data goes through this one object, so a sync layer (such as a
+// signed-in cloud copy) can be plugged in here without touching the rest of the app:
+//   store.get(k) / store.set(k, text)   raw text for a key ("" or null when missing)
+//   store.onSaved(fn)                   fn(key, text) runs after every successful save
+//   window.planner.replace(state)      swap in a state loaded from elsewhere and redraw
+const store={
+  get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+  set(k,v){localStorage.setItem(k,v);this._fns.forEach(f=>{try{f(k,v)}catch(e){}})},
+  _fns:[],onSaved(fn){this._fns.push(fn)},
+  keys:{state:LS,undo:"daily-planner-undo",legacy:LS1}
+};
+st=load(store.get(LS));
+if(!st){let old=null;try{old=JSON.parse(store.get(LS1))}catch(e){}
   try{st=old&&Array.isArray(old.base)&&old.base.length?migrate(old):seed()}catch(e){st=seed()}}
 // A day with nothing in it is not worth storing; days you only looked at are dropped on save.
 const empty=d=>!d||(!Object.keys(d.ov||{}).length&&!(d.add||[]).length&&!Object.keys(d.done||{}).length&&!(d.pri||[]).some(p=>p&&(p.t||p.d)));
-const save=()=>{for(const k in st.days)if(empty(st.days[k]))delete st.days[k];try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}};
+const save=()=>{for(const k in st.days)if(empty(st.days[k]))delete st.days[k];try{store.set(LS,JSON.stringify(st))}catch(e){}};
 save();
 // Undo history is kept in storage too, so a reload or the phone closing the app doesn't make a reset permanent.
 const LSH="daily-planner-undo",HMAX=20;
-try{const h=JSON.parse(localStorage.getItem(LSH));if(Array.isArray(h))hist=h.filter(x=>typeof x==="string").slice(-HMAX)}catch(e){}
-const saveHist=()=>{try{localStorage.setItem(LSH,JSON.stringify(hist))}catch(e){hist=hist.slice(-3);try{localStorage.setItem(LSH,JSON.stringify(hist))}catch(e2){}}};
+try{const h=JSON.parse(store.get(LSH));if(Array.isArray(h))hist=h.filter(x=>typeof x==="string").slice(-HMAX)}catch(e){}
+const saveHist=()=>{try{store.set(LSH,JSON.stringify(hist))}catch(e){hist=hist.slice(-3);try{store.set(LSH,JSON.stringify(hist))}catch(e2){}}};
 const push=()=>{hist.push(JSON.stringify(st));if(hist.length>HMAX)hist.shift();saveHist()};
 const day=k=>{let d=st.days[k];if(!d||typeof d!=="object")d=st.days[k]=blank();
   if(!Array.isArray(d.add))d.add=[];if(!d.ov||typeof d.ov!=="object")d.ov={};if(!d.done||typeof d.done!=="object")d.done={};
@@ -654,6 +665,7 @@ function tick(){
 setInterval(tick,30000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 addEventListener("pageshow",tick);addEventListener("focus",tick);
+window.planner={store,state:()=>st,replace(s){const v=load(typeof s==="string"?s:JSON.stringify(s));if(!v)return false;st=v;save();if(!ed)render();return true}};
 render();
 // Open on now: if the current block is below the fold, bring it into view.
 {const n=document.querySelector(".bl.nowb");if(n&&innerWidth>860&&n.getBoundingClientRect().top>innerHeight)n.scrollIntoView({block:"center"})}
