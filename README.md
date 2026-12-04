@@ -17,3 +17,5 @@ Everything is saved in the browser's `localStorage` under the key `daily-planner
 ## Running it
 
 Open `index.html` in a browser, or serve the folder with any static host (GitHub Pages works with no build step).
+
+**Live at:** https://mendelhecht03.github.io/daily-planner/ (on a phone, open it and choose "Add to Home Screen").
