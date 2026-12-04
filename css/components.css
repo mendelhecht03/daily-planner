@@ -49,7 +49,7 @@ button{touch-action:manipulation}
 .seg>button{min-height:calc(var(--ctl) - 6px);padding:0 var(--s-4);border:0;border-radius:calc(var(--r-md) - 3px);background:transparent;
   color:var(--c-ink-2);font-size:var(--t-md);font-weight:500;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;
   transition:background var(--m-fast),color var(--m-fast),box-shadow var(--m-fast)}
-.seg>button[aria-pressed=true]{background:var(--c-raised);color:var(--c-ink);box-shadow:var(--e-1)}
+.seg>button[aria-pressed=true]{background:var(--c-raised);color:var(--c-brand);box-shadow:var(--e-1)}
 .seg>button:focus-visible{outline-offset:-2px}
 .seg--icons>button{width:calc(var(--ctl) - 6px);padding:0}
 
@@ -101,7 +101,7 @@ button{touch-action:manipulation}
 .tag--now{background:var(--c-accent-strong);color:#fff}
 
 /* ---------- sheet: bottom sheet on phones, centred dialog on wide screens ---------- */
-.sheet{position:fixed;inset:auto 0 0 0;margin:0;width:100%;max-width:none;max-height:calc(100dvh - var(--safe-t) - 24px);padding:0;border:0;
+.sheet{position:fixed;inset:auto 0 var(--kb,0px) 0;margin:0;width:100%;max-width:none;max-height:calc(var(--vvh,100dvh) - var(--safe-t) - 24px);padding:0;border:0;
   background:var(--c-raised);color:var(--c-ink);border-radius:var(--r-xl) var(--r-xl) 0 0;box-shadow:var(--e-3);overflow:auto;overscroll-behavior:contain;
   transform:translateY(100%);transition:transform var(--m-slow) var(--ease-out),opacity var(--m-base),overlay var(--m-slow) allow-discrete,display var(--m-slow) allow-discrete}
 .sheet[open]{transform:none}
@@ -112,6 +112,10 @@ button{touch-action:manipulation}
 .sheet.is-closing{transform:translateY(100%)}
 .sheet.is-closing::backdrop{opacity:0}
 .sheet__in{padding:var(--s-2) var(--s-5) calc(var(--s-5) + var(--safe-b));display:grid;gap:var(--s-4)}
+/* iPhone Safari (not the home-screen app): the floating address bar sits over the bottom of the page,
+   so keep the sheet's buttons clear of it while the keyboard is down. With the keyboard up the bar hides. */
+@supports (-webkit-touch-callout:none){@media (display-mode:browser) and (pointer:coarse) and (max-width:639px){
+  :root:not(.kb-open) .sheet__in{padding-bottom:calc(var(--s-5) + var(--safe-b) + 56px)}}}
 .sheet__grab{width:36px;height:5px;border-radius:var(--r-pill);background:var(--c-line-2);margin:0 auto var(--s-1)}
 .sheet__hd{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s-3)}
 .sheet__title{font-size:var(--t-xl);font-weight:700}
