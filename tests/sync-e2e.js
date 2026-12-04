@@ -46,6 +46,14 @@ const state = p => p.evaluate(() => window.planner.state());
   await setTop(B.page, 1, 'Live from B');
   await sleep(2500);
   console.log('A UI p1 after B edit:', await A.page.inputValue('#p1'));
+  // the routine's bedtime syncs, and a routine edit on the other device doesn't wipe it (same cloud doc)
+  await A.page.evaluate(() => { const s = window.planner.state(); s.bed = 1410; window.planner.replace(s); });
+  await sleep(2500);
+  console.log('B bed after A set it (want 1410):', (await state(B.page)).bed);
+  await B.page.evaluate(() => { const s = window.planner.state(); s.base[0].a = 'Routine from B'; window.planner.replace(s); });
+  await sleep(2500);
+  sa = await state(A.page);
+  console.log('A after B routine edit, base[0]/bed (want Routine from B/1410):', sa.base[0].a, '/', sa.bed);
   // offline edit on A, then reconnect
   await A.ctx.setOffline(true);
   await setTop(A.page, 2, 'Offline from A');

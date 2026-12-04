@@ -93,6 +93,7 @@ function load(raw){
   let max=0;const seen=id=>{const m=/^b(\d+)/.exec(id||"");if(m)max=Math.max(max,+m[1])};
   s.base.forEach(b=>seen(b.id));Object.values(s.days).forEach(d=>d&&Array.isArray(d.add)&&d.add.forEach(b=>seen(b&&b.id)));
   if(!Number.isFinite(s.nid)||s.nid<=max)s.nid=max+1;
+  if("bed" in s&&!Number.isFinite(s.bed))delete s.bed;
   return s;
 }
 // Make a stored day safe to use, filling in anything missing.
@@ -100,10 +101,11 @@ function repairDay(d){
   if(!Array.isArray(d.add))d.add=[];if(!d.ov||typeof d.ov!=="object")d.ov={};if(!d.done||typeof d.done!=="object")d.done={};
   if(!Array.isArray(d.pri))d.pri=blank().pri;while(d.pri.length<3)d.pri.push(blankPri());
   d.pri.forEach((p,i)=>{if(!p||typeof p!=="object")d.pri[i]=p=blankPri();p.t=String(p.t??"");p.at=p.at==null?"":String(p.at)});
+  if("bed" in d&&!Number.isFinite(d.bed))delete d.bed;
   return d;
 }
 // A day with nothing in it is not worth storing; days you only looked at are dropped on save.
-const isEmptyDay=d=>!d||(!Object.keys(d.ov||{}).length&&!(d.add||[]).length&&!Object.keys(d.done||{}).length&&!(d.pri||[]).some(p=>p&&(p.t||p.d)));
+const isEmptyDay=d=>!d||(!Number.isFinite(d.bed)&&!Object.keys(d.ov||{}).length&&!(d.add||[]).length&&!Object.keys(d.done||{}).length&&!(d.pri||[]).some(p=>p&&(p.t||p.d)));
 
 // Edits go through one small set of operations, aimed at a day's changes (inDay) or at the routine itself.
 function makeOps(st,d,inDay){
@@ -144,6 +146,14 @@ function own(bs){
   return m;
 }
 
+/* ---------- lights out ---------- */
+// Bedtime is set by hand: st.bed for the routine, d.bed to change it for one day. Both are minutes from the
+// day's midnight; a time before 6 AM means after midnight, so 12:30 AM is stored as 1470.
+// Until a routine bedtime is set, it falls back to when the routine's last block ends.
+const normBed=m=>{m=((m%1440)+1440)%1440;return m<DAY0?m+1440:m};
+const routineBed=st=>{if(Number.isFinite(st.bed))return st.bed;const live=(st.base||[]).filter(b=>!b.skip);return live.length?Math.max(...live.map(b=>b.e)):DAY1};
+const bedOf=(st,d,inDay)=>inDay&&d&&Number.isFinite(d.bed)?d.bed:routineBed(st);
+
 /* ---------- storage ---------- */
 const LS="daily-planner-v2",LS1="daily-planner-v1",LSH="daily-planner-undo";
 // Every read and write of saved data goes through this one object, so a sync layer (such as a
@@ -159,5 +169,5 @@ const store={
 };
 
 Object.assign(DP,{CATS,CATS_ON,col,DAY0,DAY1,F,esc,fmt,short,fh,hhmm,toMin,key,parse,todayK,plusDays,nowMin,dayName,relName,
-  blank,blankPri,seed,eff,migrate,load,repairDay,isEmptyDay,makeOps,own,store});
+  blank,blankPri,seed,normBed,routineBed,bedOf,eff,migrate,load,repairDay,isEmptyDay,makeOps,own,store});
 })();

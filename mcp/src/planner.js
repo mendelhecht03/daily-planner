@@ -10,7 +10,8 @@
 //   a day: { ov: { [routineBlockId]: { s?, e?, a?, c?, n?, skip?, hide? } },
 //            add: [{ id, s, e, a, c, n, skip?, of?: routineBlockId }],
 //            done: { [blockId]: true },
-//            pri: [{ t: text, d: done, at: blockId or "" }] x3 }
+//            pri: [{ t: text, d: done, at: blockId or "" }] x3,
+//            bed?: lights out just for this day, in minutes (after 1440 means after midnight) }
 
 export const F = ["s", "e", "a", "c", "n"];
 export const DEFAULT_CAT = "Buffer / Open";
@@ -40,7 +41,7 @@ export function repairBase(base) {
     .map(b => ({ ...b, a: String(b.a ?? ""), c: String(b.c ?? DEFAULT_CAT), n: String(b.n ?? "") }));
 }
 
-export const isEmptyDay = d => !d || (!Object.keys(d.ov || {}).length && !(d.add || []).length &&
+export const isEmptyDay = d => !d || (!Number.isFinite(d.bed) && !Object.keys(d.ov || {}).length && !(d.add || []).length &&
   !Object.keys(d.done || {}).length && !(d.pri || []).some(p => p && (p.t || p.d)));
 
 // The blocks a day actually shows: the routine with the day's changes laid over it, plus blocks added just for that day.

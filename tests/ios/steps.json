@@ -51,5 +51,54 @@
   {
     "tap": "#dSave",
     "shot": "11-saved"
+  },
+  {
+    "note": "Recording from 4 Dec: with the editor open, typing then swiping moved the planner behind the sheet (and the sheet with it). The page must stay put, and a swipe down on the sheet closes it."
+  },
+  {
+    "js": "scrollTo(0,300);return Math.round(scrollY)",
+    "wait": 0.6
+  },
+  {
+    "tap": "#list .body[data-id]",
+    "shot": "12-editor-open-scrolled"
+  },
+  {
+    "js": "return {scrollY:Math.round(scrollY),bodyTop:document.body.style.top,open:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),sheetTop:Math.round(document.querySelector('#ov').getBoundingClientRect().top)}"
+  },
+  {
+    "type": "#fA",
+    "text": " x",
+    "shot": "13-typing"
+  },
+  {
+    "js": "document.activeElement.blur();return {scrollY:Math.round(scrollY),bodyTop:document.body.style.top,open:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),sheetTop:Math.round(document.querySelector('#ov').getBoundingClientRect().top)}",
+    "wait": 1.5,
+    "shot": "14-keyboard-closed"
+  },
+  {
+    "swipe": "#ov .sheet__hd",
+    "dy": -250,
+    "shot": "15-after-swipe-up"
+  },
+  {
+    "js": "return {scrollY:Math.round(scrollY),bodyTop:document.body.style.top,open:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),sheetTop:Math.round(document.querySelector('#ov').getBoundingClientRect().top)}"
+  },
+  {
+    "swipe": "#ov .sheet__hd",
+    "dy": 60,
+    "wait": 0.3,
+    "shot": "16-mid-small-swipe"
+  },
+  {
+    "js": "return {scrollY:Math.round(scrollY),bodyTop:document.body.style.top,open:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),sheetTop:Math.round(document.querySelector('#ov').getBoundingClientRect().top)}"
+  },
+  {
+    "swipe": "#ov .sheet__hd",
+    "dy": 450,
+    "shot": "17-swiped-down-closed"
+  },
+  {
+    "js": "return {scrollY:Math.round(scrollY),bodyTop:document.body.style.top,open:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),sheetTop:Math.round(document.querySelector('#ov').getBoundingClientRect().top)}"
   }
 ]
