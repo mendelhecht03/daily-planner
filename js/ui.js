@@ -1,0 +1,171 @@
+/* UI components shared by the whole app: icons, sheets (bottom sheet on phones, dialog on wide screens),
+   action menus, pickers that replace <select>, a time wheel that replaces <input type=time>, confirm, toast.
+   Each one is keyboard and screen-reader friendly: real buttons, dialog focus trapping, roles and arrow keys. */
+(function(){
+"use strict";
+const DP=window.DP=window.DP||{};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+
+/* ---------- icons (24px grid, 1.75 stroke) ---------- */
+const P={
+  chevL:'<path d="M15 18l-6-6 6-6"/>',chevR:'<path d="M9 6l6 6-6 6"/>',chevD:'<path d="M6 9l6 6 6-6"/>',
+  more:'<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  pin:'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+  clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/>',
+  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/>',
+  edit:'<path d="M4 20h4L19 9a2.8 2.8 0 00-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
+  skip:'<path d="M5 5l9 7-9 7V5z"/><path d="M18 5v14"/>',
+  arrowR:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  reset:'<path d="M3 12a9 9 0 109-9 9.3 9.3 0 00-6.4 2.6L3 8"/><path d="M3 3v5h5"/>',
+  done:'<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/>',
+};
+const icon=(n,cls="")=>`<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${P[n]||""}</svg>`;
+
+/* ---------- sheet ---------- */
+const wide=()=>matchMedia("(min-width:640px)").matches;
+const fine=()=>matchMedia("(pointer:fine)").matches;
+const slow=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--m-slow"))||0;
+// Open a <dialog class="sheet">. opts.anchor {x,y} shows it as a small popover at the pointer (mouse only, wide screens).
+function openSheet(dlg,opts={}){
+  dlg._back=opts.back||document.activeElement;
+  dlg.classList.remove("is-closing");
+  const anchored=!!(opts.anchor&&wide()&&fine());
+  dlg.classList.toggle("is-anchored",anchored);
+  if(!dlg._wired){dlg._wired=true;
+    // a tap on the scrim lands on the <dialog> itself, outside the panel
+    dlg.addEventListener("click",ev=>{if(ev.target===dlg)closeSheet(dlg)});
+    dlg.addEventListener("cancel",ev=>{ev.preventDefault();closeSheet(dlg)});
+    dlg.addEventListener("close",()=>{dlg.classList.remove("is-closing","is-anchored");dlg.style.left=dlg.style.top="";
+      const b=dlg._back;if(b&&b.isConnected&&!dlg._noReturn)b.focus({preventScroll:true});dlg._noReturn=false;
+      dlg.dispatchEvent(new CustomEvent("sheetclosed"))});
+  }
+  dlg.showModal();
+  if(anchored){const w=dlg.offsetWidth,h=dlg.offsetHeight;
+    dlg.style.left=Math.max(8,Math.min(opts.anchor.right?opts.anchor.x-w:opts.anchor.x,innerWidth-w-8))+"px";dlg.style.top=Math.max(8,Math.min(opts.anchor.y,innerHeight-h-8))+"px"}
+  const f=opts.focus?dlg.querySelector(opts.focus):null;
+  // on phones, don't pop the keyboard just because a sheet opened; focus the panel instead
+  (f||dlg.querySelector("[data-autofocus]")||dlg.querySelector(".sheet__in")).focus({preventScroll:true});
+}
+function closeSheet(dlg,{noReturn=false}={}){
+  if(!dlg.open||dlg.classList.contains("is-closing"))return;
+  dlg._noReturn=noReturn;dlg.classList.add("is-closing");
+  const t=slow();if(!t){dlg.close();return}
+  let done=false;const fin=()=>{if(done)return;done=true;dlg.close()};
+  dlg.addEventListener("transitionend",ev=>{if(ev.target===dlg)fin()},{once:true});setTimeout(fin,t+60);
+}
+// A throwaway sheet for menus, pickers and confirms; removed from the page once closed.
+function tempSheet(label,html){
+  const d=document.createElement("dialog");d.className="sheet";d.setAttribute("aria-label",label);
+  d.innerHTML=`<div class="sheet__in" tabindex="-1"><div class="sheet__grab" aria-hidden="true"></div>${html}</div>`;
+  document.body.appendChild(d);d.addEventListener("sheetclosed",()=>d.remove());return d;
+}
+const roving=(box,sel)=>box.addEventListener("keydown",ev=>{
+  const it=[...box.querySelectorAll(sel)].filter(b=>!b.disabled),i=it.indexOf(document.activeElement);if(!it.length)return;
+  let j=null;if(ev.key==="ArrowDown")j=(i+1)%it.length;else if(ev.key==="ArrowUp")j=(i-1+it.length)%it.length;else if(ev.key==="Home")j=0;else if(ev.key==="End")j=it.length-1;
+  if(j!=null){ev.preventDefault();it[j].focus()}});
+
+/* ---------- action menu ---------- */
+// items: [{label, icon, danger, disabled, run}] or "sep"
+function menu({title,items,anchor,back}){
+  const d=tempSheet(title||"Actions",`${title?`<div class="menu__hd">${esc(title)}</div>`:""}<div class="menu" role="menu" aria-label="${esc(title||"Actions")}">${
+    items.map((it,i)=>it==="sep"?`<div class="menu__sep" role="separator"></div>`:`<button type="button" class="menu__item${it.danger?" menu__item--danger":""}" role="menuitem" data-i="${i}"${it.disabled?" disabled":""}>${it.icon?icon(it.icon):""}<span>${esc(it.label)}</span></button>`).join("")
+  }</div><button type="button" class="btn btn--block menu__x" data-cancel>Cancel</button>`);
+  const m=d.querySelector(".menu");roving(m,".menu__item");
+  d.addEventListener("click",ev=>{
+    if(ev.target.closest("[data-cancel]")){closeSheet(d);return}
+    const b=ev.target.closest(".menu__item");if(!b)return;const it=items[+b.dataset.i];
+    closeSheet(d,{noReturn:!!it.noReturn});it.run&&it.run();
+  });
+  openSheet(d,{anchor,back,focus:".menu__item:not(:disabled)"});
+  return d;
+}
+
+/* ---------- confirm ---------- */
+function confirmSheet({title,body,ok="OK",danger=false,back}){
+  return new Promise(res=>{
+    let v=false;
+    const d=tempSheet(title,`<div class="sheet__hd"><div><h2 class="sheet__title">${esc(title)}</h2>${body?`<p class="sheet__sub" style="font-size:var(--t-md);margin-top:var(--s-2)">${esc(body)}</p>`:""}</div></div>
+      <div class="sheet__ft"><button type="button" class="btn grow" data-no>Cancel</button><button type="button" class="btn btn--primary grow${danger?" btn--danger-fill":""}" data-ok>${esc(ok)}</button></div>`);
+    d.setAttribute("role","alertdialog");
+    if(danger)d.querySelector("[data-ok]").style.cssText="background:var(--c-danger);border-color:var(--c-danger);color:#fff";
+    d.addEventListener("click",ev=>{if(ev.target.closest("[data-ok]")){v=true;closeSheet(d)}else if(ev.target.closest("[data-no]"))closeSheet(d)});
+    d.addEventListener("sheetclosed",()=>res(v));
+    openSheet(d,{back,focus:"[data-no]"});
+  });
+}
+
+/* ---------- picker (replaces <select>) ---------- */
+// options: [{value,label,sub}] -> resolves with the chosen value, or undefined if dismissed
+function pick({title,options,value,back}){
+  return new Promise(res=>{
+    let out;
+    const d=tempSheet(title,`<div class="sheet__hd"><h2 class="sheet__title">${esc(title)}</h2></div>
+      <div class="lb" role="listbox" aria-label="${esc(title)}">${options.map((o,i)=>`<div class="lb__opt" role="option" tabindex="-1" data-i="${i}" aria-selected="${o.value===value}"><span>${esc(o.label)}${o.sub?`<small>${esc(o.sub)}</small>`:""}</span>${icon("check")}</div>`).join("")}</div>`);
+    const lb=d.querySelector(".lb"),opts=[...lb.children];
+    let at=Math.max(0,options.findIndex(o=>o.value===value));
+    const move=j=>{at=(j+opts.length)%opts.length;opts.forEach((o,k)=>o.tabIndex=k===at?0:-1);opts[at].focus();opts[at].scrollIntoView({block:"nearest"})};
+    opts.forEach((o,k)=>o.tabIndex=k===at?0:-1);
+    const choose=i=>{out=options[i].value;opts.forEach((o,k)=>o.setAttribute("aria-selected",k===i));setTimeout(()=>closeSheet(d),90)};
+    lb.addEventListener("click",ev=>{const o=ev.target.closest(".lb__opt");if(o)choose(+o.dataset.i)});
+    lb.addEventListener("keydown",ev=>{
+      if(ev.key==="ArrowDown"){ev.preventDefault();move(at+1)}else if(ev.key==="ArrowUp"){ev.preventDefault();move(at-1)}
+      else if(ev.key==="Home"){ev.preventDefault();move(0)}else if(ev.key==="End"){ev.preventDefault();move(opts.length-1)}
+      else if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();choose(at)}});
+    d.addEventListener("sheetclosed",()=>res(out));
+    openSheet(d,{back,focus:`.lb__opt[data-i="${at}"]`});
+    opts[at].scrollIntoView({block:"center"});
+  });
+}
+
+/* ---------- time wheel (replaces <input type=time>) ---------- */
+// value: minutes since midnight. Resolves with minutes, or undefined if dismissed. Minutes step by 5.
+function time({title,value,back}){
+  return new Promise(res=>{
+    let out;
+    const v=((Math.round(value/5)*5)%1440+1440)%1440;
+    const cols=[
+      {name:"Hour",items:[12,1,2,3,4,5,6,7,8,9,10,11].map(h=>({v:h%12,t:String(h)})),i:Math.floor(v/60)%12},
+      {name:"Minute",items:Array.from({length:12},(_,k)=>({v:k*5,t:String(k*5).padStart(2,"0")})),i:(v%60)/5},
+      {name:"AM or PM",items:[{v:0,t:"AM"},{v:1,t:"PM"}],i:v>=720?1:0},
+    ];
+    const d=tempSheet(title,`<div class="sheet__hd"><div><h2 class="sheet__title">${esc(title)}</h2><div class="sheet__sub" data-live aria-live="polite"></div></div></div>
+      <div class="wheel">${cols.map((c,ci)=>`<div class="wheel__col" role="spinbutton" tabindex="0" aria-label="${c.name}" data-c="${ci}">${c.items.map((it,k)=>`<div class="wheel__opt" data-k="${k}" aria-hidden="true">${it.t}</div>`).join("")}</div>`).join("")}<div class="wheel__sep" aria-hidden="true">:</div></div>
+      <div class="sheet__ft"><button type="button" class="btn grow" data-no>Cancel</button><button type="button" class="btn btn--primary grow" data-ok>Done</button></div>`);
+    const els=[...d.querySelectorAll(".wheel__col")],row=()=>els[0].querySelector(".wheel__opt").offsetHeight||44;
+    const cur=()=>cols[0].items[cols[0].i].v*60+cols[1].items[cols[1].i].v+cols[2].i*720;
+    const fmt=m=>{let h=Math.floor(m/60)%24,ap=h<12?"AM":"PM";h=h%12||12;return `${h}:${String(m%60).padStart(2,"0")} ${ap}`};
+    const paint=()=>{els.forEach((el,ci)=>{const c=cols[ci];[...el.children].forEach((o,k)=>o.classList.toggle("is-on",k===c.i));
+      el.setAttribute("aria-valuenow",c.i);el.setAttribute("aria-valuemin",0);el.setAttribute("aria-valuemax",c.items.length-1);el.setAttribute("aria-valuetext",c.items[c.i].t)});
+      d.querySelector("[data-live]").textContent=fmt(cur())};
+    const set=(ci,k,smooth)=>{const c=cols[ci];c.i=Math.max(0,Math.min(c.items.length-1,k));els[ci].scrollTo({top:c.i*row(),behavior:smooth&&slow()?"smooth":"auto"});paint()};
+    els.forEach((el,ci)=>{let t=0;
+      el.addEventListener("scroll",()=>{clearTimeout(t);const k=Math.round(el.scrollTop/row());if(k!==cols[ci].i){cols[ci].i=Math.max(0,Math.min(cols[ci].items.length-1,k));paint()}
+        t=setTimeout(()=>{if(Math.abs(el.scrollTop-cols[ci].i*row())>1)el.scrollTo({top:cols[ci].i*row(),behavior:"smooth"})},140)},{passive:true});
+      el.addEventListener("click",ev=>{const o=ev.target.closest(".wheel__opt");if(o)set(ci,+o.dataset.k,true)});
+      el.addEventListener("keydown",ev=>{const c=cols[ci],n=c.items.length,map={ArrowDown:1,ArrowUp:-1,PageDown:3,PageUp:-3};
+        if(ev.key in map){ev.preventDefault();set(ci,ci<2?(c.i+map[ev.key]+n)%n:c.i+Math.sign(map[ev.key]),true)}
+        else if(ev.key==="Home"){ev.preventDefault();set(ci,0,true)}else if(ev.key==="End"){ev.preventDefault();set(ci,n-1,true)}
+        else if(ev.key==="Enter"){ev.preventDefault();out=cur();closeSheet(d)}
+        else if(ci===2&&/^[ap]$/i.test(ev.key)){set(2,/a/i.test(ev.key)?0:1,true)}
+        else if(/^\d$/.test(ev.key)&&ci<2){const k=c.items.findIndex(it=>it.t===ev.key||it.t==="0"+ev.key||it.t.startsWith(ev.key));if(k>=0)set(ci,k,true)}});
+    });
+    d.addEventListener("click",ev=>{if(ev.target.closest("[data-ok]")){out=cur();closeSheet(d)}else if(ev.target.closest("[data-no]"))closeSheet(d)});
+    d.addEventListener("sheetclosed",()=>res(out));
+    openSheet(d,{back,focus:".wheel__col"});
+    els.forEach((el,ci)=>set(ci,cols[ci].i,false));
+  });
+}
+
+/* ---------- toast ---------- */
+let tt=0;
+function toast(msg,{undo=null,ms}={}){
+  const t=document.getElementById("toast"),b=t.querySelector(".toast__b");
+  t.querySelector(".toast__t").textContent=msg;b.hidden=!undo;b.onclick=undo?()=>{hideToast();undo()}:null;
+  t.classList.add("is-on");clearTimeout(tt);tt=setTimeout(hideToast,ms||(undo?6000:2600));
+}
+function hideToast(){document.getElementById("toast").classList.remove("is-on")}
+
+DP.ui={icon,openSheet,closeSheet,menu,confirm:confirmSheet,pick,time,toast,hideToast,roving};
+})();

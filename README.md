@@ -16,8 +16,20 @@ A one-page daily planner built on my routine. It runs entirely in the browser wi
 
 Everything is saved in the browser's `localStorage` under the key `daily-planner-v2`. Saves from the older half-hour version (`daily-planner-v1`) are converted automatically on first load and the old copy is left in place. Data stays on the device and browser you use, so a phone and a laptop each keep their own copy. Clearing site data resets the planner to the default routine.
 
+## How the code is laid out
+
+- `index.html`: markup only.
+- `css/tokens.css`: every colour, size, radius, shadow and timing, for light and dark mode.
+- `css/components.css`: shared controls built only from tokens (buttons, segmented control, fields, pickers, switch, check, tag, sheet, menu, list picker, time wheel, toast, focus ring, scrollbars).
+- `css/planner.css`: the planner's own layout (header, day ribbon, schedule, panels).
+- `js/core.js`: data model, formatting, dates and the `store` storage wrapper (no DOM).
+- `js/ui.js`: component behaviour, with keyboard and screen-reader support: bottom sheets (a centred dialog on wide screens), action menus, a picker that replaces `<select>`, a time wheel that replaces `<input type=time>`, a confirm sheet and the toast.
+- `js/app.js`: state, rendering and events. It sets `window.planner` (`store`, `state()`, `replace()`, `ui`, `closeMenu()`) for the sync layer.
+
+There are no native dropdowns, time pickers, checkboxes or `confirm()` boxes: everything is drawn by the components above so it matches the rest of the app.
+
 ## Running it
 
-Open `index.html` in a browser, or serve the folder with any static host (GitHub Pages works with no build step).
+Open `index.html` in a browser (it works from a file too; the offline cache needs a web server), or serve the folder with any static host (GitHub Pages works with no build step).
 
 **Live at:** https://mendelhecht03.github.io/daily-planner/ (on a phone, open it and choose "Add to Home Screen").

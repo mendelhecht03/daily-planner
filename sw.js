@@ -1,6 +1,6 @@
 // Network first, falling back to cache, so the planner opens offline.
-const CACHE = 'planner-v3';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'planner-v4';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './css/tokens.css', './css/components.css', './css/planner.css', './js/core.js', './js/ui.js', './js/app.js', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
   self.skipWaiting();

@@ -1,0 +1,159 @@
+/* Core: data model, formatting and storage. No DOM here except the storage wrapper.
+   Everything is exposed on window.DP so the other scripts (and the sync layer) can reach it. */
+(function(){
+"use strict";
+const DP=window.DP=window.DP||{};
+
+/* ---------- categories and the starter routine ---------- */
+const CATS=[["Deep Work","--c-cat-deep"],["Meetings & Admin","--c-cat-meet"],["Health & Routine","--c-cat-health"],["Personal & Rest","--c-cat-pers"],["Buffer / Open","--c-cat-buf"]];
+// Categories are switched off for now: their saved data is kept, but blocks are drawn in one neutral colour,
+// the editor hides the picker and the hours-by-category panel is hidden. Set CATS_ON to true to bring them back.
+const CATS_ON=false;
+const col=c=>CATS_ON?`var(${(CATS.find(x=>x[0]===c)||CATS[4])[1]})`:"var(--c-block)";
+const R=[["Morning Routine & Hydration",2,"No screens for first 20 mins"],["Exercise / Workout",2],["Shower & Breakfast",2],["Commute / Morning Prep",4],["Email & Daily Planning",1,"Review top 3 priorities"],["Deep Work Block 1",0,"Focus on #1 priority"],["Deep Work Block 1",0],["Deep Work Block 1",0],["Deep Work Block 1",0],["Short Break / Stretch",4],["Team Standup & Syncs",1],["Team Standup & Syncs",1],["Lunch & Walk",2,"Step away from desk"],["Lunch & Walk",2],["Meetings & Collaboration",1],["Meetings & Collaboration",1],["Deep Work Block 2",0],["Deep Work Block 2",0],["Deep Work Block 2",0],["Buffer & Admin Catch-up",4],["Admin, Inbox Zero & Wrap-up",1],["Admin, Inbox Zero & Wrap-up",1],["Shutdown & Tomorrow Prep",1],["Evening Walk / Decompress",2],["Dinner",2],["Dinner",2],["Personal & Family Time",3],["Personal & Family Time",3],["Personal & Family Time",3],["Reading / Leisure",3],["Wind-Down Routine",2],["Screen-Free / Prep for Sleep",3]];
+const DAY0=360,DAY1=1320; // 6 AM and 10 PM: the ribbon always shows at least this span
+const F=["s","e","a","c","n"];
+
+/* ---------- formatting ---------- */
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const fmt=m=>{let h=Math.floor(m/60)%24,mm=m%60,ap=h<12?"AM":"PM";h=h%12||12;return `${h}:${String(mm).padStart(2,"0")} ${ap}`};
+const short=m=>{let h=Math.floor(m/60)%24,ap=h<12?"a":"p";h=h%12||12;return h+ap};
+const fh=m=>m%60===0?`${m/60} h`:m<60?`${m} min`:`${Math.floor(m/60)} h ${m%60} min`;
+const hhmm=m=>`${String(Math.floor(m/60)%24).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
+const toMin=v=>{const[h,m]=String(v||"").split(":").map(Number);return Number.isFinite(h)&&Number.isFinite(m)?h*60+m:NaN};
+
+/* ---------- dates ---------- */
+const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const parse=k=>{const[y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d)};
+const todayK=()=>key(new Date());
+const plusDays=(k,n)=>{const d=parse(k);d.setDate(d.getDate()+n);return key(d)};
+const nowMin=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
+const dayName=k=>{const dd=parse(k),o={weekday:"long",month:"short",day:"numeric"};if(dd.getFullYear()!==new Date().getFullYear())o.year="numeric";return dd.toLocaleDateString("en-US",o)};
+const relName=(k,today)=>{const n=Math.round((parse(k)-parse(today))/864e5);
+  return n===0?"Today":n===-1?"Yesterday":n===1?"Tomorrow":n<0?`${-n} days ago`:`In ${n} days`};
+
+/* ---------- model ---------- */
+const blankPri=()=>({t:"",d:false,at:""});
+const blank=()=>({ov:{},add:[],done:{},pri:[blankPri(),blankPri(),blankPri()]});
+// Merge runs of identical half-hour rows (the old fixed grid) into blocks with real start and end times.
+function mergeSlots(rows){
+  const out=[];
+  rows.forEach((r,i)=>{const p=out[out.length-1],s=DAY0+30*i;
+    if(p&&p.a===r.a&&p.c===r.c&&p.e===s){p.e=s+30;if(!p.n&&r.n)p.n=r.n}
+    else out.push({s,e:s+30,a:r.a,c:r.c,n:r.n||""})});
+  return out;
+}
+const seed=()=>({v:2,nid:1,base:mergeSlots(R.map(r=>({a:r[0],c:CATS[r[1]][0],n:r[2]||""}))).map((b,i)=>({id:"r"+i,...b})),days:{}});
+// The blocks a day actually shows: the routine with the day's changes laid over it, plus blocks added just for that day.
+function eff(base,d,withDay){
+  const out=[];
+  base.forEach(b=>{const o=withDay&&d.ov[b.id];
+    if(!o){out.push({...b,kind:"base"});return}
+    if(o.hide)return;
+    const x={...b,...o,kind:"base",was:b};x.ed=F.some(f=>f in o&&o[f]!==b[f]);out.push(x)});
+  if(withDay)(d.add||[]).forEach(b=>{const w=b.of&&base.find(x=>x.id===b.of);out.push({...b,kind:"add",ed:true,added:!w,was:w||undefined})});
+  return out.filter(b=>b.e>b.s).sort((x,y)=>x.s-y.s||x.e-y.e);
+}
+// Old saves stored the day as 32 half-hour rows. Turn them into blocks, keeping each day's edits, ticks and Top 3 times.
+function migrate(old){
+  const n={v:2,nid:1,base:[],days:{}};
+  n.base=mergeSlots(old.base).map((b,i)=>({id:"m"+i,...b}));
+  Object.entries(old.days||{}).forEach(([k,od])=>{
+    const d=blank();d.pri=Array.isArray(od.pri)?od.pri.map(p=>({...p})):d.pri;
+    const ov=od.ov||{};
+    const eS=old.base.map((b,i)=>ov[i]?{...b,...ov[i],ed:true}:{...b});
+    n.base.forEach(B=>{
+      const i0=(B.s-DAY0)/30,i1=(B.e-DAY0)/30;
+      let any=false;for(let i=i0;i<i1;i++)if(ov[i])any=true;
+      if(!any)return;
+      const runs=[];
+      for(let i=i0;i<i1;i++){const x=eS[i],p=runs[runs.length-1];
+        if(p&&p.a===x.a&&p.c===x.c&&!!p.skip===!!x.skip)p.e+=30;else runs.push({s:DAY0+30*i,e:DAY0+30*i+30,a:x.a,c:x.c,n:x.n||"",skip:!!x.skip})}
+      if(runs.length===1){const r=runs[0],o={};["a","c","n"].forEach(f=>{if(r[f]!==B[f])o[f]=r[f]});if(r.skip)o.skip=true;if(Object.keys(o).length)d.ov[B.id]=o}
+      else{d.ov[B.id]={hide:true};runs.forEach(r=>{const b={id:"b"+(n.nid++),s:r.s,e:r.e,a:r.a,c:r.c,n:r.n,of:B.id};if(r.skip)b.skip=true;d.add.push(b)})}
+    });
+    const nb=eff(n.base,d,true),at=s=>nb.filter(b=>b.s<=DAY0+30*s&&b.e>DAY0+30*s);
+    // old ticks were stored on the first half-hour of each merged block; tick every new block inside it
+    const oldBlocks=[];eS.forEach((x,i)=>{const p=oldBlocks[oldBlocks.length-1];if(p&&p.a===x.a&&p.c===x.c&&!!p.skip===!!x.skip&&!!p.ed===!!x.ed)p.e=i+1;else oldBlocks.push({...x,s:i,e:i+1})});
+    oldBlocks.forEach(o=>{if(od.done&&od.done[o.s])nb.forEach(b=>{if(b.s>=DAY0+30*o.s&&b.s<DAY0+30*o.e)d.done[b.id]=true})});
+    d.pri.forEach(p=>{if(p.at!==""&&p.at!=null){const b=at(+p.at)[0];p.at=b?b.id:""}});
+    n.days[k]=d;
+  });
+  return n;
+}
+// Load a save, repairing anything partial or hand-edited so the page never renders blank.
+function load(raw){
+  let s=null;try{s=JSON.parse(raw)}catch(e){}
+  if(!s||typeof s!=="object"||!Array.isArray(s.base))return null;
+  s.base=s.base.filter(b=>b&&typeof b==="object"&&b.id&&Number.isFinite(b.s)&&Number.isFinite(b.e)).map(b=>({...b,a:String(b.a??""),c:String(b.c??CATS[4][0]),n:String(b.n??"")}));
+  if(!s.days||typeof s.days!=="object"||Array.isArray(s.days))s.days={};
+  let max=0;const seen=id=>{const m=/^b(\d+)/.exec(id||"");if(m)max=Math.max(max,+m[1])};
+  s.base.forEach(b=>seen(b.id));Object.values(s.days).forEach(d=>d&&Array.isArray(d.add)&&d.add.forEach(b=>seen(b&&b.id)));
+  if(!Number.isFinite(s.nid)||s.nid<=max)s.nid=max+1;
+  return s;
+}
+// Make a stored day safe to use, filling in anything missing.
+function repairDay(d){
+  if(!Array.isArray(d.add))d.add=[];if(!d.ov||typeof d.ov!=="object")d.ov={};if(!d.done||typeof d.done!=="object")d.done={};
+  if(!Array.isArray(d.pri))d.pri=blank().pri;while(d.pri.length<3)d.pri.push(blankPri());
+  d.pri.forEach((p,i)=>{if(!p||typeof p!=="object")d.pri[i]=p=blankPri();p.t=String(p.t??"");p.at=p.at==null?"":String(p.at)});
+  return d;
+}
+// A day with nothing in it is not worth storing; days you only looked at are dropped on save.
+const isEmptyDay=d=>!d||(!Object.keys(d.ov||{}).length&&!(d.add||[]).length&&!Object.keys(d.done||{}).length&&!(d.pri||[]).some(p=>p&&(p.t||p.d)));
+
+// Edits go through one small set of operations, aimed at a day's changes (inDay) or at the routine itself.
+function makeOps(st,d,inDay){
+  const nid=()=>"b"+(st.nid++);
+  const list=()=>eff(st.base,d,inDay);
+  const baseOf=id=>st.base.find(b=>b.id===id);
+  function update(id,f){
+    if(!inDay){Object.assign(baseOf(id),f);return}
+    const a=d.add.find(b=>b.id===id);
+    if(a){Object.assign(a,f);if(!a.skip)delete a.skip;return}
+    const b=baseOf(id),o={...(d.ov[id]||{}),...f};delete o.hide;
+    F.forEach(k=>{if(k in o&&o[k]===b[k])delete o[k]});if(!o.skip)delete o.skip;
+    if(Object.keys(o).length)d.ov[id]=o;else delete d.ov[id];
+  }
+  function remove(id){
+    if(!inDay){st.base=st.base.filter(b=>b.id!==id);return}
+    if(d.add.some(b=>b.id===id))d.add=d.add.filter(b=>b.id!==id);else d.ov[id]={hide:true};
+    delete d.done[id];
+  }
+  function add(f){const b={id:nid(),s:f.s,e:f.e,a:f.a,c:f.c,n:f.n||""};if(f.skip)b.skip=true;if(inDay&&f.of)b.of=f.of;(inDay?d.add:st.base).push(b);return b.id}
+  // Make room for s..e: blocks it fully covers go, blocks it cuts into are shortened, a block it lands inside is split in two.
+  function carve(s,e,keep){
+    list().forEach(y=>{if(y.id===keep||y.s>=e||y.e<=s)return;
+      if(y.s>=s&&y.e<=e)remove(y.id);
+      else if(y.s<s&&y.e>e){update(y.id,{e:s});const nb=add({...y,s:e,of:y.kind==="base"?y.id:y.of});if(inDay&&d.done[y.id])d.done[nb]=true}
+      else if(y.s<s)update(y.id,{e:s});
+      else update(y.id,{s:e})});
+  }
+  return {update,remove,add,carve,list,baseOf};
+}
+// Minutes each block really owns: where blocks overlap, the later-starting one takes the shared time; skipped blocks own none.
+function own(bs){
+  const m={};bs.forEach(b=>m[b.id]=0);
+  const live=bs.filter(b=>!b.skip);if(!live.length)return m;
+  const lo=Math.min(...live.map(b=>b.s)),hi=Math.max(...live.map(b=>b.e));
+  for(let t=lo;t<hi;t++){let w=null;for(const b of live)if(b.s<=t&&b.e>t&&(!w||b.s>=w.s))w=b;if(w)m[w.id]++}
+  return m;
+}
+
+/* ---------- storage ---------- */
+const LS="daily-planner-v2",LS1="daily-planner-v1",LSH="daily-planner-undo";
+// Every read and write of saved data goes through this one object, so a sync layer (such as a
+// signed-in cloud copy) can be plugged in without touching the rest of the app:
+//   store.get(k) / store.set(k, text)   raw text for a key ("" or null when missing)
+//   store.onSaved(fn)                   fn(key, text) runs after every successful save
+//   window.planner.replace(state)      swap in a state loaded from elsewhere and redraw (set up in app.js)
+const store={
+  get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+  set(k,v){localStorage.setItem(k,v);this._fns.forEach(f=>{try{f(k,v)}catch(e){}})},
+  _fns:[],onSaved(fn){this._fns.push(fn)},
+  keys:{state:LS,undo:LSH,legacy:LS1}
+};
+
+Object.assign(DP,{CATS,CATS_ON,col,DAY0,DAY1,F,esc,fmt,short,fh,hhmm,toMin,key,parse,todayK,plusDays,nowMin,dayName,relName,
+  blank,blankPri,seed,eff,migrate,load,repairDay,isEmptyDay,makeOps,own,store});
+})();
