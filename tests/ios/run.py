@@ -48,6 +48,22 @@ def visible(sel):
             return e
     raise RuntimeError(f"no visible match for {sel} ({len(els)} hidden)")
 
+def typ(sel, text):
+    """Type on the on-screen keyboard (Appium) into sel, tapping it first if it isn't focused."""
+    focused = drv.execute_script("return document.activeElement===document.querySelector(arguments[0])", sel)
+    if not focused:
+        visible(sel).click()
+        time.sleep(0.8)
+    if DRIVER != "appium":
+        visible(sel).send_keys(text)
+        return
+    web = drv.current_context
+    drv.switch_to.context("NATIVE_APP")
+    try:
+        drv.execute_script("mobile: keys", {"keys": list(text)})
+    finally:
+        drv.switch_to.context(web)
+
 def shot(name):
     path = os.path.join(OUT, f"{name}.png")
     if UDID:  # whole phone screen, Safari's toolbars included
@@ -116,7 +132,7 @@ try:
                 entry["target"] = drv.execute_script(DESCRIBE, el)
                 el.click()  # safaridriver turns this into a real touch
             if "type" in st:
-                visible(st["type"]).send_keys(st["text"])
+                typ(st["type"], st["text"])
             if "js" in st:
                 entry["js_result"] = drv.execute_script(st["js"])
             time.sleep(st.get("wait", 1.2))
