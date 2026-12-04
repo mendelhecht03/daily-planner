@@ -4,7 +4,8 @@ A one-page daily planner built on my routine. It runs entirely in the browser wi
 
 ## What it does
 
-- **Day ribbon**: the whole day from 6 AM to 10 PM as one coloured strip that fills in as you check blocks off.
+- **Day ribbon**: the whole day (6 AM to 10 PM, or wider if your blocks run earlier or later) as one coloured strip that fills in as you check blocks off.
+- **Any start and end time**: blocks take any times, like 7:15 to 8:40. A block that overlaps others trims or splits them, and open time shows as a gap you can fill.
 - **Today vs. Default day**: change a block for today only, or change the routine every new day starts from.
 - **Skip, undo, reset**: skip a block for today, undo any change, or reset a day back to the default.
 - **Top 3**: three priorities per day, each optionally pinned to a time block, with "carry unfinished to tomorrow".
@@ -12,7 +13,7 @@ A one-page daily planner built on my routine. It runs entirely in the browser wi
 
 ## Where data lives
 
-Everything is saved in the browser's `localStorage` under the key `daily-planner-v1`. Data stays on the device and browser you use, so a phone and a laptop each keep their own copy. Clearing site data resets the planner to the default routine.
+Everything is saved in the browser's `localStorage` under the key `daily-planner-v2`. Saves from the older half-hour version (`daily-planner-v1`) are converted automatically on first load and the old copy is left in place. Data stays on the device and browser you use, so a phone and a laptop each keep their own copy. Clearing site data resets the planner to the default routine.
 
 ## Running it
 

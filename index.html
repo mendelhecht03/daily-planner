@@ -45,9 +45,8 @@ button:disabled{opacity:.4;cursor:default}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{border:0;border-radius:0}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.ribbon{margin:22px 0 6px;display:flex;height:64px;border-radius:12px;overflow:hidden;position:relative;background:var(--card)}
-.rs{height:100%;border-right:2px solid var(--bg);cursor:pointer;position:relative}
-.rs:last-child{border-right:0}
+.ribbon{margin:22px 0 6px;height:64px;border-radius:12px;overflow:hidden;position:relative;background:var(--card)}
+.rs{position:absolute;top:0;height:100%;border-right:2px solid var(--bg);cursor:pointer}
 .rs.todo{opacity:.3}
 .rs.skip{opacity:1;background:repeating-linear-gradient(135deg,var(--line) 0 6px,transparent 6px 12px)!important}
 .rs.ed::after{content:"";position:absolute;top:6px;left:6px;width:7px;height:7px;border-radius:50%;background:var(--bg)}
@@ -76,6 +75,13 @@ button:disabled{opacity:.4;cursor:default}
 .bl.dn .ttl{color:var(--mute)}
 .ck{width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:20px}
 .ck[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.gap{display:grid;grid-template-columns:5.2em 6px minmax(0,1fr);gap:0 14px;border-top:1px dashed var(--line)}
+.gp{min-height:36px;margin:4px 0;border:0;padding:0 4px;background:none;color:var(--mute);font-size:14px;text-align:left;display:flex;gap:10px;justify-content:space-between;align-items:center}
+.gp span{font-weight:600;color:var(--ink)}
+.warn{color:#b4630a}
+.err{margin:0;font-size:14px;color:#c62f4f;min-height:0}
+.err:empty{display:none}
+.addb{width:100%;margin-top:8px;border-style:dashed;color:var(--mute)}
 .end{padding:12px 0;border-top:1px solid var(--line);color:var(--mute);display:grid;grid-template-columns:5.2em 1fr;gap:14px}
 .end .tm{font-size:17px}
 aside{display:grid;gap:20px}
@@ -105,7 +111,7 @@ h2{font-size:19px;margin:0 0 12px;letter-spacing:-.01em}
 .pr{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .pr:hover{background:var(--ink);opacity:.85}
 .sample{font-size:13px;color:var(--mute);margin:10px 0 0}
-@media(max-width:600px){.bl{grid-template-columns:4.4em 5px minmax(0,1fr) auto;gap:0 10px}.tm{font-size:18px}.end{grid-template-columns:4.4em 1fr}.ribbon{height:48px}}
+@media(max-width:600px){.bl{grid-template-columns:4.4em 5px minmax(0,1fr) auto;gap:0 10px}.tm{font-size:18px}.end,.gap{grid-template-columns:4.4em 1fr}.gap>div:nth-child(2){display:none}.ribbon{height:48px}}
 @media(prefers-reduced-motion:no-preference){.rs,.bar,.cat .tr i{transition:opacity .25s,width .3s}}
 </style>
 </head>
@@ -123,7 +129,7 @@ h2{font-size:19px;margin:0 0 12px;letter-spacing:-.01em}
 <div class="ticks" id="tk"></div>
 <p class="hint" id="hint"></p>
 <div class="grid">
-  <section><ol class="list" id="list"></ol></section>
+  <section><ol class="list" id="list"></ol><button id="addB" class="addb">+ Add a block</button></section>
   <aside>
     <div class="panel" id="pP"><h2>Progress</h2><div class="prog" id="prog"></div></div>
     <div class="panel" id="pT"><h2>Top 3 today</h2><div id="pri"></div><button id="carry">Carry unfinished to tomorrow</button></div>
@@ -134,7 +140,8 @@ h2{font-size:19px;margin:0 0 12px;letter-spacing:-.01em}
 <div class="ov" id="ov"><form class="dlg" id="dlg">
   <h2 id="dH">Edit block</h2>
   <label>Activity<input id="fA" type="text" required></label>
-  <div class="row"><label>From<select id="fF"></select></label><label>Until<select id="fU"></select></label></div>
+  <div class="row"><label>From<input id="fF" type="time" step="300" required></label><label>Until<input id="fU" type="time" step="300" required></label></div>
+  <p class="err" id="fErr" role="alert"></p>
   <label>Category<select id="fC"></select></label>
   <label>Note<input id="fN" type="text" placeholder="Optional"></label>
   <div class="acts" id="dA"></div>
@@ -144,39 +151,117 @@ h2{font-size:19px;margin:0 0 12px;letter-spacing:-.01em}
 const CATS=[["Deep Work","--deep"],["Meetings & Admin","--meet"],["Health & Routine","--health"],["Personal & Rest","--pers"],["Buffer / Open","--buf"]];
 const col=c=>`var(${(CATS.find(x=>x[0]===c)||CATS[4])[1]})`;
 const R=[["Morning Routine & Hydration",2,"No screens for first 20 mins"],["Exercise / Workout",2],["Shower & Breakfast",2],["Commute / Morning Prep",4],["Email & Daily Planning",1,"Review top 3 priorities"],["Deep Work Block 1",0,"Focus on #1 priority"],["Deep Work Block 1",0],["Deep Work Block 1",0],["Deep Work Block 1",0],["Short Break / Stretch",4],["Team Standup & Syncs",1],["Team Standup & Syncs",1],["Lunch & Walk",2,"Step away from desk"],["Lunch & Walk",2],["Meetings & Collaboration",1],["Meetings & Collaboration",1],["Deep Work Block 2",0],["Deep Work Block 2",0],["Deep Work Block 2",0],["Buffer & Admin Catch-up",4],["Admin, Inbox Zero & Wrap-up",1],["Admin, Inbox Zero & Wrap-up",1],["Shutdown & Tomorrow Prep",1],["Evening Walk / Decompress",2],["Dinner",2],["Dinner",2],["Personal & Family Time",3],["Personal & Family Time",3],["Personal & Family Time",3],["Reading / Leisure",3],["Wind-Down Routine",2],["Screen-Free / Prep for Sleep",3]];
-const N=R.length,START=360;
+const DAY0=360,DAY1=1320; // 6 AM and 10 PM: the ribbon always shows at least this span
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const fmt=m=>{let h=Math.floor(m/60)%24,mm=m%60,ap=h<12?"AM":"PM";h=h%12||12;return `${h}:${String(mm).padStart(2,"0")}`+" "+ap};
 const short=m=>{let h=Math.floor(m/60)%24,ap=h<12?"a":"p";h=h%12||12;return h+ap};
-const T=i=>START+30*i;
+const fh=m=>m%60===0?`${m/60} h`:m<60?`${m} min`:`${Math.floor(m/60)} h ${m%60} min`;
+const hhmm=m=>`${String(Math.floor(m/60)%24).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
+const toMin=v=>{const[h,m]=String(v||"").split(":").map(Number);return Number.isFinite(h)&&Number.isFinite(m)?h*60+m:NaN};
 const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const parse=k=>{const[y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d)};
 const todayK=()=>key(new Date());
-const LS="daily-planner-v1";
+const LS="daily-planner-v2",LS1="daily-planner-v1";
+const F=["s","e","a","c","n"];
 let st,mode="t",cur=todayK(),hist=[];
-const blank=()=>({ov:{},done:{},pri:[{t:"",d:false,at:""},{t:"",d:false,at:""},{t:"",d:false,at:""}]});
-function seed(){
-  const base=R.map(r=>({a:r[0],c:CATS[r[1]][0],n:r[2]||""}));
-  return {base,days:{}};
-}
-try{st=JSON.parse(localStorage.getItem(LS))}catch(e){}
-if(!st||!st.base)st=seed();
-const save=()=>{try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}};
-const push=()=>{hist.push(JSON.stringify(st));if(hist.length>40)hist.shift()};
-const day=k=>st.days[k]||(st.days[k]=blank());
-const D=()=>day(cur);
-function slots(){
-  const d=D();
-  return st.base.map((b,i)=>{const o=mode==="t"&&d.ov[i];return o?{...b,...o,ed:true,was:b.a}:{...b}});
-}
-function blocks(){
-  const s=slots(),out=[];
-  s.forEach((x,i)=>{const p=out[out.length-1];
-    if(p&&p.a===x.a&&p.c===x.c&&!!p.skip===!!x.skip&&!!p.ed===!!x.ed)p.e=i+1;
-    else out.push({...x,s:i,e:i+1});});
+const blank=()=>({ov:{},add:[],done:{},pri:[{t:"",d:false,at:""},{t:"",d:false,at:""},{t:"",d:false,at:""}]});
+// Merge runs of identical half-hour rows (the old fixed grid) into blocks with real start and end times.
+function mergeSlots(rows){
+  const out=[];
+  rows.forEach((r,i)=>{const p=out[out.length-1],s=DAY0+30*i;
+    if(p&&p.a===r.a&&p.c===r.c&&p.e===s){p.e=s+30;if(!p.n&&r.n)p.n=r.n}
+    else out.push({s,e:s+30,a:r.a,c:r.c,n:r.n||""})});
   return out;
 }
+function seed(){
+  return {v:2,nid:1,base:mergeSlots(R.map(r=>({a:r[0],c:CATS[r[1]][0],n:r[2]||""}))).map((b,i)=>({id:"r"+i,...b})),days:{}};
+}
+const nid=()=>"b"+(st.nid++);
+// The blocks a day actually shows: the routine with today's changes laid over it, plus blocks added just for today.
+function eff(base,d,withDay){
+  const out=[];
+  base.forEach(b=>{const o=withDay&&d.ov[b.id];
+    if(!o){out.push({...b,kind:"base"});return}
+    if(o.hide)return;
+    const x={...b,...o,kind:"base",was:b};x.ed=F.some(f=>f in o&&o[f]!==b[f]);out.push(x)});
+  if(withDay)(d.add||[]).forEach(b=>{const w=b.of&&base.find(x=>x.id===b.of);out.push({...b,kind:"add",ed:true,added:!w,was:w||undefined})});
+  return out.filter(b=>b.e>b.s).sort((x,y)=>x.s-y.s||x.e-y.e);
+}
+// Old saves stored the day as 32 half-hour rows. Turn them into blocks, keeping today's edits, ticks and Top 3 times.
+function migrate(old){
+  const n={v:2,nid:1,base:[],days:{}};
+  const slotOf=[];
+  n.base=mergeSlots(old.base).map((b,i)=>{const id="m"+i;for(let k=(b.s-DAY0)/30;k<(b.e-DAY0)/30;k++)slotOf[k]=id;return {id,...b}});
+  Object.entries(old.days||{}).forEach(([k,od])=>{
+    const d=blank();d.pri=Array.isArray(od.pri)?od.pri.map(p=>({...p})):d.pri;
+    const ov=od.ov||{};
+    const eS=old.base.map((b,i)=>ov[i]?{...b,...ov[i],ed:true}:{...b});
+    n.base.forEach(B=>{
+      const i0=(B.s-DAY0)/30,i1=(B.e-DAY0)/30;
+      let any=false;for(let i=i0;i<i1;i++)if(ov[i])any=true;
+      if(!any)return;
+      const runs=[];
+      for(let i=i0;i<i1;i++){const x=eS[i],p=runs[runs.length-1];
+        if(p&&p.a===x.a&&p.c===x.c&&!!p.skip===!!x.skip)p.e+=30;else runs.push({s:DAY0+30*i,e:DAY0+30*i+30,a:x.a,c:x.c,n:x.n||"",skip:!!x.skip})}
+      if(runs.length===1){const r=runs[0],o={};["a","c","n"].forEach(f=>{if(r[f]!==B[f])o[f]=r[f]});if(r.skip)o.skip=true;if(Object.keys(o).length)d.ov[B.id]=o}
+      else{d.ov[B.id]={hide:true};runs.forEach(r=>{const b={id:"b"+(n.nid++),s:r.s,e:r.e,a:r.a,c:r.c,n:r.n,of:B.id};if(r.skip)b.skip=true;d.add.push(b)})}
+    });
+    const nb=eff(n.base,d,true),at=s=>nb.filter(b=>b.s<=DAY0+30*s&&b.e>DAY0+30*s);
+    // old ticks were stored on the first half-hour of each merged block; tick every new block inside it
+    const oldBlocks=[];eS.forEach((x,i)=>{const p=oldBlocks[oldBlocks.length-1];if(p&&p.a===x.a&&p.c===x.c&&!!p.skip===!!x.skip&&!!p.ed===!!x.ed)p.e=i+1;else oldBlocks.push({...x,s:i,e:i+1})});
+    oldBlocks.forEach(o=>{if(od.done&&od.done[o.s])nb.forEach(b=>{if(b.s>=DAY0+30*o.s&&b.s<DAY0+30*o.e)d.done[b.id]=true})});
+    d.pri.forEach(p=>{if(p.at!==""&&p.at!=null){const b=at(+p.at)[0];p.at=b?b.id:""}});
+    n.days[k]=d;
+  });
+  return n;
+}
+try{st=JSON.parse(localStorage.getItem(LS))}catch(e){}
+if(!st||!st.base){let old=null;try{old=JSON.parse(localStorage.getItem(LS1))}catch(e){}
+  try{st=old&&Array.isArray(old.base)&&old.base.length?migrate(old):seed()}catch(e){st=seed()}}
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}};
+save();
+const push=()=>{hist.push(JSON.stringify(st));if(hist.length>40)hist.shift()};
+const day=k=>{const d=st.days[k]||(st.days[k]=blank());d.add||(d.add=[]);d.ov||(d.ov={});d.done||(d.done={});return d};
+const D=()=>day(cur);
+const blocks=()=>eff(st.base,D(),mode==="t");
+// Edits go through one small set of operations, aimed at today's changes or at the routine itself.
+function ops(target){
+  const d=D(),inDay=target==="t";
+  const list=()=>eff(st.base,d,inDay);
+  const baseOf=id=>st.base.find(b=>b.id===id);
+  function update(id,f){
+    if(!inDay){Object.assign(baseOf(id),f);return}
+    const a=d.add.find(b=>b.id===id);
+    if(a){Object.assign(a,f);if(!a.skip)delete a.skip;return}
+    const b=baseOf(id),o={...(d.ov[id]||{}),...f};delete o.hide;
+    F.forEach(k=>{if(k in o&&o[k]===b[k])delete o[k]});if(!o.skip)delete o.skip;
+    if(Object.keys(o).length)d.ov[id]=o;else delete d.ov[id];
+  }
+  function remove(id){
+    if(!inDay){st.base=st.base.filter(b=>b.id!==id);return}
+    if(d.add.some(b=>b.id===id))d.add=d.add.filter(b=>b.id!==id);else d.ov[id]={hide:true};
+    delete d.done[id];
+  }
+  function add(f){const b={id:nid(),s:f.s,e:f.e,a:f.a,c:f.c,n:f.n||""};if(f.skip)b.skip=true;if(inDay&&f.of)b.of=f.of;(inDay?d.add:st.base).push(b);return b.id}
+  // Make room for s..e: blocks it fully covers go, blocks it cuts into are shortened, a block it lands inside is split in two.
+  function carve(s,e,keep){
+    list().forEach(y=>{if(y.id===keep||y.s>=e||y.e<=s)return;
+      if(y.s>=s&&y.e<=e)remove(y.id);
+      else if(y.s<s&&y.e>e){update(y.id,{e:s});add({...y,s:e,of:y.kind==="base"?y.id:y.of})}
+      else if(y.s<s)update(y.id,{e:s});
+      else update(y.id,{s:e})});
+  }
+  return {update,remove,add,carve,list,baseOf};
+}
 const $=id=>document.getElementById(id);
+// Minutes each block really owns: where blocks overlap, the later-starting one takes the shared time; skipped blocks own none.
+function own(bs){
+  const m={};bs.forEach(b=>m[b.id]=0);
+  const live=bs.filter(b=>!b.skip);if(!live.length)return m;
+  const lo=Math.min(...live.map(b=>b.s)),hi=Math.max(...live.map(b=>b.e));
+  for(let t=lo;t<hi;t++){let w=null;for(const b of live)if(b.s<=t&&b.e>t&&(!w||b.s>=w.s))w=b;if(w)m[w.id]++}
+  return m;
+}
 function render(){
   const d=D(),bs=blocks(),isT=mode==="t",now=new Date();
   $("mT").setAttribute("aria-pressed",isT);$("mD").setAttribute("aria-pressed",!isT);
@@ -186,70 +271,108 @@ function render(){
   const dd=parse(cur),rel=cur===todayK()?"Today":cur===key(new Date(now.getFullYear(),now.getMonth(),now.getDate()+1))?"Tomorrow":dd.toLocaleDateString("en-US",{weekday:"long"});
   $("h").textContent=isT?rel:"Default day";
   $("dt").textContent=isT?dd.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"}):"The routine every new day starts from. Changes here apply to days you haven't edited.";
-  const nOv=Object.keys(d.ov).length;
-  $("hint").textContent=isT?(nOv?`${nOv} half-hour${nOv>1?"s":""} changed from your default day. A dot marks changed blocks; tap any block to edit it.`:"This day matches your default. Tap any block to change it for today only."):"Tap a block to change your routine.";
+  const nCh=bs.filter(b=>b.ed).length+Object.values(d.ov).filter(o=>o.hide).length;
+  $("hint").textContent=isT?(nCh?`${nCh} block${nCh>1?"s":""} changed from your default day. A dot marks changed blocks; tap any block to edit it or set its own times.`:"This day matches your default. Tap any block to change it or its times for today only."):"Tap a block to change your routine. Any start and end time works.";
   const pri=d.pri.map((p,i)=>({...p,n:i+1})).filter(p=>p.t&&p.at!=="");
-  $("rib").innerHTML=bs.map(b=>{const dn=d.done[b.s];return `<div class="rs ${isT&&!dn&&!b.skip?"todo":""} ${b.skip?"skip":""} ${b.ed?"ed":""}" data-s="${b.s}" style="width:${(b.e-b.s)/N*100}%;background:${col(b.c)}" title="${esc(fmt(T(b.s))+" "+b.a)}"></div>`}).join("")+
-    (isT&&cur===todayK()?(()=>{const m=now.getHours()*60+now.getMinutes();return m>=START&&m<=T(N)?`<div class="now" style="left:${(m-START)/(N*30)*100}%"></div>`:""})():"");
-  $("tk").innerHTML=Array.from({length:9},(_,k)=>`<span style="left:${k/8*100}%">${short(START+k*120)}</span>`).join("");
-  $("list").innerHTML=bs.map(b=>{const dn=!!d.done[b.s],h=(b.e-b.s)/2,tags=pri.filter(p=>+p.at===b.s).map(p=>`<span class="tag p">#${p.n}</span>`).join("");
-    return `<li class="bl ${isT&&!dn&&!b.skip?"todo":""} ${b.skip?"skip":""} ${dn?"dn":""}">
-      <div class="tm">${fmt(T(b.s)).replace(/ (AM|PM)/,"")}<small>${fmt(T(b.s)).slice(-2)}</small></div>
+  const lo=Math.min(DAY0,...bs.map(b=>Math.floor(b.s/60)*60)),hi=Math.max(DAY1,...bs.map(b=>Math.ceil(b.e/60)*60)),span=hi-lo;
+  const pos=m=>(m-lo)/span*100;
+  $("rib").innerHTML=bs.map(b=>{const dn=d.done[b.id];return `<div class="rs ${isT&&!dn&&!b.skip?"todo":""} ${b.skip?"skip":""} ${b.ed?"ed":""}" data-id="${b.id}" style="left:${pos(b.s)}%;width:${(b.e-b.s)/span*100}%;background:${col(b.c)}" title="${esc(fmt(b.s)+" to "+fmt(b.e)+" "+b.a)}"></div>`}).join("")+
+    (isT&&cur===todayK()?(()=>{const m=now.getHours()*60+now.getMinutes();return m>=lo&&m<=hi?`<div class="now" style="left:${pos(m)}%"></div>`:""})():"");
+  const step=60*Math.ceil(span/60/8),tk=[];for(let t=lo;t<=hi;t+=step)tk.push(t);if(tk[tk.length-1]!==hi)tk.push(hi);
+  $("tk").innerHTML=tk.map(t=>`<span style="left:${pos(t)}%">${short(t)}</span>`).join("");
+  const mins=own(bs);
+  let rows="",reach=null;
+  bs.forEach(b=>{
+    if(reach!==null&&b.s-reach>=5)rows+=`<li class="gap"><div class="tm"></div><div></div><button class="gp" data-s="${reach}" data-e="${b.s}">Open ${fmt(reach)} to ${fmt(b.s)} · ${fh(b.s-reach)}<span>+ Add</span></button></li>`;
+    const over=bs.filter(x=>x!==b&&x.s<b.e&&x.e>b.s&&!x.skip&&!b.skip);
+    const dn=!!d.done[b.id],tags=pri.filter(p=>p.at===b.id).map(p=>`<span class="tag p">#${p.n}</span>`).join("");
+    const moved=b.was&&(b.was.s!==b.s||b.was.e!==b.e),usual=b.was&&!b.skip&&(b.was.a!==b.a||moved)?`<div class="meta">${b.was.a!==b.a?`Usually: ${esc(b.was.a)}${moved?`, ${fmt(b.was.s)} to ${fmt(b.was.e)}`:""}`:`Usually ${fmt(b.was.s)} to ${fmt(b.was.e)}`}</div>`:"";
+    rows+=`<li class="bl ${isT&&!dn&&!b.skip?"todo":""} ${b.skip?"skip":""} ${dn?"dn":""}">
+      <div class="tm">${fmt(b.s).replace(/ (AM|PM)/,"")}<small>${fmt(b.s).slice(-2)}</small></div>
       <div class="bar" style="background:${col(b.c)}"></div>
-      <div class="body" data-s="${b.s}" data-e="${b.e}" tabindex="0" role="button"><div class="ttl">${esc(b.a)}${tags}${b.ed&&!b.skip?`<span class="tag">changed</span>`:""}${b.skip?`<span class="tag">skipped</span>`:""}</div>
-      <div class="meta">${fmt(T(b.s))} to ${fmt(T(b.e))} · ${h} h · ${esc(b.c)}</div>
-      ${b.ed&&b.was!==b.a&&!b.skip?`<div class="meta">Usually: ${esc(b.was)}</div>`:""}${b.n?`<div class="note">${esc(b.n)}</div>`:""}</div>
-      ${isT?(b.skip?`<button class="un" data-s="${b.s}" data-e="${b.e}">Undo</button>`:`<button class="ck" data-s="${b.s}" aria-pressed="${dn}" aria-label="Mark done">✓</button>`):"<span></span>"}</li>`}).join("")+
-    `<li class="end"><div class="tm">10:00<small>PM</small></div><div>Lights out. Sleep isn't counted as a task or in the hours.</div></li>`;
+      <div class="body" data-id="${b.id}" tabindex="0" role="button"><div class="ttl">${esc(b.a)}${tags}${b.added&&!b.skip?`<span class="tag">added</span>`:b.ed&&!b.skip?`<span class="tag">changed</span>`:""}${b.skip?`<span class="tag">skipped</span>`:""}</div>
+      <div class="meta">${fmt(b.s)} to ${fmt(b.e)} · ${fh(b.e-b.s)} · ${esc(b.c)}</div>
+      ${over.length?`<div class="meta warn">Overlaps ${over.map(x=>esc(x.a)).join(", ")}</div>`:""}${usual}${b.n?`<div class="note">${esc(b.n)}</div>`:""}</div>
+      ${isT?(b.skip?`<button class="un" data-id="${b.id}">Undo</button>`:`<button class="ck" data-id="${b.id}" aria-pressed="${dn}" aria-label="Mark done">✓</button>`):"<span></span>"}</li>`;
+    reach=reach===null?b.e:Math.max(reach,b.e);
+  });
+  const endT=bs.length?Math.max(...bs.map(b=>b.e)):DAY1;
+  $("list").innerHTML=rows+`<li class="end"><div class="tm">${fmt(endT).replace(/ (AM|PM)/,"")}<small>${fmt(endT).slice(-2)}</small></div><div>Lights out. Sleep isn't counted as a task or in the hours.</div></li>`;
   // progress
-  const live=bs.filter(b=>!b.skip),doneB=live.filter(b=>d.done[b.s]),hrs=live.reduce((a,b)=>a+(b.e-b.s)/2,0),dh=doneB.reduce((a,b)=>a+(b.e-b.s)/2,0),f=hrs?dh/hrs:0,C=2*Math.PI*40;
+  const live=bs.filter(b=>!b.skip),doneB=live.filter(b=>d.done[b.id]),tm=live.reduce((a,b)=>a+mins[b.id],0),dm=doneB.reduce((a,b)=>a+mins[b.id],0),f=tm?dm/tm:0,C=2*Math.PI*40;
   $("prog").innerHTML=`<svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="40" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="48" cy="48" r="40" fill="none" stroke="var(--acc)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C*f} ${C}" transform="rotate(-90 48 48)"/></svg>
-    <div><div class="big">${Math.round(f*100)}%</div><div>${dh} of ${hrs} h done</div><div class="meta">${doneB.length} of ${live.length} blocks${bs.length-live.length?` · ${bs.length-live.length} skipped`:""}</div></div>`;
+    <div><div class="big">${Math.round(f*100)}%</div><div>${fh(dm)} of ${fh(tm)} done</div><div class="meta">${doneB.length} of ${live.length} blocks${bs.length-live.length?` · ${bs.length-live.length} skipped`:""}</div></div>`;
   // priorities
-  const opts=b=>`<option value="">No time set</option>`+bs.filter(x=>!x.skip).map(x=>`<option value="${x.s}" ${String(x.s)===String(b)?"selected":""}>${esc(fmt(T(x.s))+" · "+x.a)}</option>`).join("");
+  const opts=b=>`<option value="">No time set</option>`+bs.filter(x=>!x.skip).map(x=>`<option value="${x.id}" ${x.id===b?"selected":""}>${esc(fmt(x.s)+" · "+x.a)}</option>`).join("");
   $("pri").innerHTML=d.pri.map((p,i)=>`<div class="pri ${p.d?"dn":""}"><button class="ck" data-p="${i}" aria-pressed="${p.d}" aria-label="Priority ${i+1} done">${i+1}</button><input type="text" id="p${i}" data-pt="${i}" value="${esc(p.t)}" placeholder="${i?"Something else that matters":"What matters most today?"}"><select data-pa="${i}" aria-label="When">${opts(p.at)}</select></div>`).join("");
   // balance
-  const sum=s=>{const m={};s.forEach(x=>{if(!x.skip)m[x.c]=(m[x.c]||0)+.5});return m};
-  const cm=sum(slots()),bm=sum(st.base),tot=Object.values(cm).reduce((a,b)=>a+b,0)||1;
+  const sum=list=>{const o=own(list),m={};list.forEach(x=>{if(!x.skip)m[x.c]=(m[x.c]||0)+o[x.id]});return m};
+  const base=eff(st.base,d,false),cm=sum(bs),bm=sum(base),tot=Object.values(cm).reduce((a,b)=>a+b,0);
+  const first=live.length?Math.min(...live.map(b=>b.s)):DAY0,last=live.length?Math.max(...live.map(b=>b.e)):DAY1;
   $("balH").textContent=isT?"Where today's hours go":"Where a default day goes";
-  $("bal").innerHTML=CATS.map(([c])=>{const h=cm[c]||0,bh=bm[c]||0,df=h-bh;return `<div class="cat"><i class="dot" style="background:${col(c)}"></i><b>${esc(c)}</b><span>${h} h · ${Math.round(h/tot*100)}%</span><div class="tr"><i style="width:${h/tot*100}%;background:${col(c)}"></i></div>${isT&&df?`<div class="diff" style="grid-column:2/4">${df>0?"+":""}${df} h vs. your default</div>`:""}</div>`}).join("")+`<div class="meta">${tot} h planned between 6 AM and 10 PM.</div>`;
+  $("bal").innerHTML=CATS.map(([c])=>{const h=cm[c]||0,bh=bm[c]||0,df=h-bh;return `<div class="cat"><i class="dot" style="background:${col(c)}"></i><b>${esc(c)}</b><span>${fh(h)} · ${tot?Math.round(h/tot*100):0}%</span><div class="tr"><i style="width:${tot?h/tot*100:0}%;background:${col(c)}"></i></div>${isT&&df?`<div class="diff" style="grid-column:2/4">${df>0?"+":"−"}${fh(Math.abs(df))} vs. your default</div>`:""}</div>`}).join("")+`<div class="meta">${fh(tot)} planned between ${fmt(first)} and ${fmt(last)}.</div>`;
 }
 // dialog
 let ed=null;
 $("fC").innerHTML=CATS.map(c=>`<option>${esc(c[0])}</option>`).join("");
-$("fF").innerHTML=st.base.map((_,i)=>`<option value="${i}">${fmt(T(i))}</option>`).join("");
-$("fU").innerHTML=st.base.map((_,i)=>`<option value="${i+1}">${fmt(T(i+1))}</option>`).join("");
-function openEd(s,e){
-  const b=slots()[s];ed={s,e};
-  $("dH").textContent=mode==="t"?"Change this block":"Change your default day";
-  $("fA").value=b.a;$("fC").value=b.c;$("fN").value=b.n||"";$("fF").value=s;$("fU").value=e;
-  const ovd=mode==="t"&&[...Array(e-s)].some((_,k)=>D().ov[s+k]);
-  $("dA").innerHTML=mode==="t"?`${ovd?`<button type="button" data-x="revert">Back to default</button>`:""}<button type="button" data-x="skip">Skip today</button><button type="button" data-x="cancel">Cancel</button><button type="button" data-x="both">Save to default too</button><button class="pr" data-x="today">Save for today</button>`:`<button type="button" data-x="cancel">Cancel</button><button class="pr" data-x="base">Save</button>`;
+function openEd(id,gap){
+  const b=id?blocks().find(x=>x.id===id):null;if(id&&!b)return;
+  const isT=mode==="t";ed={id:b?b.id:null,b};
+  let s,e;
+  if(b){s=b.s;e=b.e}
+  else if(gap){s=gap.s;e=gap.e}
+  else{const bs=blocks();s=bs.length?Math.min(Math.max(...bs.map(x=>x.e)),1410):DAY0;e=Math.min(s+30,1440)}
+  $("dH").textContent=b?(isT?"Change this block":"Change your default day"):(isT?"Add a block for this day":"Add to your default day");
+  $("fA").value=b?b.a:"";$("fC").value=b?b.c:CATS[4][0];$("fN").value=b?b.n||"":"";
+  $("fF").value=hhmm(s);$("fU").value=hhmm(e);$("fErr").textContent="";
+  const ovd=b&&isT&&b.kind==="base"&&D().ov[b.id];
+  $("dA").innerHTML=isT?(b?`${ovd?`<button type="button" data-x="revert">Back to default</button>`:""}${b.added?`<button type="button" data-x="del">Remove</button>`:`<button type="button" data-x="skip">Skip today</button>`}<button type="button" data-x="cancel">Cancel</button><button type="button" data-x="both">Save to default too</button><button class="pr" data-x="today">Save for today</button>`
+      :`<button type="button" data-x="cancel">Cancel</button><button type="button" data-x="both">Add to default too</button><button class="pr" data-x="today">Add for today</button>`)
+    :`${b?`<button type="button" data-x="del">Delete</button>`:""}<button type="button" data-x="cancel">Cancel</button><button class="pr" data-x="base">${b?"Save":"Add"}</button>`;
   $("ov").classList.add("on");$("fA").focus();
 }
 const close=()=>{$("ov").classList.remove("on");ed=null};
 function apply(x){
-  const s=+$("fF").value,e=Math.max(+$("fU").value,s+1),v={a:$("fA").value.trim()||"Untitled",c:$("fC").value,n:$("fN").value.trim()},d=D();
+  const d=D(),id=ed.id;
+  if(x==="del"||x==="skip"||x==="revert"){
+    push();const o=ops(mode==="t"?"t":"d");
+    if(x==="del")o.remove(id);
+    else if(x==="skip")o.update(id,{skip:true});
+    else{delete d.ov[id];const b=o.baseOf(id);if(b)o.carve(b.s,b.e,id)}
+    save();close();render();return;
+  }
+  const s=toMin($("fF").value);let e=toMin($("fU").value);
+  if(e===0&&s>0)e=1440; // "until 12:00 AM" means midnight at the end of the day
+  if(!Number.isFinite(s)||!Number.isFinite(e)){$("fErr").textContent="Enter a start and an end time.";return}
+  if(e<=s){$("fErr").textContent="The end time has to be after the start time.";return}
+  const v={s,e,a:$("fA").value.trim()||"Untitled",c:$("fC").value,n:$("fN").value.trim()};
   push();
-  for(let i=s;i<e;i++){
-    if(x==="revert")delete d.ov[i];
-    else if(x==="skip")d.ov[i]={...(d.ov[i]||{}),skip:true};
-    else if(x==="today"){const b=st.base[i];if(b.a===v.a&&b.c===v.c&&(b.n||"")===v.n)delete d.ov[i];else d.ov[i]=v}
-    else{st.base[i]=v;if(x==="both")delete d.ov[i]}
+  if(x==="base"){const o=ops("d");o.carve(s,e,id);if(id)o.update(id,v);else o.add(v)}
+  else if(x==="today"){const o=ops("t");o.carve(s,e,id);if(id)o.update(id,v);else o.add(v)}
+  else if(x==="both"){
+    const ob=ops("d"),ot=ops("t"),isBase=!!(id&&ob.baseOf(id));
+    ob.carve(s,e,isBase?id:null);
+    let keep=id;
+    if(isBase){ob.update(id,v);delete d.ov[id]}
+    else{keep=ob.add(v);
+      if(id){d.add=d.add.filter(b=>b.id!==id);if(d.done[id]){d.done[keep]=true;delete d.done[id]}d.pri.forEach(p=>{if(p.at===id)p.at=keep})}}
+    ot.carve(s,e,keep); // anything this day still has in that time makes room too
   }
   save();close();render();
 }
 $("dlg").addEventListener("submit",ev=>{ev.preventDefault();apply(mode==="t"?"today":"base")});
 $("dA").addEventListener("click",ev=>{const x=ev.target.dataset.x;if(!x||ev.target.type==="submit")return;if(x==="cancel")close();else apply(x)});
 $("ov").addEventListener("click",ev=>{if(ev.target.id==="ov")close()});
-document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&ed)close();if((ev.key==="Enter"||ev.key===" ")&&ev.target.classList.contains("body")){ev.preventDefault();openEd(+ev.target.dataset.s,+ev.target.dataset.e)}});
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&ed)close();if((ev.key==="Enter"||ev.key===" ")&&ev.target.classList.contains("body")){ev.preventDefault();openEd(ev.target.dataset.id)}});
 $("list").addEventListener("click",ev=>{
-  const ck=ev.target.closest(".ck"),un=ev.target.closest(".un"),bd=ev.target.closest(".body"),d=D();
-  if(ck){push();const s=ck.dataset.s;if(d.done[s])delete d.done[s];else d.done[s]=true;save();render()}
-  else if(un){push();for(let i=+un.dataset.s;i<+un.dataset.e;i++)if(d.ov[i]){delete d.ov[i].skip;if(!Object.keys(d.ov[i]).length)delete d.ov[i]}save();render()}
-  else if(bd)openEd(+bd.dataset.s,+bd.dataset.e);
+  const ck=ev.target.closest(".ck"),un=ev.target.closest(".un"),bd=ev.target.closest(".body"),gp=ev.target.closest(".gp"),d=D();
+  if(ck){push();const id=ck.dataset.id;if(d.done[id])delete d.done[id];else d.done[id]=true;save();render()}
+  else if(un){push();ops("t").update(un.dataset.id,{skip:false});save();render()}
+  else if(gp)openEd(null,{s:+gp.dataset.s,e:+gp.dataset.e});
+  else if(bd)openEd(bd.dataset.id);
 });
-$("rib").addEventListener("click",ev=>{const r=ev.target.closest(".rs");if(!r)return;const el=document.querySelector(`.body[data-s="${r.dataset.s}"]`);el&&el.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});el&&el.focus({preventScroll:true})});
+$("addB").onclick=()=>openEd(null);
+$("rib").addEventListener("click",ev=>{const r=ev.target.closest(".rs");if(!r)return;const el=document.querySelector(`.body[data-id="${r.dataset.id}"]`);el&&el.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});el&&el.focus({preventScroll:true})});
 $("pri").addEventListener("click",ev=>{const b=ev.target.closest("[data-p]");if(!b)return;push();const p=D().pri[b.dataset.p];p.d=!p.d;save();render()});
 $("pri").addEventListener("change",ev=>{const t=ev.target,d=D();push();if(t.dataset.pt)d.pri[t.dataset.pt].t=t.value;if(t.dataset.pa)d.pri[t.dataset.pa].at=t.value;save();render()});
 $("carry").onclick=()=>{const d=D(),nx=new Date(parse(cur));nx.setDate(nx.getDate()+1);const n=day(key(nx)),left=d.pri.filter(p=>p.t&&!p.d);if(!left.length)return;push();
