@@ -23,6 +23,8 @@
 <link rel="stylesheet" href="css/planner.css">
 <script defer src="js/core.js"></script>
 <script defer src="js/ui.js"></script>
+<script src="maps-config.js"></script>
+<script defer src="js/commute.js"></script>
 <script defer src="js/app.js"></script>
 <script src="sync-config.js"></script>
 <script type="module" src="sync.js"></script>
@@ -91,6 +93,8 @@
     <div class="ed__dur" id="fDur" aria-live="polite"></div>
     <p class="ed__err" id="fErr" role="alert"></p>
     <div class="field" id="fCL"><span class="field__label" id="fCl">Category</span><button type="button" class="pick" id="fC" aria-labelledby="fCl fC" aria-haspopup="dialog"><span></span></button></div>
+    <div class="field" id="fPL" hidden><span class="field__label" id="fPl">Place</span><button type="button" class="pick" id="fP" aria-labelledby="fPl fP" aria-haspopup="dialog"><span></span></button></div>
+    <div class="field" id="fML" hidden><span class="field__label" id="fMl">Getting there</span><div class="seg seg--modes" id="fM" role="group" aria-labelledby="fMl"></div></div>
     <label class="field"><span class="field__label">Note</span><input class="input" id="fN" type="text" placeholder="Optional" autocomplete="off" enterkeyhint="done"></label>
     <label class="switch" id="fBothL"><span id="fBothT">Also change my routine</span><input type="checkbox" role="switch" id="fBoth"></label>
     <div class="sheet__ft"><div class="ed__side" id="dL"></div><button type="submit" class="btn btn--primary" id="dSave">Save</button></div>
