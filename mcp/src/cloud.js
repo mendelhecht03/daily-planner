@@ -143,7 +143,8 @@ export class Cloud {
       writes: writes.map(w => {
         const name = w.kind === "base" ? `${root}/planners/${uid}` : `${root}/planners/${uid}/days/${w.date}`;
         const fields = w.kind === "base" ? { base: str(w.base), at: int(at) } : { j: w.j === null ? { nullValue: null } : str(w.j), at: int(at) };
-        return { update: { name, fields }, currentDocument: w.prev ? { updateTime: w.prev.updateTime } : { exists: false } };
+        // The routine doc also holds the app's bedtime (bed, bedAt); only touch the fields written here.
+        return { update: { name, fields }, ...(w.kind === "base" ? { updateMask: { fieldPaths: ["base", "at"] } } : {}), currentDocument: w.prev ? { updateTime: w.prev.updateTime } : { exists: false } };
       })
     };
     await this.request("POST", `${this.docsRoot}:commit`, body);

@@ -9,6 +9,7 @@ A one-page daily planner built on my routine. It runs entirely in the browser wi
 - **Opens on now**: today, blocks that have ended fold into one "Earlier today" line and the current block is marked "Now". The day rolls over at midnight even if the app stays open.
 - **My day vs. Routine**: change a block for one day only, or tick "Also change my routine" to change the routine every new day starts from.
 - **Skip, undo, reset**: skip a block for a day, undo any change (from the toast, the ⋯ menu or Ctrl/Cmd+Z, and it survives a reload), or reset a day after confirming.
+- **Lights out**: set your bedtime on the time wheel by tapping "Lights out" at the bottom of the schedule. In My day it changes just that day (or switch on "Also change my routine"); in Routine it sets the bedtime every day starts from. Open time before bed shows as a gap you can fill, and blocks that run past it get a warning. Until you pick a time it uses when the routine's last block ends.
 - **Top 3**: three priorities per day, saved as you type, each optionally pinned to a block, with "carry unfinished to tomorrow" that skips items already carried.
 - **Categories** are switched off for now. Saved category data is kept; set `CATS_ON` to `true` in `index.html` to bring back category colours, the picker and the "Where the hours go" panel.
 

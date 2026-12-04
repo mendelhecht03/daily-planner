@@ -20,6 +20,7 @@ const P={
   arrowR:'<path d="M5 12h14M13 6l6 6-6 6"/>',
   reset:'<path d="M3 12a9 9 0 109-9 9.3 9.3 0 00-6.4 2.6L3 8"/><path d="M3 3v5h5"/>',
   done:'<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/>',
+  moon:'<path d="M19.5 14.2A8 8 0 019.8 4.5a8 8 0 109.7 9.7z"/>',
 };
 const icon=(n,cls="")=>`<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${P[n]||""}</svg>`;
 
@@ -144,7 +145,8 @@ function pick({title,options,value,back}){
 
 /* ---------- time wheel (replaces <input type=time>) ---------- */
 // value: minutes since midnight. Resolves with minutes, or undefined if dismissed. Minutes step by 5.
-function time({title,value,back}){
+// With toggle:{label,on}, a switch sits under the wheel and it resolves with {m,on} instead.
+function time({title,sub,value,back,toggle}){
   return new Promise(res=>{
     let out;
     const v=((Math.round(value/5)*5)%1440+1440)%1440;
@@ -155,13 +157,14 @@ function time({title,value,back}){
     ];
     const d=tempSheet(title,`<div class="sheet__hd"><div><h2 class="sheet__title">${esc(title)}</h2><div class="sheet__sub" data-live aria-live="polite"></div></div></div>
       <div class="wheel">${cols.map((c,ci)=>`<div class="wheel__col" role="spinbutton" tabindex="0" aria-label="${c.name}" data-c="${ci}">${c.items.map((it,k)=>`<div class="wheel__opt" data-k="${k}" aria-hidden="true">${it.t}</div>`).join("")}</div>`).join("")}<div class="wheel__sep" aria-hidden="true">:</div></div>
+      ${toggle?`<label class="switch wheel__tg"><span>${esc(toggle.label)}</span><input type="checkbox" role="switch" data-tg${toggle.on?" checked":""}></label>`:""}
       <div class="sheet__ft"><button type="button" class="btn grow" data-no>Cancel</button><button type="button" class="btn btn--primary grow" data-ok>Done</button></div>`);
     const els=[...d.querySelectorAll(".wheel__col")],row=()=>els[0].querySelector(".wheel__opt").offsetHeight||44;
     const cur=()=>cols[0].items[cols[0].i].v*60+cols[1].items[cols[1].i].v+cols[2].i*720;
     const fmt=m=>{let h=Math.floor(m/60)%24,ap=h<12?"AM":"PM";h=h%12||12;return `${h}:${String(m%60).padStart(2,"0")} ${ap}`};
     const paint=()=>{els.forEach((el,ci)=>{const c=cols[ci];[...el.children].forEach((o,k)=>o.classList.toggle("is-on",k===c.i));
       el.setAttribute("aria-valuenow",c.i);el.setAttribute("aria-valuemin",0);el.setAttribute("aria-valuemax",c.items.length-1);el.setAttribute("aria-valuetext",c.items[c.i].t)});
-      d.querySelector("[data-live]").textContent=fmt(cur())};
+      d.querySelector("[data-live]").textContent=(sub?sub+" · ":"")+fmt(cur())};
     const set=(ci,k,smooth)=>{const c=cols[ci];c.i=Math.max(0,Math.min(c.items.length-1,k));els[ci].scrollTo({top:c.i*row(),behavior:smooth&&slow()?"smooth":"auto"});paint()};
     els.forEach((el,ci)=>{let t=0,held=false;
       // Settle on the nearest row once scrolling stops, but never while a finger is still on the wheel:
@@ -181,7 +184,7 @@ function time({title,value,back}){
         else if(/^\d$/.test(ev.key)&&ci<2){const k=c.items.findIndex(it=>it.t===ev.key||it.t==="0"+ev.key||it.t.startsWith(ev.key));if(k>=0)set(ci,k,true)}});
     });
     d.addEventListener("click",ev=>{if(ev.target.closest("[data-ok]")){out=cur();closeSheet(d)}else if(ev.target.closest("[data-no]"))closeSheet(d)});
-    d.addEventListener("sheetclosed",()=>res(out));
+    d.addEventListener("sheetclosed",()=>res(toggle&&out!==undefined?{m:out,on:d.querySelector("[data-tg]").checked}:out));
     openSheet(d,{back,focus:".wheel__col"});
     els.forEach((el,ci)=>set(ci,cols[ci].i,false));
   });

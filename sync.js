@@ -14,8 +14,9 @@
 // - Nothing is uploaded until the first answer from the server has been merged in, so a slow
 //   or offline start can never overwrite the cloud with older local data.
 //
-// Cloud layout: planners/{uid} = {base, at}; planners/{uid}/days/{YYYY-MM-DD} = {j, at}.
-// j and base are JSON text; j is null when the day was cleared (a tombstone, so the clear syncs).
+// Cloud layout: planners/{uid} = {base, at, bed, bedAt}; planners/{uid}/days/{YYYY-MM-DD} = {j, at}.
+// j, base and bed are JSON text; j is null when the day was cleared (a tombstone, so the clear syncs).
+// bed is the routine's lights-out time, its own part with its own edit time; a day's own bedtime travels inside j.
 
 const cfg = window.PLANNER_FIREBASE;
 const P = window.planner;
@@ -43,7 +44,7 @@ async function start() {
   // ---- local change tracking -------------------------------------------------------------
 
   function partsOf(st) {
-    const out = { base: JSON.stringify(st.base || []) };
+    const out = { base: JSON.stringify(st.base || []), bed: JSON.stringify(Number.isFinite(st.bed) ? st.bed : null) };
     for (const k in st.days || {}) out["d:" + k] = JSON.stringify(st.days[k]);
     return out;
   }
@@ -61,7 +62,9 @@ async function start() {
     const cur = partsOf(P.state());
     for (const n in cur) {
       const m = meta.p[n];
-      if (!m || m.j !== cur[n]) meta.p[n] = { j: cur[n], at, dirty: true };
+      // A part this device has never tracked that is still unset (bedtime before anyone picked one) counts
+      // as oldest, so it can't overwrite a bedtime another device already set.
+      if (!m || m.j !== cur[n]) meta.p[n] = { j: cur[n], at: !m && cur[n] === "null" ? 0 : at, dirty: true };
     }
     for (const n in meta.p) {
       if (n.startsWith("d:") && !(n in cur) && meta.p[n].j !== null) meta.p[n] = { j: null, at, dirty: true };
@@ -92,6 +95,7 @@ async function start() {
     let ok = true;
     try { st.base = JSON.parse(meta.p.base.j); } catch (e) { ok = false; }
     if (!Array.isArray(st.base)) ok = false;
+    try { const b = meta.p.bed ? JSON.parse(meta.p.bed.j) : null; if (Number.isFinite(b)) st.bed = b; else delete st.bed; } catch (e) {}
     st.days = {};
     for (const n in meta.p) {
       if (!n.startsWith("d:") || meta.p[n].j === null) continue;
@@ -105,7 +109,8 @@ async function start() {
   function onBase(snap) {
     if (!snap.metadata.hasPendingWrites && snap.exists()) {
       const d = snap.data();
-      if (take("base", d.base, d.at)) applyToPlanner(); else writeMeta();
+      const a = take("base", d.base, d.at), b = typeof d.bed === "string" && take("bed", d.bed, d.bedAt);
+      if (a || b) applyToPlanner(); else writeMeta();
     }
     if (!snap.metadata.fromCache) markReady("base");
   }
@@ -144,7 +149,9 @@ async function start() {
       for (let i = 0; i < items.length; i += 400) {
         const batch = fb.writeBatch(db);
         items.slice(i, i + 400).forEach(([n, j, at]) => {
-          if (n === "base") batch.set(fb.doc(db, "planners", uid), { base: j, at });
+          // merge, so the routine and its bedtime (two fields of one doc) never overwrite each other
+          if (n === "base") batch.set(fb.doc(db, "planners", uid), { base: j, at }, { merge: true });
+          else if (n === "bed") batch.set(fb.doc(db, "planners", uid), { bed: j, bedAt: at }, { merge: true });
           else batch.set(fb.doc(db, "planners", uid, "days", n.slice(2)), { j, at });
         });
         await batch.commit();
