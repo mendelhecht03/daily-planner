@@ -109,7 +109,9 @@ aside{display:grid;gap:var(--s-5)}
 
 .end{padding:var(--s-3) 0;color:var(--c-ink-2);font-size:var(--t-sm)}
 .end .tm{font-size:var(--t-lg);color:var(--c-ink-2)}
-.end .body{cursor:default;padding-top:2px;justify-content:flex-start}
+.end .ttl{color:var(--c-ink)}
+.end__i{color:var(--c-ink-3)}
+.end__i .i{--icon:18px}
 .addb{margin-top:var(--s-3);border-style:dashed;color:var(--c-ink-2)}
 
 /* ---------- progress ---------- */

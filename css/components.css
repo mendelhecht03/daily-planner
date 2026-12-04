@@ -183,6 +183,7 @@ html,button,[role=button],.sheet,.lb,.wheel__col{touch-action:manipulation}
   color:var(--c-ink-3);cursor:pointer;user-select:none;-webkit-user-select:none;transition:color var(--m-fast)}
 .wheel__opt.is-on{color:var(--c-ink)}
 .wheel__sep{position:absolute;top:calc(var(--row) * 2);height:var(--row);display:grid;place-items:center;left:33%;width:8px;margin-left:-4px;font:500 var(--t-xl)/1 var(--f-display);pointer-events:none;color:var(--c-ink)}
+.wheel__tg{margin-top:var(--s-3)}
 
 /* ---------- toast ---------- */
 .toast{position:fixed;z-index:var(--z-toast);left:50%;bottom:calc(var(--s-4) + var(--safe-b));width:max-content;max-width:min(480px,calc(100% - 2 * var(--s-4)));

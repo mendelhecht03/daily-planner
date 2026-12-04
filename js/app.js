@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const {CATS,CATS_ON,col,DAY0,DAY1,esc,fmt,short,fh,hhmm,todayK,plusDays,nowMin,dayName,relName,
-  blank,seed,eff,migrate,load,repairDay,isEmptyDay,makeOps,own,store,ui}=window.DP;
+  blank,seed,normBed,routineBed,bedOf,eff,migrate,load,repairDay,isEmptyDay,makeOps,own,store,ui}=window.DP;
 const {icon}=ui;
 const $=id=>document.getElementById(id);
 const LS=store.keys.state,LS1=store.keys.legacy,LSH=store.keys.undo,HMAX=20;
@@ -62,7 +62,8 @@ function draw(){
 
   // ribbon: always 6 AM to 10 PM at least, wider for earlier or later blocks, and today it always includes now
   const pri=d.pri.map((p,i)=>({...p,n:i+1})).filter(p=>p.t&&p.at!=="");
-  let lo=Math.min(DAY0,...bs.map(b=>Math.floor(b.s/60)*60)),hi=Math.max(DAY1,...bs.map(b=>Math.ceil(b.e/60)*60));
+  const bed=bedOf(st,d,t);
+  let lo=Math.min(DAY0,...bs.map(b=>Math.floor(b.s/60)*60)),hi=Math.max(DAY1,Math.ceil(bed/60)*60,...bs.map(b=>Math.ceil(b.e/60)*60));
   if(isToday){lo=Math.min(lo,Math.floor(nm/60)*60);hi=Math.max(hi,Math.min(1440,Math.floor(nm/60)*60+60))}
   const span=hi-lo,pos=m=>(m-lo)/span*100;
   $("rib").innerHTML=bs.map(b=>{const dn=d.done[b.id];
@@ -95,7 +96,8 @@ function draw(){
     else if(!live.length)where="Nothing planned today";
     else if(nm<Math.min(...live.map(b=>b.s)))where=`<b>Day starts</b> at ${fmt(next.s)} · in ${fh(next.s-nm)}`;
     else if(next)where=`<b>Open time</b> · ${esc(next.a)} at ${fmt(next.s)}`;
-    else where=`<b>Day's plan is done</b> · last block ended ${fmt(Math.max(...live.map(b=>b.e)))}`;
+    else if(nm<bed)where=`<b>Open time</b> · lights out at ${fmt(bed)} · in ${fh(bed-nm)}`;
+    else where=`<b>Lights out</b> · ${fmt(bed)}`;
   }else if(!t)where=`${fh(tm)} planned · ${live.length} blocks`;
   $("strip").innerHTML=(where?`<span class="strip__now">${where}</span>`:"<span></span>")+(t?`<span class="strip__pct"><b>${pct}%</b> done</span>`:"");
 
@@ -123,8 +125,14 @@ function draw(){
         :`<button type="button" class="check" data-ck="${b.id}" data-fk="ck-${b.id}" aria-pressed="${dn}" aria-label="Done: ${esc(b.a)}, ${fmt(b.s)}"><span class="check__box">${icon("check")}</span></button>`):""}</div></li>`;
     reach=reach===null?b.e:Math.max(reach,b.e);
   });
-  const endT=bs.length?Math.max(...bs.map(b=>b.e)):DAY1;
-  $("list").innerHTML=rows+`<li class="row end">${tmHtml(endT)}<div></div><div class="body">Lights out. Sleep isn't counted as a task or in the hours.</div><div></div></li>`;
+  // lights out: open time up to bedtime, then the bedtime row itself (tap it to change)
+  if(reach!==null&&bed-reach>=5)rows+=`<li class="gap${isToday&&bed<=nm?" past":""}"><button type="button" class="row gap__b" data-s="${reach}" data-e="${Math.min(bed,1440)}" data-fk="gap-${reach}" aria-label="Open time, ${fmt(reach)} to ${fmt(bed)}, ${fh(bed-reach)}. Add a block">${tmHtml(reach).replace('class="tm"','class="tm" style="color:var(--c-ink-3)"')}<span class="gap__rail"></span><span class="gap__t"><b>${fh(bed-reach)}</b> open</span><span class="gap__plus">${icon("plus")}</span></button></li>`;
+  const bedOv=t&&Number.isFinite(d.bed),late=bs.filter(b=>!b.skip&&b.e>bed);
+  $("list").innerHTML=rows+`<li class="row end">${tmHtml(bed)}<div></div><div class="body" data-bed="1" data-fk="bed" tabindex="0" role="button" aria-haspopup="dialog" aria-label="Lights out at ${fmt(bed)}${bedOv?`, usually ${fmt(routineBed(st))}`:""}. Change">
+    <div class="ttl">Lights out</div>
+    <div class="meta">${bedOv?`<span>Usually ${fmt(routineBed(st))}</span><span class="tag">Changed</span>`:`<span>Sleep isn't counted as a task or in the hours.</span>`}</div>
+    ${late.length?`<div class="meta warn">${late.length===1?`${esc(late[0].a)} runs`:`${late.length} blocks run`} past lights out</div>`:""}</div>
+    <div class="ra end__i">${icon("moon")}</div></li>`;
   $("list").classList.toggle("is-folded",isToday&&!earlier);
 
   // progress panel
@@ -318,12 +326,30 @@ $("list").addEventListener("click",ev=>{
   else if(fo){earlier=!earlier;render()}
   else if(gp)openEd(null,{s:+gp.dataset.s,e:+gp.dataset.e});
   else if(bd)openEd(bd.dataset.id);
+  else if(ev.target.closest("[data-bed]"))setBed();
 });
 $("rib").addEventListener("click",ev=>{if(performance.now()<suppressClick)return;const r=ev.target.closest(".rs");if(!r)return;
   let el=document.querySelector(`.body[data-id="${r.dataset.id}"]`);
   if(el&&el.closest(".past")&&!earlier){earlier=true;render();el=document.querySelector(`.body[data-id="${r.dataset.id}"]`)}
   if(!el)return;el.scrollIntoView({block:"center",behavior:reduced()?"auto":"smooth"});el.focus({preventScroll:true})});
 $("addB").onclick=()=>openEd(null);
+
+/* ---------- lights out ---------- */
+// Pick bedtime on the time wheel. From a day it changes just that day (picking the routine's time puts it back);
+// the switch, or the Routine view, changes the bedtime every day starts from.
+async function setBed(){
+  const t=isT(),d=D(),was=bedOf(st,d,t),back=document.querySelector("[data-bed]");
+  const r=await ui.time({title:"Lights out",sub:t?(cur===today?"Today":dayName(cur)):"Every day",value:was%1440,back,
+    toggle:t?{label:"Also change my routine",on:false}:null});
+  if(r===undefined)return;
+  const m=normBed(t?r.m:r),both=t&&r.on;
+  const before=JSON.stringify(st);push();
+  if(!t||both)st.bed=m;
+  if(t){if(both||m===routineBed(st))delete d.bed;else d.bed=m}
+  if(JSON.stringify(st)===before){hist.pop();saveHist();return}
+  save();render();
+  toast(!t?`Lights out at ${fmt(m)} every day`:both?`Lights out at ${fmt(m)}, here and in your routine`:`Lights out at ${fmt(m)} ${whenTxt()}`);
+}
 
 /* ---------- Top 3 events ---------- */
 // Text is saved as you type, so nothing is lost if you switch apps before leaving the field.
@@ -370,13 +396,14 @@ $("rst").onclick=async()=>{
   const ok=await ui.confirm(t?{title:`Reset ${cur===today?"today":dayName(cur)}?`,body:"This clears its changes, check marks and Top 3. You can undo it.",ok:"Reset day",danger:true,back:$("menuB")}
     :{title:"Reset your routine?",body:"Your routine goes back to the starter routine. Days you've already changed keep their own changes. You can undo it.",ok:"Reset routine",danger:true,back:$("menuB")});
   if(!ok)return;
-  push();if(t)delete st.days[cur];else st.base=seed().base;
+  push();if(t)delete st.days[cur];else{st.base=seed().base;delete st.bed}
   save();render();toast(t?"Day reset":"Routine reset");
 };
 
 /* ---------- keyboard ---------- */
 document.addEventListener("keydown",ev=>{
   if((ev.key==="Enter"||ev.key===" ")&&ev.target.classList.contains("body")&&ev.target.dataset.id){ev.preventDefault();openEd(ev.target.dataset.id)}
+  if((ev.key==="Enter"||ev.key===" ")&&ev.target.classList.contains("body")&&ev.target.dataset.bed){ev.preventDefault();setBed()}
   if((ev.ctrlKey||ev.metaKey)&&!ev.shiftKey&&ev.key.toLowerCase()==="z"&&!sheetOpen()&&!typing(ev.target)){ev.preventDefault();undo()}
 });
 
