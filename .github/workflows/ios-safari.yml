@@ -1,0 +1,91 @@
+name: iPhone Safari check
+
+# Runs the planner in real iOS Safari on Apple's iPhone Simulator and saves
+# screenshots, a video and a step-by-step report as a downloadable artifact.
+# Free on public repos. Steps live in tests/ios/steps.json.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['index.html', 'css/**', 'js/**', 'sync*.js', 'tests/ios/**', '.github/workflows/ios-safari.yml']
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'Page to test (blank = this branch, served on the Mac)'
+        required: false
+      device:
+        description: 'Simulator name to prefer, e.g. "iPhone 16"'
+        required: false
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  safari:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      OUT_DIR: ios-results
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pick and boot an iPhone simulator
+        env:
+          PREFER: ${{ inputs.device }}
+        run: |
+          xcrun simctl list devices available -j > devices.json
+          UDID=$(python3 - <<'PY'
+          import json, os, re
+          d = json.load(open("devices.json"))["devices"]
+          ios = sorted((k for k in d if "iOS" in k), key=lambda k: [int(x) for x in re.findall(r"\d+", k)])
+          phones = [p for p in d[ios[-1]] if p["name"].startswith("iPhone")]
+          pref = os.environ.get("PREFER") or ""
+          pick = next((p for p in phones if p["name"] == pref), None) \
+              or next((p for p in phones if "Pro" not in p["name"] and "SE" not in p["name"] and "Plus" not in p["name"]), phones[0])
+          print(pick["udid"])
+          print(f"{pick['name']} on {ios[-1]}", file=open("device.txt", "w"))
+          PY
+          )
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
+          cat device.txt
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: Turn on Safari automation
+        run: |
+          sudo safaridriver --enable
+          pip3 install --quiet --break-system-packages selenium || pip3 install --quiet selenium
+
+      - name: Serve this branch
+        if: ${{ !inputs.url }}
+        run: |
+          mkdir -p /tmp/site && ln -s "$PWD" /tmp/site/daily-planner
+          (cd /tmp/site && python3 -m http.server 8000 >/dev/null 2>&1 &)
+          sleep 2
+          echo "TEST_URL=http://localhost:8000/daily-planner/" >> "$GITHUB_ENV"
+
+      - name: Use the given URL
+        if: ${{ inputs.url }}
+        env:
+          GIVEN_URL: ${{ inputs.url }}
+        run: echo "TEST_URL=$GIVEN_URL" >> "$GITHUB_ENV"
+
+      - name: Run the steps (recording video)
+        run: |
+          mkdir -p "$OUT_DIR"; cp device.txt "$OUT_DIR/"
+          xcrun simctl io "$SIM_UDID" recordVideo --codec=h264 --force "$OUT_DIR/run.mp4" &
+          REC=$!
+          sleep 2
+          set +e
+          python3 tests/ios/run.py "$TEST_URL" tests/ios/steps.json "$SIM_UDID"
+          STATUS=$?
+          sleep 1
+          kill -INT $REC; wait $REC
+          exit $STATUS
+
+      - name: Save results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-safari-results
+          path: ios-results/

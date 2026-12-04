@@ -1,0 +1,16 @@
+[
+  {"note": "Default iPhone check. Each step taps with a real touch, then a screenshot is taken. Edit freely."},
+  {"shot": "01-loaded"},
+  {"tap": "#list .body[data-id]", "shot": "02-editor-open"},
+  {"tap": "#dX", "shot": "03-editor-closed"},
+  {"tap": "#list [data-ck]", "shot": "04-block-checked"},
+  {"tap": "#menuB", "shot": "05-menu-open"},
+  {"tap": "#menu [data-close]", "shot": "06-menu-closed"},
+  {"tap": "#mD", "shot": "07-routine-view"},
+  {"tap": "#mT"},
+  {"tap": "#next", "shot": "08-next-day"},
+  {"tap": "#prev"},
+  {"tap": "#addB", "shot": "09-add-block"},
+  {"tap": "#fA", "shot": "10-typing-field-focused"},
+  {"type": "#fA", "text": "Test block", "shot": "11-typed"}
+]
