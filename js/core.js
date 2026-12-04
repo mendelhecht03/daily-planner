@@ -104,7 +104,8 @@ const isEmptyDay=d=>!d||(!Object.keys(d.ov||{}).length&&!(d.add||[]).length&&!Ob
 
 // Edits go through one small set of operations, aimed at a day's changes (inDay) or at the routine itself.
 function makeOps(st,d,inDay){
-  const nid=()=>"b"+(st.nid++);
+  // Block ids carry a random tail so two synced devices never mint the same id.
+  const nid=()=>"b"+(st.nid++)+"-"+Math.random().toString(36).slice(2,6);
   const list=()=>eff(st.base,d,inDay);
   const baseOf=id=>st.base.find(b=>b.id===id);
   function update(id,f){

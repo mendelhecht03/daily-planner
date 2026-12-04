@@ -1,6 +1,6 @@
 # Daily Planner
 
-A one-page daily planner built on my routine. It runs entirely in the browser with no server and no account.
+A one-page daily planner built on my routine. It runs entirely in the browser with no server. Signing in with Google is optional and keeps the planner the same on every device.
 
 ## What it does
 
@@ -14,7 +14,37 @@ A one-page daily planner built on my routine. It runs entirely in the browser wi
 
 ## Where data lives
 
-Everything is saved in the browser's `localStorage` under the key `daily-planner-v2`. Saves from the older half-hour version (`daily-planner-v1`) are converted automatically on first load and the old copy is left in place. Data stays on the device and browser you use, so a phone and a laptop each keep their own copy. Clearing site data resets the planner to the default routine.
+Everything is saved in the browser's `localStorage` under the key `daily-planner-v2`, so the planner works offline and without an account. Saves from the older half-hour version (`daily-planner-v1`) are converted automatically on first load and the old copy is left in place.
+
+## Google sign-in and sync
+
+Signing in with Google (the button in the header, or the ⋯ menu) keeps a copy of the routine, every day's changes, check marks and Top 3 in the signed-in account, so a phone and a laptop show the same planner. It is built on Firebase Authentication and Cloud Firestore, both on Firebase's free plan.
+
+- **Off until configured.** While `sync-config.js` sets `window.PLANNER_FIREBASE = null`, no sign-in button appears and the Firebase code isn't even downloaded.
+- **Signed out still works.** The planner keeps saving to `localStorage`, and edits are timestamped so they merge correctly later.
+- **First sign-in on a device merges.** Days and routine only this device has are added to the account. Where both have a version, the most recently edited one wins; data from before sync existed counts as oldest, so the account's copy wins. The device's copy from just before the merge is kept in `localStorage` as `daily-planner-backup`.
+- **Live and offline.** Changes on one device appear on the others within a second or two. Offline edits are saved locally and sent when the connection returns.
+- **Conflicts.** Each day, and the routine, is synced as one piece. If two devices edit the same day while both are offline, the later edit wins for that day.
+- **Private.** `firestore.rules` lets each account read and write only its own planner (`planners/{uid}` and `planners/{uid}/days/{date}`).
+- **Signing out** keeps the planner on the device; it just stops syncing.
+
+### Turning it on
+
+1. In the [Firebase console](https://console.firebase.google.com/), create a project (Google Analytics not needed).
+2. **Build > Authentication > Get started > Sign-in method > Google**: enable it, pick a support email, save.
+3. **Authentication > Settings > Authorized domains > Add domain**: `mendelhecht03.github.io`.
+4. **Build > Firestore Database > Create database**: any location, production mode. Then on the **Rules** tab paste `firestore.rules` and publish.
+5. **Project settings > General > Your apps > Web (`</>`)**: register an app (no hosting), copy the `firebaseConfig` values into `sync-config.js`.
+
+These config values are public identifiers, not secrets; the Firestore rules are what protect the data.
+
+### Files
+
+- `sync.js`: sign-in, the account menu and the sync logic. It only talks to the planner through `window.planner` (`store.onSaved`, `state()`, `replace()`).
+- `sync-config.js`: the Firebase web config, or `null` to turn sync off.
+- `vendor/firebase.js`: the Firebase SDK bundled locally (from `vendor/firebase-entry.js`), so the app has no CDN dependency and works offline.
+- `firestore.rules`, `firebase.json`: security rules, and the settings for the local emulator.
+- `tests/sync-e2e.js`: two simulated devices syncing through the Firebase emulator. Run `npx firebase-tools emulators:start --only auth,firestore --project demo-planner`, serve the folder with a `sync-config.js` that sets `useEmulator: true`, then `node tests/sync-e2e.js http://127.0.0.1:5173/`.
 
 ## How the code is laid out
 
