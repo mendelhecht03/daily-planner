@@ -5,76 +5,116 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Daily Planner</title>
 <meta name="description" content="A daily planner built on your routine: check off blocks, change today without touching your default day, and track your Top 3.">
-<meta name="theme-color" content="#00a862">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1012">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planner">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0b0b10">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Planner">
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday work tool, calm and exact
    IDEA a printed day ribbon: the whole waking day as one strip of colour you fill in as you go
    PICTURE the day ribbon across the top, then the schedule as a list with large hanging times
-   COLOUR white ground, ink, five category colours; done = solid, still ahead = pale tint
+   COLOUR white ground, ink, five category colours; done = solid with a dark band, still ahead = mid tint
    TYPE Space Grotesk for times and titles, Inter for text
-   LAYOUT ribbon full width; schedule left, progress / priorities / balance right; stacks on phones */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1012);--ink:light-dark(#0b0b10,#ececf0);--mute:light-dark(#5d6068,#9da0a8);--line:light-dark(#e6e6ea,#26282d);--card:light-dark(#f6f6f8,#17181b);--acc:#00a862;
---deep:#3b4fd8;--meet:#e59a0b;--health:#00a862;--pers:#d94f78;--buf:#8d939b}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+   LAYOUT ribbon full width; schedule left, progress / priorities / balance right; on phones Top 3 comes first */
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#0b0b10;--mute:#5d6068;--line:#e6e6ea;--ring:#8b8f97;--card:#f6f6f8;--acc:#00a862;--accd:#00794a;
+--blk:#7b8290;--deep:#3b4fd8;--meet:#b87800;--health:#00a862;--pers:#d94f78;--buf:#8d939b}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1012;--ink:#ececf0;--mute:#9da0a8;--line:#26282d;--ring:#6b6f77;--card:#17181b;--blk:#6f7685}}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,.tm,.big{font-family:"Space Grotesk",Inter,sans-serif}
 .wrap{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px) 48px}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;justify-content:space-between}
-h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
-.date{color:var(--mute);font-size:17px;margin-top:4px}
-.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 20px;justify-content:space-between}
+.eyebrow{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;min-height:28px}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
+.date{color:var(--mute);font-size:15px;margin-top:6px}
+.date:empty{display:none}
+.ctl{display:flex;gap:8px;align-items:center}
 button,select,input{font:inherit;color:inherit}
 button{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
 button:hover{background:var(--card)}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--deep);outline-offset:2px}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--deep);outline-offset:2px}
 button:disabled{opacity:.4;cursor:default}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.seg button{border:0;border-radius:0}
+.lnk{min-height:28px;padding:0 10px;border-radius:99px;font-size:13px;text-transform:none;letter-spacing:0;color:var(--ink)}
+.lnk[hidden]{display:none}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
+.seg button{border:0;border-radius:0;white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.step button{width:44px;padding:0;font-size:20px}
+.step button+button{border-left:1px solid var(--line)}
+.step.off{visibility:hidden}
+.menu{position:relative}
+.menu summary{list-style:none;display:grid;place-items:center;width:44px;height:40px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:20px;line-height:1}
+.menu summary::-webkit-details-marker{display:none}
+.mlist{position:absolute;right:0;top:46px;z-index:5;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px;min-width:220px;box-shadow:0 8px 24px rgb(0 0 0/.12);display:grid;gap:2px}
+.mlist button{border:0;text-align:left;width:100%}
+.mlist .danger{color:#c62f4f}
 .ribbon{margin:22px 0 6px;height:64px;border-radius:12px;overflow:hidden;position:relative;background:var(--card)}
-.rs{position:absolute;top:0;height:100%;border-right:2px solid var(--bg);cursor:pointer}
-.rs.todo{opacity:.3}
+.rs{position:absolute;top:0;height:100%;min-height:0;padding:0;border:0;border-radius:0;border-right:2px solid var(--bg);cursor:pointer}
+.rs:hover{filter:brightness(1.08)}
+.rs:focus-visible{outline-offset:-3px;z-index:2}
+.rs.todo{opacity:.55}
+.rs.dn{box-shadow:inset 0 -8px 0 rgb(0 0 0/.28)}
+.nocat .rs.dn,.nocat .bl.dn .bar{background:var(--acc)!important}
+.nocat .rs.todo{opacity:.45}.nocat .catn,.nocat #pB,.nocat #fCL{display:none}
 .rs.skip{opacity:1;background:repeating-linear-gradient(135deg,var(--line) 0 6px,transparent 6px 12px)!important}
-.rs.ed::after{content:"";position:absolute;top:6px;left:6px;width:7px;height:7px;border-radius:50%;background:var(--bg)}
+.rs.ed::after{content:"";position:absolute;top:6px;left:6px;width:9px;height:9px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--bg)}
 .now{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);pointer-events:none}
 .now::before{content:"";position:absolute;top:-4px;left:-4px;width:10px;height:10px;border-radius:50%;background:var(--ink)}
 .ticks{position:relative;height:20px;font-size:13px;color:var(--mute)}
 .ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 .ticks span:first-child{transform:none}.ticks span:last-child{transform:translateX(-100%)}
 .hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.hint:empty{display:none}
 .grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:32px;margin-top:24px;align-items:start}
-@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.grid.solo{grid-template-columns:minmax(0,760px)}.grid.solo aside{display:none}
 .list{list-style:none;margin:0;padding:0}
 .bl{display:grid;grid-template-columns:5.2em 6px minmax(0,1fr) auto;gap:0 14px;padding:10px 0;border-top:1px solid var(--line);align-items:start}
+.bl.nowb{background:var(--card);border-radius:12px;border-top-color:transparent;margin:2px -10px 0;padding:12px 10px}
+.bl.nowb+li{border-top-color:transparent}
 .tm{font-size:21px;font-weight:500;text-align:right;white-space:nowrap;line-height:1.2}
 .tm small{display:block;font-size:13px;color:var(--mute);font-family:Inter,sans-serif;font-weight:400}
 .bar{align-self:stretch;border-radius:3px}
-.bl.todo .bar{opacity:.35}
+.bl.todo .bar{opacity:.55}
 .body{cursor:pointer;border-radius:8px;padding:0 4px;margin:0 -4px}
 .body:hover{background:var(--card)}
+.nowb .body:hover{background:var(--bg)}
 .ttl{font-weight:600;font-size:17px;line-height:1.3}
 .meta{font-size:13px;color:var(--mute)}
 .note{font-size:14px;color:var(--mute);font-style:italic}
 .tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;border-radius:99px;margin-left:6px;vertical-align:2px;border:1px solid var(--line)}
 .tag.p{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tag.nw{background:var(--accd);color:#fff;border-color:var(--accd)}
 .bl.skip .ttl{text-decoration:line-through;color:var(--mute)}
-.bl.dn .ttl{color:var(--mute)}
-.ck{width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:20px}
-.ck[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.bl.dn{opacity:.6;padding:6px 0}
+.bl.dn .note{display:none}
+.missed{color:var(--mute);font-style:italic}
+.ck{width:44px;height:44px;padding:0;border:0;background:none;border-radius:50%;display:grid;place-items:center}
+.ck i{width:28px;height:28px;border:2px solid var(--ring);border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:15px;font-weight:700;color:transparent;line-height:1}
+.ck:hover i{border-color:var(--ink)}
+.ck[aria-pressed=true] i{background:var(--accd);border-color:var(--accd);color:#fff}
+.pri .ck i{border-radius:8px;color:var(--mute);font-size:14px}
+.pri .ck[aria-pressed=true] i{color:#fff}
+.ra{display:flex;align-items:center}
+.bl,.rs{-webkit-touch-callout:none}
+.bl .body{-webkit-user-select:none;user-select:none}
+.cmenu{position:fixed;z-index:30;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px;min-width:200px;box-shadow:0 8px 24px rgb(0 0 0/.18);display:grid;gap:2px}
+.cmenu[hidden]{display:none}
+.cmenu .cmh{font-size:12px;color:var(--mute);padding:4px 12px 6px;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmenu button{border:0;text-align:left;width:100%;min-height:44px}
+.cmenu .danger{color:#c62f4f}
+.fold{border-top:1px solid var(--line)}
+.fold button{width:100%;border:0;background:none;text-align:left;color:var(--mute);font-size:14px;padding:0 4px;min-height:44px;display:flex;justify-content:space-between;align-items:center}
+.fold button:hover{background:var(--card)}
+.list.folded .past{display:none}
 .gap{display:grid;grid-template-columns:5.2em 6px minmax(0,1fr);gap:0 14px;border-top:1px dashed var(--line)}
 .gp{min-height:36px;margin:4px 0;border:0;padding:0 4px;background:none;color:var(--mute);font-size:14px;text-align:left;display:flex;gap:10px;justify-content:space-between;align-items:center}
 .gp span{font-weight:600;color:var(--ink)}
@@ -90,9 +130,11 @@ h2{font-size:19px;margin:0 0 12px;letter-spacing:-.01em}
 .prog{display:flex;gap:16px;align-items:center}
 .prog svg{width:96px;height:96px;flex:none}
 .big{font-size:34px;font-weight:700;line-height:1}
-.pri{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;margin-bottom:10px}
-.pri input[type=text]{width:100%;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);font-size:16px}
-.pri select{grid-column:2;min-height:34px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:14px;color:var(--mute)}
+.pri{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 8px;align-items:center;margin-bottom:8px}
+.pri input[type=text]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);font-size:16px}
+.pri select{grid-column:2;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:14px;color:var(--mute)}
+.pri .pin{grid-column:2;justify-self:start;min-height:32px;border:0;background:none;padding:0 4px;font-size:13px;color:var(--mute)}
+.pri .pin:hover{color:var(--ink);background:none;text-decoration:underline}
 .pri.dn input[type=text]{text-decoration:line-through;color:var(--mute)}
 .cat{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:4px 10px;align-items:center;margin-bottom:10px;font-size:15px}
 .dot{width:12px;height:12px;border-radius:3px}
@@ -101,55 +143,86 @@ h2{font-size:19px;margin:0 0 12px;letter-spacing:-.01em}
 .cat .tr{grid-column:2/4;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
 .cat .tr i{display:block;height:100%}
 .diff{font-size:12px;color:var(--mute)}
-.ov{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
-.ov.on{display:flex}
-.dlg{background:var(--bg);border-radius:16px;padding:22px;width:min(460px,100%);display:grid;gap:12px;max-height:100%;overflow:auto}
+dialog.ov{border:0;padding:0;background:transparent;color:var(--ink);width:min(460px,calc(100% - 32px));max-height:calc(100% - 32px)}
+dialog.ov::backdrop{background:rgb(0 0 0/.45)}
+.dlg{background:var(--bg);border-radius:16px;padding:22px;display:grid;gap:12px}
+.dhd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.dhd h2{margin:0}
+.dhd .meta{margin-top:2px}
+.x{width:40px;height:40px;padding:0;border:0;border-radius:50%;font-size:22px;line-height:1;flex:none;margin:-8px -8px 0 0}
 .dlg label{font-size:13px;color:var(--mute);display:grid;gap:4px}
 .dlg input,.dlg select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px}
+.dlg label.chk{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink);min-height:44px;cursor:pointer}
+.dlg label.chk input{min-height:0;width:20px;height:20px;margin:0;accent-color:var(--accd)}
+.dlg label.chk[hidden]{display:none}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
-.pr{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.acts{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:4px}
+.acts .side{display:flex;flex-wrap:wrap;gap:4px}
+.acts .side button{border:0;padding:0 10px;color:var(--mute)}
+.acts .side button:hover{color:var(--ink)}
+.pr{background:var(--ink);color:var(--bg);border-color:var(--ink);padding:0 22px;min-height:44px;font-weight:600}
 .pr:hover{background:var(--ink);opacity:.85}
-.sample{font-size:13px;color:var(--mute);margin:10px 0 0}
-@media(max-width:600px){.bl{grid-template-columns:4.4em 5px minmax(0,1fr) auto;gap:0 10px}.tm{font-size:18px}.end,.gap{grid-template-columns:4.4em 1fr}.gap>div:nth-child(2){display:none}.ribbon{height:48px}}
-@media(prefers-reduced-motion:no-preference){.rs,.bar,.cat .tr i{transition:opacity .25s,width .3s}}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 6px 6px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px rgb(0 0 0/.2);opacity:0;visibility:hidden;pointer-events:none;z-index:20;max-width:calc(100% - 32px);font-size:15px}
+.toast.on{opacity:1;visibility:visible;transform:translate(-50%,0);pointer-events:auto}
+.toast button{background:transparent;color:inherit;border-color:rgb(127 127 127/.5);font-weight:600}
+.toast button:hover{background:rgb(127 127 127/.25)}
+.toast button[hidden]{display:none}
+.sum{font-size:15px;color:var(--mute);margin-top:6px}
+.sum:empty{display:none}
+@media(min-width:861px){.sum{display:none}}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr);gap:20px}aside{display:contents}#pT{order:-1}section{order:0}#pP{order:1}#pB{order:2}}
+@media(max-width:600px){.bl{grid-template-columns:4.4em 5px minmax(0,1fr) auto;gap:0 10px}.tm{font-size:18px}.end,.gap{grid-template-columns:4.4em 1fr}.gap>div:nth-child(2){display:none}.ribbon{height:48px;margin-top:16px}.catn{display:none}header{align-items:flex-start}.ctl{width:100%}.ctl .seg:first-child{flex:1}.ctl .seg:first-child button{flex:1}}
+@media(prefers-reduced-motion:no-preference){.rs,.bar,.cat .tr i{transition:opacity .25s,width .3s}.toast{transition:opacity .2s,transform .2s,visibility .2s}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
-  <div><h1 id="h">Today</h1><div class="date" id="dt"></div></div>
+  <div>
+    <div class="eyebrow"><span id="rel">Today</span><button id="tdy" class="lnk" hidden>Back to today</button></div>
+    <h1 id="h"></h1>
+    <div class="date" id="dt"></div>
+    <div class="sum" id="sum"></div>
+  </div>
   <div class="ctl">
-    <div class="seg" role="group" aria-label="View"><button id="mT" aria-pressed="true">Today</button><button id="mD" aria-pressed="false">Default day</button></div>
-    <button id="prev" aria-label="Previous day">‹</button><button id="tdy">Today</button><button id="next" aria-label="Next day">›</button>
-    <button id="undo" disabled>Undo</button><button id="rst">Reset day</button>
+    <div class="seg" role="group" aria-label="View"><button id="mT" aria-pressed="true">My day</button><button id="mD" aria-pressed="false">Routine</button></div>
+    <div class="seg step" id="step" role="group" aria-label="Change day"><button id="prev" aria-label="Previous day">‹</button><button id="next" aria-label="Next day">›</button></div>
+    <details class="menu" id="menu"><summary aria-label="More actions" title="More actions">⋯</summary><div class="mlist"><button id="undoM">Undo last change</button><button id="rst" class="danger">Reset this day</button></div></details>
   </div>
 </header>
-<div class="ribbon" id="rib" aria-label="Day ribbon"></div>
-<div class="ticks" id="tk"></div>
+<main>
+<div class="ribbon" id="rib" aria-hidden="true"></div>
+<div class="ticks" id="tk" aria-hidden="true"></div>
 <p class="hint" id="hint"></p>
 <div class="grid">
-  <section><ol class="list" id="list"></ol><button id="addB" class="addb">+ Add a block</button></section>
+  <section aria-label="Schedule"><ol class="list" id="list"></ol><button id="addB" class="addb">+ Add a block</button></section>
   <aside>
     <div class="panel" id="pP"><h2>Progress</h2><div class="prog" id="prog"></div></div>
-    <div class="panel" id="pT"><h2>Top 3 today</h2><div id="pri"></div><button id="carry">Carry unfinished to tomorrow</button></div>
-    <div class="panel"><h2 id="balH">Where the hours go</h2><div id="bal"></div></div>
+    <div class="panel" id="pT"><h2 id="priH">Top 3 today</h2><div id="pri"></div><button id="carry">Carry unfinished to tomorrow</button></div>
+    <div class="panel" id="pB"><h2 id="balH">Where the hours go</h2><div id="bal"></div></div>
   </aside>
 </div>
+</main>
 </div>
-<div class="ov" id="ov"><form class="dlg" id="dlg">
-  <h2 id="dH">Edit block</h2>
+<dialog class="ov" id="ov" aria-labelledby="dH"><form class="dlg" id="dlg" novalidate>
+  <div class="dhd"><div><h2 id="dH">Edit block</h2><div class="meta" id="dS"></div></div><button type="button" class="x" data-x="cancel" aria-label="Close">×</button></div>
   <label>Activity<input id="fA" type="text" required></label>
   <div class="row"><label>From<input id="fF" type="time" step="300" required></label><label>Until<input id="fU" type="time" step="300" required></label></div>
   <p class="err" id="fErr" role="alert"></p>
-  <label>Category<select id="fC"></select></label>
+  <label id="fCL">Category<select id="fC"></select></label>
   <label>Note<input id="fN" type="text" placeholder="Optional"></label>
-  <div class="acts" id="dA"></div>
-</form></div>
+  <label class="chk" id="fBothL"><input type="checkbox" id="fBoth"> <span id="fBothT">Also change my routine</span></label>
+  <div class="acts"><div class="side" id="dL"></div><button class="pr" id="dSave">Save</button></div>
+</form></dialog>
+<div class="cmenu" id="cm" role="menu" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastT"></span><button id="undo" hidden>Undo</button></div>
 <script>
 {
 const CATS=[["Deep Work","--deep"],["Meetings & Admin","--meet"],["Health & Routine","--health"],["Personal & Rest","--pers"],["Buffer / Open","--buf"]];
-const col=c=>`var(${(CATS.find(x=>x[0]===c)||CATS[4])[1]})`;
+// Categories are switched off for now: their saved data is kept, but blocks are drawn in one neutral colour,
+// the editor hides the picker and the hours-by-category panel is hidden. Set CATS_ON to true to bring them back.
+const CATS_ON=false;
+const col=c=>CATS_ON?`var(${(CATS.find(x=>x[0]===c)||CATS[4])[1]})`:"var(--blk)";
 const R=[["Morning Routine & Hydration",2,"No screens for first 20 mins"],["Exercise / Workout",2],["Shower & Breakfast",2],["Commute / Morning Prep",4],["Email & Daily Planning",1,"Review top 3 priorities"],["Deep Work Block 1",0,"Focus on #1 priority"],["Deep Work Block 1",0],["Deep Work Block 1",0],["Deep Work Block 1",0],["Short Break / Stretch",4],["Team Standup & Syncs",1],["Team Standup & Syncs",1],["Lunch & Walk",2,"Step away from desk"],["Lunch & Walk",2],["Meetings & Collaboration",1],["Meetings & Collaboration",1],["Deep Work Block 2",0],["Deep Work Block 2",0],["Deep Work Block 2",0],["Buffer & Admin Catch-up",4],["Admin, Inbox Zero & Wrap-up",1],["Admin, Inbox Zero & Wrap-up",1],["Shutdown & Tomorrow Prep",1],["Evening Walk / Decompress",2],["Dinner",2],["Dinner",2],["Personal & Family Time",3],["Personal & Family Time",3],["Personal & Family Time",3],["Reading / Leisure",3],["Wind-Down Routine",2],["Screen-Free / Prep for Sleep",3]];
 const DAY0=360,DAY1=1320; // 6 AM and 10 PM: the ribbon always shows at least this span
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
@@ -215,13 +288,45 @@ function migrate(old){
   });
   return n;
 }
-try{st=JSON.parse(localStorage.getItem(LS))}catch(e){}
-if(!st||!st.base){let old=null;try{old=JSON.parse(localStorage.getItem(LS1))}catch(e){}
+// Load a save, repairing anything partial or hand-edited so the page never renders blank.
+function load(raw){
+  let s=null;try{s=JSON.parse(raw)}catch(e){}
+  if(!s||typeof s!=="object"||!Array.isArray(s.base))return null;
+  s.base=s.base.filter(b=>b&&typeof b==="object"&&b.id&&Number.isFinite(b.s)&&Number.isFinite(b.e)).map(b=>({...b,a:String(b.a??""),c:String(b.c??CATS[4][0]),n:String(b.n??"")}));
+  if(!s.days||typeof s.days!=="object"||Array.isArray(s.days))s.days={};
+  let max=0;const seen=id=>{const m=/^b(\d+)$/.exec(id||"");if(m)max=Math.max(max,+m[1])};
+  s.base.forEach(b=>seen(b.id));Object.values(s.days).forEach(d=>d&&Array.isArray(d.add)&&d.add.forEach(b=>seen(b&&b.id)));
+  if(!Number.isFinite(s.nid)||s.nid<=max)s.nid=max+1;
+  return s;
+}
+// Storage. Every read and write of saved data goes through this one object, so a sync layer (such as a
+// signed-in cloud copy) can be plugged in here without touching the rest of the app:
+//   store.get(k) / store.set(k, text)   raw text for a key ("" or null when missing)
+//   store.onSaved(fn)                   fn(key, text) runs after every successful save
+//   window.planner.replace(state)      swap in a state loaded from elsewhere and redraw
+const store={
+  get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+  set(k,v){localStorage.setItem(k,v);this._fns.forEach(f=>{try{f(k,v)}catch(e){}})},
+  _fns:[],onSaved(fn){this._fns.push(fn)},
+  keys:{state:LS,undo:"daily-planner-undo",legacy:LS1}
+};
+st=load(store.get(LS));
+if(!st){let old=null;try{old=JSON.parse(store.get(LS1))}catch(e){}
   try{st=old&&Array.isArray(old.base)&&old.base.length?migrate(old):seed()}catch(e){st=seed()}}
-const save=()=>{try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}};
+// A day with nothing in it is not worth storing; days you only looked at are dropped on save.
+const empty=d=>!d||(!Object.keys(d.ov||{}).length&&!(d.add||[]).length&&!Object.keys(d.done||{}).length&&!(d.pri||[]).some(p=>p&&(p.t||p.d)));
+const save=()=>{for(const k in st.days)if(empty(st.days[k]))delete st.days[k];try{store.set(LS,JSON.stringify(st))}catch(e){}};
 save();
-const push=()=>{hist.push(JSON.stringify(st));if(hist.length>40)hist.shift()};
-const day=k=>{const d=st.days[k]||(st.days[k]=blank());d.add||(d.add=[]);d.ov||(d.ov={});d.done||(d.done={});return d};
+// Undo history is kept in storage too, so a reload or the phone closing the app doesn't make a reset permanent.
+const LSH="daily-planner-undo",HMAX=20;
+try{const h=JSON.parse(store.get(LSH));if(Array.isArray(h))hist=h.filter(x=>typeof x==="string").slice(-HMAX)}catch(e){}
+const saveHist=()=>{try{store.set(LSH,JSON.stringify(hist))}catch(e){hist=hist.slice(-3);try{store.set(LSH,JSON.stringify(hist))}catch(e2){}}};
+const push=()=>{hist.push(JSON.stringify(st));if(hist.length>HMAX)hist.shift();saveHist()};
+const day=k=>{let d=st.days[k];if(!d||typeof d!=="object")d=st.days[k]=blank();
+  if(!Array.isArray(d.add))d.add=[];if(!d.ov||typeof d.ov!=="object")d.ov={};if(!d.done||typeof d.done!=="object")d.done={};
+  if(!Array.isArray(d.pri))d.pri=blank().pri;while(d.pri.length<3)d.pri.push({t:"",d:false,at:""});
+  d.pri.forEach((p,i)=>{if(!p||typeof p!=="object")d.pri[i]=p={t:"",d:false,at:""};p.t=String(p.t??"");p.at=p.at==null?"":String(p.at)});
+  return d};
 const D=()=>day(cur);
 const blocks=()=>eff(st.base,D(),mode==="t");
 // Edits go through one small set of operations, aimed at today's changes or at the routine itself.
@@ -262,58 +367,117 @@ function own(bs){
   for(let t=lo;t<hi;t++){let w=null;for(const b of live)if(b.s<=t&&b.e>t&&(!w||b.s>=w.s))w=b;if(w)m[w.id]++}
   return m;
 }
+let today=todayK(),earlier=false,pinOpen=new Set(),toastTimer=0;
+const plusDays=(k,n)=>{const d=parse(k);d.setDate(d.getDate()+n);return key(d)};
+const nowMin=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
+const dayName=k=>{const dd=parse(k),o={weekday:"long",month:"short",day:"numeric"};if(dd.getFullYear()!==new Date().getFullYear())o.year="numeric";return dd.toLocaleDateString("en-US",o)};
+function relName(k){
+  const n=Math.round((parse(k)-parse(today))/864e5);
+  return n===0?"Today":n===-1?"Yesterday":n===1?"Tomorrow":n<0?`${-n} days ago`:`In ${n} days`;
+}
+function toast(msg,canUndo=true){
+  $("toastT").textContent=msg;$("undo").hidden=!(canUndo&&hist.length);
+  $("toast").classList.add("on");clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>$("toast").classList.remove("on"),canUndo?6000:2500);
+}
+// Re-rendering replaces most of the page, so put keyboard focus (and the caret) back where it was.
 function render(){
-  const d=D(),bs=blocks(),isT=mode==="t",now=new Date();
+  const a=document.activeElement,fk=a&&a.dataset&&a.dataset.fk,sel=a&&a.type==="text"?[a.selectionStart,a.selectionEnd]:null;
+  draw();
+  if(fk){const n=document.querySelector(`[data-fk="${fk}"]`);if(n&&n!==a){n.focus({preventScroll:true});if(sel&&n.setSelectionRange)n.setSelectionRange(...sel)}}
+}
+function draw(){
+  const d=D(),bs=blocks(),isT=mode==="t",isToday=isT&&cur===today,nm=nowMin();
   $("mT").setAttribute("aria-pressed",isT);$("mD").setAttribute("aria-pressed",!isT);
-  ["prev","tdy","next","pP","pT"].forEach(id=>$(id).style.display=isT?"":"none");
-  $("rst").textContent=isT?"Reset day":"Restore sheet routine";
-  $("undo").disabled=!hist.length;
-  const dd=parse(cur),rel=cur===todayK()?"Today":cur===key(new Date(now.getFullYear(),now.getMonth(),now.getDate()+1))?"Tomorrow":dd.toLocaleDateString("en-US",{weekday:"long"});
-  $("h").textContent=isT?rel:"Default day";
-  $("dt").textContent=isT?dd.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"}):"The routine every new day starts from. Changes here apply to days you haven't edited.";
+  ["pP","pT"].forEach(id=>$(id).style.display=isT?"":"none");
+  $("step").classList.toggle("off",!isT);
+  document.querySelector(".grid").classList.toggle("solo",!isT&&!CATS_ON);
+  $("tdy").hidden=!isT||cur===today;
+  $("rst").textContent=isT?(cur===today?"Reset today":"Reset this day"):"Reset to starter routine";
+  $("undoM").disabled=!hist.length;
+  $("rel").textContent=isT?relName(cur):"Routine";
+  $("h").textContent=isT?dayName(cur):"Your default day";
+  $("dt").textContent=isT?"":"The routine every new day starts from. Changes here apply to days you haven't changed.";
   const nCh=bs.filter(b=>b.ed).length+Object.values(d.ov).filter(o=>o.hide).length;
-  $("hint").textContent=isT?(nCh?`${nCh} block${nCh>1?"s":""} changed from your default day. A dot marks changed blocks; tap any block to edit it or set its own times.`:"This day matches your default. Tap any block to change it or its times for today only."):"Tap a block to change your routine. Any start and end time works.";
+  $("hint").textContent=isT?(nCh?`${nCh} block${nCh>1?"s":""} changed from your routine${st.seen?"":". A dark dot on the ribbon marks each one"}.`:st.seen?"":"This day matches your routine. Tap a block to change it for this day only; right-click or long-press for more, like Delete."):st.seen?"":"Tap a block to change your routine. Any start and end time works.";
   const pri=d.pri.map((p,i)=>({...p,n:i+1})).filter(p=>p.t&&p.at!=="");
   const lo=Math.min(DAY0,...bs.map(b=>Math.floor(b.s/60)*60)),hi=Math.max(DAY1,...bs.map(b=>Math.ceil(b.e/60)*60)),span=hi-lo;
   const pos=m=>(m-lo)/span*100;
-  $("rib").innerHTML=bs.map(b=>{const dn=d.done[b.id];return `<div class="rs ${isT&&!dn&&!b.skip?"todo":""} ${b.skip?"skip":""} ${b.ed?"ed":""}" data-id="${b.id}" style="left:${pos(b.s)}%;width:${(b.e-b.s)/span*100}%;background:${col(b.c)}" title="${esc(fmt(b.s)+" to "+fmt(b.e)+" "+b.a)}"></div>`}).join("")+
-    (isT&&cur===todayK()?(()=>{const m=now.getHours()*60+now.getMinutes();return m>=lo&&m<=hi?`<div class="now" style="left:${pos(m)}%"></div>`:""})():"");
+  $("rib").innerHTML=bs.map(b=>{const dn=d.done[b.id];return `<div class="rs ${isT&&!dn&&!b.skip?"todo":""} ${isT&&dn&&!b.skip?"dn":""} ${b.skip?"skip":""} ${b.ed?"ed":""}" data-id="${b.id}" style="left:${pos(b.s)}%;width:${(b.e-b.s)/span*100}%;background:${col(b.c)}" title="${esc(fmt(b.s)+" to "+fmt(b.e)+" "+b.a)}"></div>`}).join("")+
+    (isToday&&nm>=lo&&nm<=hi?`<div class="now" style="left:${pos(nm)}%"></div>`:"");
   const step=60*Math.ceil(span/60/8),tk=[];for(let t=lo;t<=hi;t+=step)tk.push(t);if(tk[tk.length-1]!==hi)tk.push(hi);
   $("tk").innerHTML=tk.map(t=>`<span style="left:${pos(t)}%">${short(t)}</span>`).join("");
   const mins=own(bs);
+  // Today, blocks that have ended fold into one "Earlier today" line, so the list opens on what's happening now.
+  const past=b=>isToday&&b.e<=nm,pastLive=bs.filter(b=>past(b)&&!b.skip),nowL=isToday?bs.filter(b=>!b.skip&&b.s<=nm&&b.e>nm):[],nowB=nowL[nowL.length-1];
   let rows="",reach=null;
+  if(isToday&&bs.some(past)){const k=pastLive.filter(b=>d.done[b.id]).length;
+    rows+=`<li class="fold"><button data-fk="fold" aria-expanded="${earlier}"><span>Earlier today · ${pastLive.length} block${pastLive.length===1?"":"s"}, ${k} done</span><span>${earlier?"Hide":"Show"}</span></button></li>`}
   bs.forEach(b=>{
-    if(reach!==null&&b.s-reach>=5)rows+=`<li class="gap"><div class="tm"></div><div></div><button class="gp" data-s="${reach}" data-e="${b.s}">Open ${fmt(reach)} to ${fmt(b.s)} · ${fh(b.s-reach)}<span>+ Add</span></button></li>`;
+    if(reach!==null&&b.s-reach>=5)rows+=`<li class="gap ${isToday&&b.s<=nm?"past":""}"><div class="tm"></div><div></div><button class="gp" data-s="${reach}" data-e="${b.s}">Open ${fmt(reach)} to ${fmt(b.s)} · ${fh(b.s-reach)}<span>+ Add</span></button></li>`;
     const over=bs.filter(x=>x!==b&&x.s<b.e&&x.e>b.s&&!x.skip&&!b.skip);
     const dn=!!d.done[b.id],tags=pri.filter(p=>p.at===b.id).map(p=>`<span class="tag p">#${p.n}</span>`).join("");
+    const isNow=b===nowB,missed=past(b)&&!dn&&!b.skip;
     const moved=b.was&&(b.was.s!==b.s||b.was.e!==b.e),usual=b.was&&!b.skip&&(b.was.a!==b.a||moved)?`<div class="meta">${b.was.a!==b.a?`Usually: ${esc(b.was.a)}${moved?`, ${fmt(b.was.s)} to ${fmt(b.was.e)}`:""}`:`Usually ${fmt(b.was.s)} to ${fmt(b.was.e)}`}</div>`:"";
-    rows+=`<li class="bl ${isT&&!dn&&!b.skip?"todo":""} ${b.skip?"skip":""} ${dn?"dn":""}">
+    rows+=`<li class="bl ${isT&&!dn&&!b.skip?"todo":""} ${b.skip?"skip":""} ${dn&&isT?"dn":""} ${past(b)?"past":""} ${isNow?"nowb":""}">
       <div class="tm">${fmt(b.s).replace(/ (AM|PM)/,"")}<small>${fmt(b.s).slice(-2)}</small></div>
       <div class="bar" style="background:${col(b.c)}"></div>
-      <div class="body" data-id="${b.id}" tabindex="0" role="button"><div class="ttl">${esc(b.a)}${tags}${b.added&&!b.skip?`<span class="tag">added</span>`:b.ed&&!b.skip?`<span class="tag">changed</span>`:""}${b.skip?`<span class="tag">skipped</span>`:""}</div>
-      <div class="meta">${fmt(b.s)} to ${fmt(b.e)} · ${fh(b.e-b.s)} · ${esc(b.c)}</div>
-      ${over.length?`<div class="meta warn">Overlaps ${over.map(x=>esc(x.a)).join(", ")}</div>`:""}${usual}${b.n?`<div class="note">${esc(b.n)}</div>`:""}</div>
-      ${isT?(b.skip?`<button class="un" data-id="${b.id}">Undo</button>`:`<button class="ck" data-id="${b.id}" aria-pressed="${dn}" aria-label="Mark done">✓</button>`):"<span></span>"}</li>`;
+      <div class="body" data-id="${b.id}" data-fk="b-${b.id}" tabindex="0" role="button" aria-label="Edit ${esc(b.a)}, ${fmt(b.s)} to ${fmt(b.e)}"><div class="ttl">${esc(b.a)}${isNow?`<span class="tag nw">Now</span>`:""}${tags}${b.added&&!b.skip?`<span class="tag">added</span>`:b.ed&&!b.skip?`<span class="tag">changed</span>`:""}${b.skip?`<span class="tag">skipped</span>`:""}</div>
+      <div class="meta">until ${fmt(b.e)} · ${fh(b.e-b.s)}<span class="catn"> · ${esc(b.c)}</span></div>
+      ${over.length?`<div class="meta warn">Overlaps ${over.map(x=>esc(x.a)).join(", ")}</div>`:""}${usual}${missed?`<div class="meta missed">Not checked off</div>`:""}${b.n?`<div class="note">${esc(b.n)}</div>`:""}</div>
+      <div class="ra">${isT?(b.skip?`<button class="un" data-id="${b.id}" data-fk="un-${b.id}" aria-label="Unskip ${esc(b.a)}">Unskip</button>`:`<button class="ck" data-id="${b.id}" data-fk="ck-${b.id}" aria-pressed="${dn}" aria-label="Done: ${esc(b.a)}, ${fmt(b.s)}"><i aria-hidden="true">✓</i></button>`):""}</div></li>`;
     reach=reach===null?b.e:Math.max(reach,b.e);
   });
   const endT=bs.length?Math.max(...bs.map(b=>b.e)):DAY1;
   $("list").innerHTML=rows+`<li class="end"><div class="tm">${fmt(endT).replace(/ (AM|PM)/,"")}<small>${fmt(endT).slice(-2)}</small></div><div>Lights out. Sleep isn't counted as a task or in the hours.</div></li>`;
+  $("list").classList.toggle("folded",isToday&&!earlier);
   // progress
   const live=bs.filter(b=>!b.skip),doneB=live.filter(b=>d.done[b.id]),tm=live.reduce((a,b)=>a+mins[b.id],0),dm=doneB.reduce((a,b)=>a+mins[b.id],0),f=tm?dm/tm:0,C=2*Math.PI*40;
-  $("prog").innerHTML=`<svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="40" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="48" cy="48" r="40" fill="none" stroke="var(--acc)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C*f} ${C}" transform="rotate(-90 48 48)"/></svg>
+  $("prog").innerHTML=`<svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="40" fill="none" stroke="var(--line)" stroke-width="10"/>${f>0?`<circle cx="48" cy="48" r="40" fill="none" stroke="var(--acc)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C*f} ${C}" transform="rotate(-90 48 48)"/>`:""}</svg>
     <div><div class="big">${Math.round(f*100)}%</div><div>${fh(dm)} of ${fh(tm)} done</div><div class="meta">${doneB.length} of ${live.length} blocks${bs.length-live.length?` · ${bs.length-live.length} skipped`:""}</div></div>`;
-  // priorities
-  const opts=b=>`<option value="">No time set</option>`+bs.filter(x=>!x.skip).map(x=>`<option value="${x.id}" ${x.id===b?"selected":""}>${esc(fmt(x.s)+" · "+x.a)}</option>`).join("");
-  $("pri").innerHTML=d.pri.map((p,i)=>`<div class="pri ${p.d?"dn":""}"><button class="ck" data-p="${i}" aria-pressed="${p.d}" aria-label="Priority ${i+1} done">${i+1}</button><input type="text" id="p${i}" data-pt="${i}" value="${esc(p.t)}" placeholder="${i?"Something else that matters":"What matters most today?"}"><select data-pa="${i}" aria-label="When">${opts(p.at)}</select></div>`).join("");
+  const set=d.pri.filter(p=>p.t.trim()),pd=set.filter(p=>p.d).length;
+  $("sum").textContent=isT?`${Math.round(f*100)}% done${set.length?` · Top 3: ${pd} of ${set.length}`:""}`:"";
+  drawPri(d,bs);
   // balance
   const sum=list=>{const o=own(list),m={};list.forEach(x=>{if(!x.skip)m[x.c]=(m[x.c]||0)+o[x.id]});return m};
   const base=eff(st.base,d,false),cm=sum(bs),bm=sum(base),tot=Object.values(cm).reduce((a,b)=>a+b,0);
   const first=live.length?Math.min(...live.map(b=>b.s)):DAY0,last=live.length?Math.max(...live.map(b=>b.e)):DAY1;
-  $("balH").textContent=isT?"Where today's hours go":"Where a default day goes";
-  $("bal").innerHTML=CATS.map(([c])=>{const h=cm[c]||0,bh=bm[c]||0,df=h-bh;return `<div class="cat"><i class="dot" style="background:${col(c)}"></i><b>${esc(c)}</b><span>${fh(h)} · ${tot?Math.round(h/tot*100):0}%</span><div class="tr"><i style="width:${tot?h/tot*100:0}%;background:${col(c)}"></i></div>${isT&&df?`<div class="diff" style="grid-column:2/4">${df>0?"+":"−"}${fh(Math.abs(df))} vs. your default</div>`:""}</div>`}).join("")+`<div class="meta">${fh(tot)} planned between ${fmt(first)} and ${fmt(last)}.</div>`;
+  $("balH").textContent=isT?"Where this day's hours go":"Where a default day goes";
+  $("bal").innerHTML=CATS.map(([c])=>{const h=cm[c]||0,bh=bm[c]||0,df=h-bh;return `<div class="cat"><i class="dot" style="background:${col(c)}"></i><b>${esc(c)}</b><span>${fh(h)} · ${tot?Math.round(h/tot*100):0}%</span><div class="tr"><i style="width:${tot?h/tot*100:0}%;background:${col(c)}"></i></div>${isT&&df?`<div class="diff" style="grid-column:2/4">${df>0?"+":"−"}${fh(Math.abs(df))} vs. your routine</div>`:""}</div>`}).join("")+`<div class="meta">${fh(tot)} planned between ${fmt(first)} and ${fmt(last)}.</div>`;
+}
+// Top 3 is built once and then updated in place, so typing, an open dropdown and Tab order survive every re-render.
+function drawPri(d,bs){
+  const box=$("pri");
+  if(!box.children.length)box.innerHTML=[0,1,2].map(i=>`<div class="pri"><button class="ck" data-p="${i}" data-fk="pk${i}"><i aria-hidden="true"></i></button><input type="text" id="p${i}" data-pt="${i}" data-fk="pt${i}" aria-label="Priority ${i+1}" autocomplete="off"><button class="pin" data-pin="${i}" data-fk="pn${i}">+ Pin to a block</button><select data-pa="${i}" data-fk="pa${i}" aria-label="When to do priority ${i+1}"></select></div>`).join("");
+  const live=bs.filter(x=>!x.skip),a=document.activeElement;
+  d.pri.slice(0,3).forEach((p,i)=>{
+    const row=box.children[i],ck=row.querySelector(".ck"),inp=row.querySelector("input"),sel=row.querySelector("select"),pin=row.querySelector(".pin");
+    row.classList.toggle("dn",!!p.d);
+    ck.setAttribute("aria-pressed",!!p.d);ck.setAttribute("aria-label",`Priority ${i+1} done`);ck.firstChild.textContent=p.d?"✓":i+1;
+    if(inp!==a)inp.value=p.t;
+    inp.placeholder=i?"Something else that matters":cur===today?"What matters most today?":"What matters most this day?";
+    const valid=live.some(x=>x.id===p.at),showSel=valid||pinOpen.has(i);
+    if(sel!==a){
+      const html=`<option value="">No time set</option>`+live.map(x=>`<option value="${x.id}">${esc(fmt(x.s)+" · "+x.a)}</option>`).join("");
+      if(sel.dataset.html!==html){sel.innerHTML=html;sel.dataset.html=html}
+      sel.value=valid?p.at:"";
+    }
+    sel.hidden=!showSel;pin.hidden=showSel||!p.t.trim();
+  });
+  $("priH").textContent=cur===today?"Top 3 today":cur===plusDays(today,1)?"Top 3 tomorrow":"Top 3";
+  const c=carryInfo();
+  $("carry").disabled=!c.todo.length;
+  $("carry").textContent=c.left.length&&!c.todo.length?"Already carried to the next day":cur===today?"Carry unfinished to tomorrow":"Carry unfinished to the next day";
+}
+function carryInfo(){
+  const d=D(),nk=plusDays(cur,1),n=st.days[nk],norm=s=>s.trim().toLowerCase();
+  const have=new Set((n&&Array.isArray(n.pri)?n.pri:[]).filter(q=>q&&q.t&&q.t.trim()).map(q=>norm(q.t)));
+  const left=d.pri.filter(p=>p.t.trim()&&!p.d),todo=left.filter(p=>!have.has(norm(p.t)));
+  return {nk,left,todo};
 }
 // dialog
-let ed=null;
+let ed=null,opener=null;
+document.body.classList.toggle("nocat",!CATS_ON);
 $("fC").innerHTML=CATS.map(c=>`<option>${esc(c[0])}</option>`).join("");
 function openEd(id,gap){
   const b=id?blocks().find(x=>x.id===id):null;if(id&&!b)return;
@@ -322,70 +486,189 @@ function openEd(id,gap){
   if(b){s=b.s;e=b.e}
   else if(gap){s=gap.s;e=gap.e}
   else{const bs=blocks();s=bs.length?Math.min(Math.max(...bs.map(x=>x.e)),1410):DAY0;e=Math.min(s+30,1440)}
-  $("dH").textContent=b?(isT?"Change this block":"Change your default day"):(isT?"Add a block for this day":"Add to your default day");
+  const when=cur===today?"today":"on "+dayName(cur);
+  $("dH").textContent=b?(isT?"Change this block":"Change a routine block"):(isT?"Add a block":"Add to your routine");
+  $("dS").textContent=b?`${fmt(b.s)} to ${fmt(b.e)}${isT?", "+when:""}`:isT?`Just for ${when}, unless you tick the box below`:"Every day you haven't changed";
   $("fA").value=b?b.a:"";$("fC").value=b?b.c:CATS[4][0];$("fN").value=b?b.n||"":"";
   $("fF").value=hhmm(s);$("fU").value=hhmm(e);$("fErr").textContent="";
+  $("fBothL").hidden=!isT;$("fBoth").checked=false;$("fBothT").textContent=b?"Also change my routine":"Also add to my routine";
   const ovd=b&&isT&&b.kind==="base"&&D().ov[b.id];
-  $("dA").innerHTML=isT?(b?`${ovd?`<button type="button" data-x="revert">Back to default</button>`:""}${b.added?`<button type="button" data-x="del">Remove</button>`:`<button type="button" data-x="skip">Skip today</button>`}<button type="button" data-x="cancel">Cancel</button><button type="button" data-x="both">Save to default too</button><button class="pr" data-x="today">Save for today</button>`
-      :`<button type="button" data-x="cancel">Cancel</button><button type="button" data-x="both">Add to default too</button><button class="pr" data-x="today">Add for today</button>`)
-    :`${b?`<button type="button" data-x="del">Delete</button>`:""}<button type="button" data-x="cancel">Cancel</button><button class="pr" data-x="base">${b?"Save":"Add"}</button>`;
-  $("ov").classList.add("on");$("fA").focus();
+  $("dL").innerHTML=isT?(b?`<button type="button" data-x="del">Delete</button>${b.added?"":`<button type="button" data-x="skip">Skip</button>`}${ovd?`<button type="button" data-x="revert">Back to routine</button>`:""}`:"")
+    :(b?`<button type="button" data-x="del">Delete</button>`:"");
+  $("dSave").textContent=b?"Save":"Add";
+  opener=document.activeElement;
+  $("ov").showModal();$("fA").focus();
 }
-const close=()=>{$("ov").classList.remove("on");ed=null};
+const close=()=>{if($("ov").open)$("ov").close()};
+$("ov").addEventListener("close",()=>{
+  const id=ed&&ed.id;ed=null;
+  const t=(id&&document.querySelector(`.body[data-id="${id}"]`))||(opener&&opener.isConnected?opener:null);
+  if(t)t.focus({preventScroll:true});
+});
+// Delete straight away and offer Undo, rather than asking first. From a day it only leaves that day; in Routine it leaves the routine.
+function delBlock(id){
+  const b=blocks().find(x=>x.id===id);if(!b)return;
+  const all=blocks(),nxt=all[all.indexOf(b)+1]||all[all.indexOf(b)-1];
+  push();ops(mode==="t"?"t":"d").remove(id);tidyPins(D());st.seen=true;save();render();
+  const f=nxt&&document.querySelector(`.body[data-id="${nxt.id}"]`);if(f&&!typing(document.activeElement))f.focus({preventScroll:true});
+  toast(`Deleted “${b.a}”${mode==="t"?` from ${cur===today?"today":"this day"}`:" from your routine"}`);
+}
+// Drop Top 3 pins whose block no longer exists on that day.
+const tidyPins=d=>{const ids=new Set(eff(st.base,d,true).map(b=>b.id));d.pri.forEach(p=>{if(p.at&&!ids.has(p.at))p.at=""})};
 function apply(x){
-  const d=D(),id=ed.id;
+  const d=D(),id=ed.id;let msg;
   if(x==="del"||x==="skip"||x==="revert"){
     push();const o=ops(mode==="t"?"t":"d");
-    if(x==="del")o.remove(id);
-    else if(x==="skip")o.update(id,{skip:true});
-    else{delete d.ov[id];const b=o.baseOf(id);if(b)o.carve(b.s,b.e,id)}
-    save();close();render();return;
+    if(x==="del"){delBlock(id);msg=null}
+    else if(x==="skip"){o.update(id,{skip:true});msg="Skipped"}
+    else{delete d.ov[id];const b=o.baseOf(id);if(b)o.carve(b.s,b.e,id);msg="Back to your routine"}
+  }else{
+    const s=toMin($("fF").value);let e=toMin($("fU").value);
+    if(e===0&&s>0)e=1440; // "until 12:00 AM" means midnight at the end of the day
+    const err=m=>{$("fErr").textContent=m};
+    if(!$("fA").value.trim()){err("Give the block a name.");$("fA").focus();return}
+    if(!Number.isFinite(s)||!Number.isFinite(e)){err("Enter a start and an end time.");return}
+    if(e<=s){err("The end time has to be after the start time.");$("fU").focus();return}
+    const v={s,e,a:$("fA").value.trim(),c:CATS_ON?$("fC").value:(ed.b?ed.b.c:CATS[4][0]),n:$("fN").value.trim()};
+    push();
+    if(x==="base"){const o=ops("d");o.carve(s,e,id);if(id)o.update(id,v);else o.add(v);msg=id?"Routine updated":"Added to your routine"}
+    else if(x==="today"){const o=ops("t");o.carve(s,e,id);if(id)o.update(id,v);else o.add(v);msg=id?`Saved for ${cur===today?"today":"this day"}`:"Added"}
+    else if(x==="both"){
+      const ob=ops("d"),ot=ops("t"),isBase=!!(id&&ob.baseOf(id));
+      ob.carve(s,e,isBase?id:null);
+      let keep=id;
+      if(isBase){ob.update(id,v);delete d.ov[id]}
+      else{keep=ob.add(v);
+        if(id){d.add=d.add.filter(b=>b.id!==id);if(d.done[id]){d.done[keep]=true;delete d.done[id]}d.pri.forEach(p=>{if(p.at===id)p.at=keep})}}
+      ot.carve(s,e,keep); // anything this day still has in that time makes room too
+      msg="Saved here and in your routine";
+    }
   }
-  const s=toMin($("fF").value);let e=toMin($("fU").value);
-  if(e===0&&s>0)e=1440; // "until 12:00 AM" means midnight at the end of the day
-  if(!Number.isFinite(s)||!Number.isFinite(e)){$("fErr").textContent="Enter a start and an end time.";return}
-  if(e<=s){$("fErr").textContent="The end time has to be after the start time.";return}
-  const v={s,e,a:$("fA").value.trim()||"Untitled",c:$("fC").value,n:$("fN").value.trim()};
-  push();
-  if(x==="base"){const o=ops("d");o.carve(s,e,id);if(id)o.update(id,v);else o.add(v)}
-  else if(x==="today"){const o=ops("t");o.carve(s,e,id);if(id)o.update(id,v);else o.add(v)}
-  else if(x==="both"){
-    const ob=ops("d"),ot=ops("t"),isBase=!!(id&&ob.baseOf(id));
-    ob.carve(s,e,isBase?id:null);
-    let keep=id;
-    if(isBase){ob.update(id,v);delete d.ov[id]}
-    else{keep=ob.add(v);
-      if(id){d.add=d.add.filter(b=>b.id!==id);if(d.done[id]){d.done[keep]=true;delete d.done[id]}d.pri.forEach(p=>{if(p.at===id)p.at=keep})}}
-    ot.carve(s,e,keep); // anything this day still has in that time makes room too
-  }
-  save();close();render();
+  if(msg===null){close();return}
+  tidyPins(d);st.seen=true;
+  save();close();render();toast(msg);
 }
-$("dlg").addEventListener("submit",ev=>{ev.preventDefault();apply(mode==="t"?"today":"base")});
-$("dA").addEventListener("click",ev=>{const x=ev.target.dataset.x;if(!x||ev.target.type==="submit")return;if(x==="cancel")close();else apply(x)});
-$("ov").addEventListener("click",ev=>{if(ev.target.id==="ov")close()});
-document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&ed)close();if((ev.key==="Enter"||ev.key===" ")&&ev.target.classList.contains("body")){ev.preventDefault();openEd(ev.target.dataset.id)}});
+$("dlg").addEventListener("submit",ev=>{ev.preventDefault();apply(mode==="t"?($("fBoth").checked?"both":"today"):"base")});
+$("dlg").addEventListener("click",ev=>{const b=ev.target.closest("[data-x]");if(!b)return;if(b.dataset.x==="cancel")close();else apply(b.dataset.x)});
+$("ov").addEventListener("click",ev=>{if(ev.target===$("ov"))close()});
+function undo(){if(!hist.length)return;st=load(hist.pop())||st;saveHist();save();render();toast("Undone",false)}
+const typing=t=>t&&t.matches&&t.matches("input,select,textarea");
+document.addEventListener("keydown",ev=>{
+  if((ev.key==="Enter"||ev.key===" ")&&ev.target.classList.contains("body")){ev.preventDefault();openEd(ev.target.dataset.id)}
+  if((ev.ctrlKey||ev.metaKey)&&!ev.shiftKey&&ev.key.toLowerCase()==="z"&&!ed&&!typing(ev.target)){ev.preventDefault();undo()}
+  if(ev.key==="Escape"&&$("menu").open){$("menu").open=false;$("menu").querySelector("summary").focus()}
+});
 $("list").addEventListener("click",ev=>{
-  const ck=ev.target.closest(".ck"),un=ev.target.closest(".un"),bd=ev.target.closest(".body"),gp=ev.target.closest(".gp"),d=D();
+  if(Date.now()<suppressClick)return;
+  const ck=ev.target.closest(".ck"),un=ev.target.closest(".un"),bd=ev.target.closest(".body"),gp=ev.target.closest(".gp"),fo=ev.target.closest(".fold button"),d=D();
   if(ck){push();const id=ck.dataset.id;if(d.done[id])delete d.done[id];else d.done[id]=true;save();render()}
-  else if(un){push();ops("t").update(un.dataset.id,{skip:false});save();render()}
+  else if(un){push();ops("t").update(un.dataset.id,{skip:false});save();render();toast("Unskipped")}
+  else if(fo){earlier=!earlier;render()}
   else if(gp)openEd(null,{s:+gp.dataset.s,e:+gp.dataset.e});
   else if(bd)openEd(bd.dataset.id);
 });
 $("addB").onclick=()=>openEd(null);
-$("rib").addEventListener("click",ev=>{const r=ev.target.closest(".rs");if(!r)return;const el=document.querySelector(`.body[data-id="${r.dataset.id}"]`);el&&el.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});el&&el.focus({preventScroll:true})});
-$("pri").addEventListener("click",ev=>{const b=ev.target.closest("[data-p]");if(!b)return;push();const p=D().pri[b.dataset.p];p.d=!p.d;save();render()});
-$("pri").addEventListener("change",ev=>{const t=ev.target,d=D();push();if(t.dataset.pt)d.pri[t.dataset.pt].t=t.value;if(t.dataset.pa)d.pri[t.dataset.pa].at=t.value;save();render()});
-$("carry").onclick=()=>{const d=D(),nx=new Date(parse(cur));nx.setDate(nx.getDate()+1);const n=day(key(nx)),left=d.pri.filter(p=>p.t&&!p.d);if(!left.length)return;push();
-  left.forEach(p=>{const slot=n.pri.find(q=>!q.t);if(slot){slot.t=p.t;slot.at=""}});save();$("carry").textContent=`Moved ${left.length} to tomorrow`;setTimeout(()=>$("carry").textContent="Carry unfinished to tomorrow",2200)};
-const go=k=>{cur=k;render()};
-$("prev").onclick=()=>{const d=parse(cur);d.setDate(d.getDate()-1);go(key(d))};
-$("next").onclick=()=>{const d=parse(cur);d.setDate(d.getDate()+1);go(key(d))};
-$("tdy").onclick=()=>go(todayK());
+// Right-click a block (or long-press it on a phone, or press the menu key) for Edit, Done, Skip and Delete.
+let cmId=null,cmBack=null,suppressClick=0;
+function openMenu(id,x,y){
+  const b=blocks().find(z=>z.id===id);if(!b)return;
+  const isT=mode==="t",dn=!!D().done[id];cmId=id;cmBack=document.activeElement;
+  const m=$("cm");
+  m.innerHTML=`<div class="cmh">${esc(b.a)} · ${fmt(b.s)}</div><button role="menuitem" data-m="edit">Edit…</button>`+
+    (isT&&!b.skip?`<button role="menuitem" data-m="done">${dn?"Mark not done":"Mark done"}</button>`:"")+
+    (isT&&!b.added?`<button role="menuitem" data-m="skip">${b.skip?"Unskip":"Skip "+(cur===today?"today":"this day")}</button>`:"")+
+    `<button role="menuitem" data-m="del" class="danger">Delete${isT?` from ${cur===today?"today":"this day"}`:" from routine"}</button>`;
+  m.hidden=false;
+  const w=m.offsetWidth,h=m.offsetHeight;
+  m.style.left=Math.max(8,Math.min(x,innerWidth-w-8))+"px";m.style.top=Math.max(8,Math.min(y,innerHeight-h-8))+"px";
+  m.querySelector("button").focus();
+}
+function closeMenu(back){if($("cm").hidden)return;$("cm").hidden=true;cmId=null;if(back&&cmBack&&cmBack.isConnected)cmBack.focus({preventScroll:true})}
+const blockAt=t=>{const el=t.closest&&t.closest(".bl .body,.bl,.rs");if(!el)return null;return el.dataset.id||(el.querySelector(".body")||{}).dataset?.id||null};
+function onCtx(ev){const id=blockAt(ev.target);if(!id)return;ev.preventDefault();
+  let x=ev.clientX,y=ev.clientY;if(!x&&!y){const r=ev.target.getBoundingClientRect();x=r.left+20;y=r.bottom}
+  openMenu(id,x,y)}
+$("list").addEventListener("contextmenu",onCtx);$("rib").addEventListener("contextmenu",onCtx);
+// iOS Safari doesn't fire contextmenu on a long press, so time touches ourselves.
+let lp=null;
+const lpStart=ev=>{if(ev.pointerType!=="touch")return;const id=blockAt(ev.target);if(!id)return;
+  const x=ev.clientX,y=ev.clientY;lp={x,y,t:setTimeout(()=>{lp=null;if(cmId!==id){openMenu(id,x,y);suppressClick=Date.now()+700}},500)}};
+const lpEnd=()=>{if(lp){clearTimeout(lp.t);lp=null}};
+["list","rib"].forEach(k=>{const el=$(k);el.addEventListener("pointerdown",lpStart);el.addEventListener("pointerup",lpEnd);el.addEventListener("pointercancel",lpEnd);
+  el.addEventListener("pointermove",ev=>{if(lp&&Math.hypot(ev.clientX-lp.x,ev.clientY-lp.y)>10)lpEnd()})});
+$("cm").addEventListener("click",ev=>{const it=ev.target.closest("[data-m]");if(!it)return;const id=cmId,m=it.dataset.m;closeMenu(m!=="edit"&&m!=="del");
+  const d=D();
+  if(m==="edit")openEd(id);
+  else if(m==="del")delBlock(id);
+  else if(m==="done"){push();if(d.done[id])delete d.done[id];else d.done[id]=true;save();render()}
+  else if(m==="skip"){const b=blocks().find(z=>z.id===id);push();ops("t").update(id,{skip:!b.skip});st.seen=true;save();render();toast(b.skip?"Unskipped":"Skipped")}});
+$("cm").addEventListener("keydown",ev=>{const it=[...$("cm").querySelectorAll("button")],i=it.indexOf(document.activeElement);
+  if(ev.key==="ArrowDown"||ev.key==="ArrowUp"){ev.preventDefault();it[(i+(ev.key==="ArrowDown"?1:-1)+it.length)%it.length].focus()}
+  else if(ev.key==="Escape"){ev.stopPropagation();closeMenu(true)}
+  else if(ev.key==="Tab")closeMenu(false)});
+document.addEventListener("pointerdown",ev=>{if(!$("cm").hidden&&!$("cm").contains(ev.target))closeMenu(false)},true);
+addEventListener("scroll",()=>closeMenu(false),{passive:true});addEventListener("resize",()=>closeMenu(false));
+$("rib").addEventListener("click",ev=>{if(Date.now()<suppressClick)return;const r=ev.target.closest(".rs");if(!r)return;
+  let el=document.querySelector(`.body[data-id="${r.dataset.id}"]`);
+  if(el&&el.closest(".past")&&!earlier){earlier=true;render();el=document.querySelector(`.body[data-id="${r.dataset.id}"]`)}
+  if(!el)return;el.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});el.focus({preventScroll:true})});
+// Top 3 text is saved as you type, so nothing is lost if you switch apps before leaving the field.
+let priPushed=-1;
+$("pri").addEventListener("focusin",ev=>{if(ev.target.dataset.pt!=null)priPushed=-1});
+$("pri").addEventListener("input",ev=>{const t=ev.target;if(t.dataset.pt==null)return;const i=+t.dataset.pt;
+  if(priPushed!==i){push();priPushed=i}
+  const d=D();d.pri[i].t=t.value;save();
+  const row=t.closest(".pri");row.querySelector(".pin").hidden=!row.querySelector("select").hidden||!t.value.trim()});
+$("pri").addEventListener("change",ev=>{const t=ev.target;
+  if(t.dataset.pa!=null){push();const d=D(),i=+t.dataset.pa;d.pri[i].at=t.value;if(!t.value)pinOpen.delete(i);save();render()}
+  else if(t.dataset.pt!=null){priPushed=-1;render()}});
+$("pri").addEventListener("click",ev=>{
+  const pn=ev.target.closest("[data-pin]");
+  if(pn){const i=+pn.dataset.pin;pinOpen.add(i);render();const s=document.querySelector(`[data-pa="${i}"]`);s&&s.focus();return}
+  const b=ev.target.closest("[data-p]");if(!b)return;push();const p=D().pri[b.dataset.p];p.d=!p.d;save();render()});
+$("carry").onclick=()=>{
+  const c=carryInfo();if(!c.todo.length)return;
+  push();const n=day(c.nk),moved=[],full=[];
+  c.todo.forEach(p=>{const slot=n.pri.find(q=>!q.t.trim());if(slot){slot.t=p.t;slot.d=false;slot.at="";moved.push(p.t)}else full.push(p.t)});
+  if(!moved.length){hist.pop();saveHist();toast(`The next day's Top 3 is already full.`,false);return}
+  save();render();
+  toast(`Moved ${moved.length} to ${cur===today?"tomorrow":"the next day"}${full.length?`. It's full, so “${full.join("”, “")}” didn't fit`:""}`);
+};
+const go=k=>{cur=k;earlier=false;pinOpen.clear();render()};
+$("prev").onclick=()=>go(plusDays(cur,-1));
+$("next").onclick=()=>go(plusDays(cur,1));
+$("tdy").onclick=()=>go(today);
 $("mT").onclick=()=>{mode="t";render()};$("mD").onclick=()=>{mode="d";render()};
-$("undo").onclick=()=>{if(!hist.length)return;st=JSON.parse(hist.pop());save();render()};
-$("rst").onclick=()=>{push();if(mode==="t"){st.days[cur]=blank()}else st.base=seed().base;save();render()};
-setInterval(()=>{if(!ed)render()},60000);
+$("undo").onclick=()=>{undo();$("toast").classList.remove("on")};
+$("undoM").onclick=()=>{$("menu").open=false;undo()};
+$("rst").onclick=()=>{
+  $("menu").open=false;
+  const q=mode==="t"?`Reset ${cur===today?"today":dayName(cur)}? This clears its changes, check marks and Top 3.`:"Replace your routine with the starter routine? Days you've already changed keep their own changes.";
+  if(!confirm(q))return;
+  push();if(mode==="t")delete st.days[cur];else st.base=seed().base;
+  save();render();toast(mode==="t"?"Day reset":"Routine reset");
+};
+document.addEventListener("click",ev=>{if($("menu").open&&!$("menu").contains(ev.target))$("menu").open=false});
+// Another open tab saved: take its data instead of overwriting it later.
+addEventListener("storage",ev=>{
+  if(ev.key===LS&&ev.newValue){const s=load(ev.newValue);if(s){st=s;if(!ed&&!typing(document.activeElement))render()}}
+  else if(ev.key===LSH){try{const h=JSON.parse(ev.newValue);if(Array.isArray(h))hist=h}catch(e){}}
+});
+// Keep the clock line moving, and roll over to the new day at midnight, even for an app left open overnight.
+// Skipped while you're editing or typing, so nothing you're in the middle of gets rebuilt.
+function tick(){
+  if(ed||!$("cm").hidden||typing(document.activeElement))return;
+  const t=todayK();
+  if(t!==today){const was=today;today=t;if(cur===was)go(t);else render();return}
+  render();
+}
+setInterval(tick,30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
+addEventListener("pageshow",tick);addEventListener("focus",tick);
+window.planner={store,state:()=>st,replace(s){const v=load(typeof s==="string"?s:JSON.stringify(s));if(!v)return false;st=v;save();if(!ed)render();return true}};
 render();
+// Open on now: if the current block is below the fold, bring it into view.
+{const n=document.querySelector(".bl.nowb");if(n&&innerWidth>860&&n.getBoundingClientRect().top>innerHeight)n.scrollIntoView({block:"center"})}
 }
 </script>
 </body>
