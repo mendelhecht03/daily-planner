@@ -49,7 +49,7 @@ button{touch-action:manipulation}
 .seg>button{min-height:calc(var(--ctl) - 6px);padding:0 var(--s-4);border:0;border-radius:calc(var(--r-md) - 3px);background:transparent;
   color:var(--c-ink-2);font-size:var(--t-md);font-weight:500;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;
   transition:background var(--m-fast),color var(--m-fast),box-shadow var(--m-fast)}
-.seg>button[aria-pressed=true]{background:var(--c-raised);color:var(--c-ink);box-shadow:var(--e-1)}
+.seg>button[aria-pressed=true]{background:var(--c-raised);color:var(--c-brand);box-shadow:var(--e-1)}
 .seg>button:focus-visible{outline-offset:-2px}
 .seg--icons>button{width:calc(var(--ctl) - 6px);padding:0}
 
