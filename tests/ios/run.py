@@ -64,6 +64,29 @@ def typ(sel, text):
     finally:
         drv.switch_to.context(web)
 
+def swipe(sel, dy):
+    """Drag a finger dy CSS px down (negative: up) from near the top of sel, like a quick swipe."""
+    el = visible(sel)
+    r = drv.execute_script(DESCRIBE, el)
+    web = drv.current_context
+    drv.switch_to.context("NATIVE_APP")
+    try:
+        from selenium.webdriver.common.actions.action_builder import ActionBuilder
+        from selenium.webdriver.common.actions.pointer_input import PointerInput
+        from selenium.webdriver.common.actions import interaction
+        wv = drv.find_element(By.XPATH, "//XCUIElementTypeWebView").rect
+        x = int(wv["x"] + r["x"] + r["w"] / 2); y = int(wv["y"] + r["y"] + min(r["h"] / 2, 20))
+        ab = ActionBuilder(drv, mouse=PointerInput(interaction.POINTER_TOUCH, "finger"))
+        f = ab.pointer_action
+        f.move_to_location(x, y).pointer_down()
+        for k in range(1, 9):
+            f.move_to_location(x, int(y + dy * k / 8), duration=30)
+        f.pointer_up()
+        ab.perform()
+    finally:
+        drv.switch_to.context(web)
+    return r
+
 def shot(name):
     path = os.path.join(OUT, f"{name}.png")
     if UDID:  # whole phone screen, Safari's toolbars included
@@ -131,6 +154,8 @@ try:
                 time.sleep(0.6)
                 entry["target"] = drv.execute_script(DESCRIBE, el)
                 el.click()  # safaridriver turns this into a real touch
+            if "swipe" in st:
+                entry["target"] = swipe(st["swipe"], st.get("dy", 300))
             if "type" in st:
                 typ(st["type"], st["text"])
             if "js" in st:

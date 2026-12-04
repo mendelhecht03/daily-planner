@@ -49,23 +49,50 @@ function syncVV(){if(!vv)return;
   const a=document.activeElement;if(kb>80&&a&&a.closest&&a.closest("dialog[open]")&&a.matches("input,textarea"))a.scrollIntoView({block:"nearest"});
 }
 if(vv){vv.addEventListener("resize",syncVV);vv.addEventListener("scroll",syncVV)}
+// iOS Safari ignores overflow:hidden on the page, so with a sheet open a swipe (or the keyboard) still scrolled
+// and bounced the planner behind it, dragging the sheet along. Pin the page in place while any sheet is open.
+let lockY=null;
+function lockPage(){if(lockY!==null)return;lockY=scrollY;const b=document.body.style;
+  b.position="fixed";b.top=-lockY+"px";b.left=b.right="0";b.width="100%"}
+function unlockPage(){if(lockY===null||document.querySelector("dialog[open]"))return;const y=lockY;lockY=null;
+  const b=document.body.style;b.position=b.top=b.left=b.right=b.width="";scrollTo(0,y)}
+// Swipe a bottom sheet down to close it, as the grab handle promises. A swipe that can't scroll anything inside
+// the sheet is swallowed so it never reaches the page.
+function canScroll(el,stop,dy){for(;el&&el!==stop.parentNode;el=el.parentElement){
+    if(el.scrollHeight>el.clientHeight+1&&/(auto|scroll)/.test(getComputedStyle(el).overflowY)&&(dy>0?el.scrollTop>0:el.scrollTop+el.clientHeight<el.scrollHeight-1))return true}
+  return false}
+function wireSwipe(dlg){let y0=0,t0=0,dy=0,drag=false,from=null;
+  dlg.addEventListener("touchstart",ev=>{if(ev.touches.length!==1)return;y0=ev.touches[0].clientY;t0=ev.timeStamp;dy=0;drag=false;from=ev.target},{passive:true});
+  dlg.addEventListener("touchmove",ev=>{if(ev.touches.length!==1||dlg.classList.contains("is-closing"))return;
+    dy=ev.touches[0].clientY-y0;
+    const sheet=!wide()&&!dlg.classList.contains("is-anchored");
+    if(!drag&&sheet&&dy>8&&from!==dlg&&!canScroll(from,dlg,dy)){drag=true;y0+=dy;dy=0;dlg.style.transition="none"}
+    if(drag){ev.preventDefault();dlg.style.transform=`translateY(${Math.max(0,dy)}px)`;return}
+    if(from===dlg||!canScroll(from,dlg,dy))ev.preventDefault();
+  },{passive:false});
+  const end=ev=>{if(!drag)return;drag=false;const v=dy/Math.max(1,ev.timeStamp-t0);
+    dlg.style.transition="";
+    if(dy>Math.min(140,dlg.offsetHeight*.3)||(dy>40&&v>.5)){document.activeElement&&document.activeElement.blur&&document.activeElement.blur();closeSheet(dlg)}
+    requestAnimationFrame(()=>{dlg.style.transform=""})};
+  dlg.addEventListener("touchend",end);dlg.addEventListener("touchcancel",end);
+}
 function openSheet(dlg,opts={}){
   syncVV();
   dlg._back=opts.back||document.activeElement;
   dlg.classList.remove("is-closing");
   const anchored=!!(opts.anchor&&wide()&&fine());
   dlg.classList.toggle("is-anchored",anchored);
-  if(!dlg._wired){dlg._wired=true;
+  if(!dlg._wired){dlg._wired=true;wireSwipe(dlg);
     // A tap on the scrim lands on the <dialog> itself, outside the panel. Only close when the press also started
     // there: lifting the finger from the press-and-hold that opened a sheet (or ending a drag) must not close it.
     dlg.addEventListener("pointerdown",ev=>{dlg._downScrim=ev.target===dlg});
     dlg.addEventListener("click",ev=>{if(ev.target===dlg&&dlg._downScrim)closeSheet(dlg);dlg._downScrim=false});
     dlg.addEventListener("cancel",ev=>{ev.preventDefault();closeSheet(dlg)});
-    dlg.addEventListener("close",()=>{dlg.classList.remove("is-closing","is-anchored");dlg.style.left=dlg.style.top="";
+    dlg.addEventListener("close",()=>{dlg.classList.remove("is-closing","is-anchored");dlg.style.left=dlg.style.top=dlg.style.transform=dlg.style.transition="";unlockPage();
       const b=dlg._back;if(b&&b.isConnected&&!dlg._noReturn)b.focus({preventScroll:true});dlg._noReturn=false;
       dlg.dispatchEvent(new CustomEvent("sheetclosed"))});
   }
-  dlg.showModal();
+  lockPage();dlg.showModal();
   if(anchored){const w=dlg.offsetWidth,h=dlg.offsetHeight;
     dlg.style.left=Math.max(8,Math.min(opts.anchor.right?opts.anchor.x-w:opts.anchor.x,innerWidth-w-8))+"px";dlg.style.top=Math.max(8,Math.min(opts.anchor.y,innerHeight-h-8))+"px"}
   const f=opts.focus?dlg.querySelector(opts.focus):null;
