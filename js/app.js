@@ -297,8 +297,14 @@ function onCtx(ev){const id=blockAt(ev.target);if(!id)return;ev.preventDefault()
   blockMenu(id,lpFired?null:{x,y})}
 // iOS Safari doesn't fire contextmenu on a long press, so time touches ourselves.
 let lp=null,lpFired=false;
+// When the menu opens the finger is still down, and the sheet now sits where it was. Swallow the tap that
+// lifting it sends, or iOS would press whichever menu item ended up under the finger (often Delete).
+let lpHeld=false;
 const lpStart=ev=>{if(ev.pointerType!=="touch")return;const id=blockAt(ev.target);if(!id)return;
-  const x=ev.clientX,y=ev.clientY;lp={x,y,t:setTimeout(()=>{lp=null;lpFired=true;setTimeout(()=>lpFired=false,800);navigator.vibrate&&navigator.vibrate(8);blockMenu(id,null);suppressClick=performance.now()+700},480)}};
+  const x=ev.clientX,y=ev.clientY;lp={x,y,t:setTimeout(()=>{lp=null;lpFired=lpHeld=true;setTimeout(()=>lpFired=false,800);navigator.vibrate&&navigator.vibrate(8);blockMenu(id,null);suppressClick=performance.now()+700},480)}};
+const lpLift=()=>{if(lpHeld){lpHeld=false;suppressClick=performance.now()+400}};
+addEventListener("pointerup",lpLift,true);addEventListener("pointercancel",lpLift,true);
+addEventListener("click",ev=>{if(lpHeld||performance.now()<suppressClick){ev.preventDefault();ev.stopPropagation()}},true);
 const lpEnd=()=>{if(lp){clearTimeout(lp.t);lp=null}};
 ["list","rib"].forEach(k=>{const el=$(k);
   el.addEventListener("contextmenu",ev=>{if(lpFired){ev.preventDefault();return}onCtx(ev)});
@@ -382,7 +388,12 @@ addEventListener("storage",ev=>{
 });
 // Keep the clock moving, and roll over to the new day at midnight, even for an app left open overnight.
 // Skipped while a sheet is open or you're typing, so nothing you're in the middle of gets rebuilt.
+// A finger on the screen counts too: rebuilding the list mid-tap would lose the tap. Try again just after it lifts.
+let downAt=0,tickLate=false;
+addEventListener("pointerdown",()=>downAt=performance.now(),true);
+["pointerup","pointercancel"].forEach(t=>addEventListener(t,()=>{downAt=0;if(tickLate){tickLate=false;setTimeout(tick,350)}},true));
 function tick(){
+  if(downAt&&performance.now()-downAt<3000){tickLate=true;return}
   if(sheetOpen()||typing(document.activeElement))return;
   const k=todayK();
   if(k!==today){const was=today;today=k;if(cur===was)go(k);else render();return}
@@ -392,7 +403,9 @@ function tick(){
 setTimeout(()=>{tick();setInterval(tick,60000)},60000-Date.now()%60000+50);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 addEventListener("pageshow",tick);addEventListener("focus",tick);
-let rz=0;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!typing(document.activeElement))draw()},120)});
+// Only a change in width changes the layout. iPhone Safari fires resize every time its toolbar grows or shrinks
+// while you scroll, and rebuilding the list then could swallow the tap you were in the middle of.
+let rz=0,rzW=innerWidth;addEventListener("resize",()=>{if(innerWidth===rzW)return;rzW=innerWidth;clearTimeout(rz);rz=setTimeout(()=>{if(!typing(document.activeElement))draw()},120)});
 
 /* ---------- hooks for the sync layer ---------- */
 window.planner={store,state:()=>st,ui,closeMenu,
