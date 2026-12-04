@@ -1,0 +1,444 @@
+{
+  "url": "http://localhost:8000/daily-planner/",
+  "steps": [
+    {
+      "step": "control",
+      "open": [],
+      "focused": null,
+      "scrollY": 0,
+      "vv": 746,
+      "errors": [],
+      "events": [
+        "click(mouse) #b @1971ms",
+        "pointerdown(touch) #b @3986ms",
+        "touchstart #b @3987ms",
+        "pointerup(touch) #b @4115ms",
+        "touchend #b @4115ms"
+      ],
+      "title": null,
+      "pressed": [],
+      "btn": "Tapped 1",
+      "shot": "ios-results/00-control.png"
+    },
+    {
+      "step": 1,
+      "shot": "01-loaded",
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Friday, Dec 4",
+        "pressed": [
+          "mT"
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/01-loaded.png"
+    },
+    {
+      "step": 2,
+      "tap": "#list .body[data-id]",
+      "shot": "02-editor-open",
+      "target": {
+        "text": "Personal & Family Time\n7:00 PM until 8:3",
+        "x": 92,
+        "y": 351,
+        "w": 263,
+        "h": 44
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": "dlg",
+        "scrollY": 311,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) div.body @8627ms",
+          "touchstart div.body @8629ms",
+          "pointerup(touch) div.body @8653ms",
+          "touchend div.body @8653ms",
+          "focusin div.body @8656ms",
+          "click(mouse) div.body @8678ms",
+          "focusin #dlg @8689ms"
+        ],
+        "title": "Friday, Dec 4",
+        "pressed": [
+          "mT"
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/02-editor-open.png"
+    },
+    {
+      "step": 3,
+      "tap": "#dX",
+      "shot": "03-editor-closed",
+      "target": {
+        "text": "Close",
+        "x": 366,
+        "y": 222,
+        "w": 44,
+        "h": 44
+      },
+      "state": {
+        "open": [],
+        "focused": "div.body",
+        "scrollY": 311,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) path @15940ms",
+          "touchstart path @15940ms",
+          "pointerup(touch) path @16034ms",
+          "touchend path @16034ms",
+          "click(mouse) path @16170ms",
+          "focusin div.body @16584ms"
+        ],
+        "title": "Friday, Dec 4",
+        "pressed": [
+          "mT"
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/03-editor-closed.png"
+    },
+    {
+      "step": 4,
+      "tap": "#list [data-ck]",
+      "shot": "04-block-checked",
+      "target": {
+        "text": "Done: Personal & Family Time, 7:00 PM",
+        "x": 359,
+        "y": 351,
+        "w": 44,
+        "h": 44
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 311,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) svg @24200ms",
+          "touchstart svg @24200ms",
+          "pointerup(touch) svg @24255ms",
+          "touchend svg @24256ms",
+          "click(mouse) svg @24285ms"
+        ],
+        "title": "Friday, Dec 4",
+        "pressed": [
+          "mT",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/04-block-checked.png"
+    },
+    {
+      "step": 5,
+      "tap": "#menuB",
+      "shot": "05-menu-open",
+      "target": {
+        "text": "More actions",
+        "x": 363,
+        "y": 16,
+        "w": 40,
+        "h": 40
+      },
+      "state": {
+        "open": [
+          "menu"
+        ],
+        "focused": "undoM",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) circle @31483ms",
+          "touchstart circle @31484ms",
+          "pointerup(touch) circle @31569ms",
+          "touchend circle @31569ms",
+          "click(mouse) circle @31577ms",
+          "focusin div.sheet__in @31581ms",
+          "focusin #undoM @31585ms"
+        ],
+        "title": "Friday, Dec 4",
+        "pressed": [
+          "mT",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/05-menu-open.png"
+    },
+    {
+      "step": 6,
+      "tap": "#menu [data-close]",
+      "shot": "06-menu-closed",
+      "target": {
+        "text": "Cancel",
+        "x": 20,
+        "y": 626,
+        "w": 380,
+        "h": 44
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) button.btn @37408ms",
+          "touchstart button.btn @37408ms",
+          "pointerup(touch) button.btn @37471ms",
+          "touchend button.btn @37471ms",
+          "focusin div.sheet__in @37490ms",
+          "click(mouse) button.btn @37497ms"
+        ],
+        "title": "Friday, Dec 4",
+        "pressed": [
+          "mT",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/06-menu-closed.png"
+    },
+    {
+      "step": 7,
+      "tap": "#mD",
+      "shot": "07-routine-view",
+      "target": {
+        "text": "Routine",
+        "x": 106,
+        "y": 112,
+        "w": 86,
+        "h": 34
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #mD @43289ms",
+          "touchstart #mD @43289ms",
+          "pointerup(touch) #mD @43359ms",
+          "touchend #mD @43359ms",
+          "click(mouse) #mD @43363ms"
+        ],
+        "title": "Your default day",
+        "pressed": [
+          "mD"
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/07-routine-view.png"
+    },
+    {
+      "step": 8,
+      "tap": "#mT",
+      "target": {
+        "text": "My day",
+        "x": 20,
+        "y": 112,
+        "w": 85,
+        "h": 34
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #mT @49037ms",
+          "touchstart #mT @49037ms",
+          "pointerup(touch) #mT @49102ms",
+          "touchend #mT @49102ms",
+          "click(mouse) #mT @49109ms"
+        ],
+        "title": "Friday, Dec 4",
+        "pressed": [
+          "mT",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 9,
+      "tap": "#next",
+      "shot": "08-next-day",
+      "target": {
+        "text": "Next day",
+        "x": 366,
+        "y": 112,
+        "w": 34,
+        "h": 34
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) svg @52186ms",
+          "touchstart svg @52186ms",
+          "pointerup(touch) svg @52252ms",
+          "touchend svg @52252ms",
+          "click(mouse) svg @52257ms"
+        ],
+        "title": "Saturday, Dec 5",
+        "pressed": [
+          "mT"
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/08-next-day.png"
+    },
+    {
+      "step": 10,
+      "tap": "#prev",
+      "target": {
+        "text": "Previous day",
+        "x": 330,
+        "y": 112,
+        "w": 34,
+        "h": 34
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) svg @57990ms",
+          "touchstart svg @57990ms",
+          "pointerup(touch) svg @58068ms",
+          "touchend svg @58068ms",
+          "click(mouse) svg @58071ms"
+        ],
+        "title": "Friday, Dec 4",
+        "pressed": [
+          "mT",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 11,
+      "tap": "#addB",
+      "shot": "09-add-block",
+      "target": {
+        "text": "Add a block",
+        "x": 17,
+        "y": 598,
+        "w": 386,
+        "h": 44
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": "fA",
+        "scrollY": 408,
+        "vv": 426,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) span @61204ms",
+          "touchstart span @61204ms",
+          "pointerup(touch) span @61301ms",
+          "touchend span @61301ms",
+          "click(mouse) span @61304ms",
+          "focusin #dlg @61309ms",
+          "focusin #fA @61551ms"
+        ],
+        "title": "Friday, Dec 4",
+        "pressed": [
+          "mT",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/09-add-block.png"
+    },
+    {
+      "step": 12,
+      "type": "#fA",
+      "text": "Test block",
+      "shot": "10-typed-with-keyboard",
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": "fA",
+        "scrollY": 408,
+        "vv": 426,
+        "errors": [],
+        "events": [],
+        "title": "Friday, Dec 4",
+        "pressed": [
+          "mT",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/10-typed-with-keyboard.png"
+    },
+    {
+      "step": 13,
+      "tap": "#dSave",
+      "shot": "11-saved",
+      "target": {
+        "text": "Add",
+        "x": 337,
+        "y": 455,
+        "w": 63,
+        "h": 44
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": null,
+        "scrollY": 408,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Friday, Dec 4",
+        "pressed": [
+          "mT",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/11-saved.png"
+    }
+  ],
+  "failed": 0
+}
