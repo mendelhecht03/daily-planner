@@ -18,12 +18,18 @@ log = []
 
 # Records JS errors and what's open, so each step's report says what the tap did.
 PROBE = """
-if(!window.__iosErr){window.__iosErr=[];addEventListener('error',e=>__iosErr.push(String(e.message)));
- addEventListener('unhandledrejection',e=>__iosErr.push('promise: '+String(e.reason)));}
+if(!window.__iosErr){window.__iosErr=[];window.__iosEv=[];window.__iosT0=performance.now();
+ addEventListener('error',e=>__iosErr.push(String(e.message)));
+ addEventListener('unhandledrejection',e=>__iosErr.push('promise: '+String(e.reason)));
+ const nm=t=>t&&t.nodeType===1?(t.id?'#'+t.id:t.tagName.toLowerCase()+(t.className&&typeof t.className==='string'?'.'+t.className.split(' ')[0]:'')):'doc';
+ ['touchstart','touchend','touchcancel','pointerdown','pointerup','pointercancel','click','contextmenu','focusin'].forEach(k=>
+  addEventListener(k,e=>__iosEv.push(k+(e.pointerType?'('+e.pointerType+')':'')+' '+nm(e.target)+' @'+Math.round(performance.now()-__iosT0)+'ms'+(e.defaultPrevented?' prevented':'')),true));
+ document.addEventListener('selectionchange',()=>{const s=String(getSelection());if(s)__iosEv.push('selected "'+s.slice(0,30)+'" @'+Math.round(performance.now()-__iosT0)+'ms')});}
 const o=[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.className);
 const a=document.activeElement;
 return {open:o, focused:a&&a!==document.body?(a.id||a.tagName.toLowerCase()+'.'+a.className):null,
- scrollY:Math.round(scrollY), vv:window.visualViewport?Math.round(visualViewport.height):null, errors:__iosErr.splice(0)};
+ scrollY:Math.round(scrollY), vv:window.visualViewport?Math.round(visualViewport.height):null, errors:__iosErr.splice(0), events:__iosEv.splice(0),
+ title:(document.querySelector('h1')||{}).textContent, pressed:[...document.querySelectorAll('[aria-pressed=true]')].map(b=>b.id), btn:(document.getElementById('b')||{}).textContent};
 """
 
 DESCRIBE = """const e=arguments[0],r=e.getBoundingClientRect();
@@ -67,6 +73,14 @@ if not drv:
 
 failed = 0
 try:
+    ctl = os.environ.get("CONTROL_URL")
+    if ctl:  # same driver, a bare button: tells driver problems apart from app problems
+        drv.get(ctl); time.sleep(2); drv.execute_script(PROBE)
+        for n in range(2):
+            visible("#b").click(); time.sleep(1)
+        c = drv.execute_script(PROBE)
+        c["shot"] = shot("00-control")
+        log.append({"step": "control", **c}); print(json.dumps(log[-1]))
     drv.get(URL)
     time.sleep(3)
     drv.execute_script(PROBE)

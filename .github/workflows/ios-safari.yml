@@ -68,6 +68,7 @@ jobs:
           (cd /tmp/site && python3 -m http.server 8000 >/dev/null 2>&1 &)
           sleep 2
           echo "TEST_URL=http://localhost:8000/daily-planner/" >> "$GITHUB_ENV"
+          echo "CONTROL_URL=http://localhost:8000/daily-planner/tests/ios/control.html" >> "$GITHUB_ENV"
 
       - name: Use the given URL
         if: ${{ inputs.url }}
