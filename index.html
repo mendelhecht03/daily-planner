@@ -187,7 +187,7 @@ dialog.ov::backdrop{background:rgb(0 0 0/.45)}
   <div class="ctl">
     <div class="seg" role="group" aria-label="View"><button id="mT" aria-pressed="true">My day</button><button id="mD" aria-pressed="false">Routine</button></div>
     <div class="seg step" id="step" role="group" aria-label="Change day"><button id="prev" aria-label="Previous day">‹</button><button id="next" aria-label="Next day">›</button></div>
-    <details class="menu" id="menu"><summary aria-label="More actions" title="More actions">⋯</summary><div class="mlist"><button id="undoM">Undo last change</button><button id="rst" class="danger">Reset this day</button></div></details>
+    <span id="syncSlot"></span><details class="menu" id="menu"><summary aria-label="More actions" title="More actions">⋯</summary><div class="mlist"><button id="undoM">Undo last change</button><button id="rst" class="danger">Reset this day</button><div id="acctSlot"></div></div></details>
   </div>
 </header>
 <main>
@@ -249,7 +249,8 @@ function mergeSlots(rows){
 function seed(){
   return {v:2,nid:1,base:mergeSlots(R.map(r=>({a:r[0],c:CATS[r[1]][0],n:r[2]||""}))).map((b,i)=>({id:"r"+i,...b})),days:{}};
 }
-const nid=()=>"b"+(st.nid++);
+// Block ids carry a random tail so two synced devices never mint the same id.
+const nid=()=>"b"+(st.nid++)+"-"+Math.random().toString(36).slice(2,6);
 // The blocks a day actually shows: the routine with today's changes laid over it, plus blocks added just for today.
 function eff(base,d,withDay){
   const out=[];
@@ -671,5 +672,7 @@ render();
 {const n=document.querySelector(".bl.nowb");if(n&&innerWidth>860&&n.getBoundingClientRect().top>innerHeight)n.scrollIntoView({block:"center"})}
 }
 </script>
+<script src="sync-config.js"></script>
+<script type="module" src="sync.js"></script>
 </body>
 </html>

@@ -1,6 +1,10 @@
 // Network first, falling back to cache, so the planner opens offline.
-const CACHE = 'planner-v3';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'planner-v4';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icons/icon-192.png', './icons/icon-512.png',
+  './sync-config.js', './sync.js', './vendor/firebase.js'];
+// Only the app's own files and its fonts are cached. Sign-in and Firestore traffic (which streams
+// over long-lived GET requests) goes straight to the network.
+const CACHEABLE = new Set([self.location.origin, 'https://fonts.googleapis.com', 'https://fonts.gstatic.com']);
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
   self.skipWaiting();
@@ -11,6 +15,8 @@ self.addEventListener('activate', e => e.waitUntil(
 ));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  if (!CACHEABLE.has(url.origin) || url.pathname.startsWith('/__/')) return;
   e.respondWith(
     fetch(e.request).then(r => {
       if (r.ok || r.type === 'opaque') { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
