@@ -46,8 +46,20 @@ These config values are public identifiers, not secrets; the Firestore rules are
 - `firestore.rules`, `firebase.json`: security rules, and the settings for the local emulator.
 - `tests/sync-e2e.js`: two simulated devices syncing through the Firebase emulator. Run `npx firebase-tools emulators:start --only auth,firestore --project demo-planner`, serve the folder with a `sync-config.js` that sets `useEmulator: true`, then `node tests/sync-e2e.js http://127.0.0.1:5173/`.
 
+## How the code is laid out
+
+- `index.html`: markup only.
+- `css/tokens.css`: every colour, size, radius, shadow and timing, for light and dark mode.
+- `css/components.css`: shared controls built only from tokens (buttons, segmented control, fields, pickers, switch, check, tag, sheet, menu, list picker, time wheel, toast, focus ring, scrollbars).
+- `css/planner.css`: the planner's own layout (header, day ribbon, schedule, panels).
+- `js/core.js`: data model, formatting, dates and the `store` storage wrapper (no DOM).
+- `js/ui.js`: component behaviour, with keyboard and screen-reader support: bottom sheets (a centred dialog on wide screens), action menus, a picker that replaces `<select>`, a time wheel that replaces `<input type=time>`, a confirm sheet and the toast.
+- `js/app.js`: state, rendering and events. It sets `window.planner` (`store`, `state()`, `replace()`, `ui`, `closeMenu()`) for the sync layer.
+
+There are no native dropdowns, time pickers, checkboxes or `confirm()` boxes: everything is drawn by the components above so it matches the rest of the app.
+
 ## Running it
 
-Open `index.html` in a browser, or serve the folder with any static host (GitHub Pages works with no build step).
+Open `index.html` in a browser (it works from a file too; the offline cache needs a web server), or serve the folder with any static host (GitHub Pages works with no build step).
 
 **Live at:** https://mendelhecht03.github.io/daily-planner/ (on a phone, open it and choose "Add to Home Screen").

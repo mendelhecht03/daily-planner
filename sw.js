@@ -1,6 +1,6 @@
 // Network first, falling back to cache, so the planner opens offline.
-const CACHE = 'planner-v4';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icons/icon-192.png', './icons/icon-512.png',
+const CACHE = 'planner-v5';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './css/tokens.css', './css/components.css', './css/planner.css', './js/core.js', './js/ui.js', './js/app.js', './icons/icon-192.png', './icons/icon-512.png',
   './sync-config.js', './sync.js', './vendor/firebase.js'];
 // Only the app's own files and its fonts are cached. Sign-in and Firestore traffic (which streams
 // over long-lived GET requests) goes straight to the network.
