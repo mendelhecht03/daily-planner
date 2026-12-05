@@ -128,16 +128,29 @@ async function gConnect(){
   const S=window.plannerSync;
   if(!S||!S.calendarToken)throw new Error("Google sign-in is still loading. Try again in a moment.");
   const tok=await S.calendarToken(GSCOPE);
+  if(tok===null)return null; // gone to Google's page; finishes when the planner reloads
   if(!tok)throw new Error("Google didn't share your calendars. Try again and allow calendar access.");
-  try{localStorage.setItem(LST,JSON.stringify({tok,exp:Date.now()+55*60e3}))}catch(e){}
+  keepToken(tok);
   return tok;
+}
+const keepToken=tok=>{try{localStorage.setItem(LST,JSON.stringify({tok,exp:Date.now()+55*60e3}))}catch(e){}};
+// Why connecting failed, in words, with Google's own code at the end so it can be looked up.
+function gWhy(e){
+  const c=e&&e.code||"";
+  const m=c==="auth/popup-blocked"?"Allow pop-ups for this site, then try again."
+    :c==="auth/user-mismatch"?"Pick the Google account you're signed in to the planner with."
+    :c==="auth/unauthorized-domain"?"Google sign-in isn't allowed on this web address yet (Firebase > Authentication > Settings > Authorized domains)."
+    :c==="auth/network-request-failed"?"You're offline. Try again once you're connected."
+    :c==="auth/internal-error"||c==="auth/admin-restricted-operation"||c==="auth/operation-not-allowed"?"Google turned down the calendar request. Check the Google Calendar setup in the README."
+    :e&&e.message&&!c?e.message:"Couldn't connect Google Calendar.";
+  return c?`${m} (${c.replace(/^auth\//,"")})`:m;
 }
 async function gGet(path,tok,params={}){
   const u=new URL("https://www.googleapis.com/calendar/v3/"+path);Object.entries(params).forEach(([k,v])=>u.searchParams.set(k,v));
   const r=await fetch(u,{headers:{Authorization:"Bearer "+tok}});
   if(r.status===401){localStorage.removeItem(LST);throw new Error("Google sign-in for calendars expired. Reconnect to refresh.")}
   if(r.status===403){let m="";try{m=(await r.json()).error.message}catch(e){}
-    throw new Error(/has not been used|disabled/i.test(m)?"Google Calendar isn't switched on for this app yet (see the README).":"Google refused calendar access.")}
+    throw new Error(/has not been used|disabled/i.test(m)?"The Google Calendar API isn't switched on in the planner's Google Cloud project yet.":`Google refused calendar access${m?`: ${m}`:"."}`)}
   if(!r.ok)throw new Error(`Google Calendar answered ${r.status}.`);
   return r.json();
 }
@@ -284,12 +297,20 @@ function importFile(back,replace){
   });
   inp.click();
 }
+let gErr="";
+const gFail=msg=>{gErr=msg;ui.toast(msg,{ms:9000});changed();return false};
 async function connectGoogle(back){
   let tok;
   try{tok=await gConnect()}catch(e){
+    console.error("Connect Google Calendar failed",e);
     const c=e&&e.code;if(c==="auth/popup-closed-by-user"||c==="auth/cancelled-popup-request")return false;
-    ui.toast(c==="auth/popup-blocked"?"Allow pop-ups for this site, then try again.":c==="auth/user-mismatch"?"Pick the Google account you're signed in to the planner with.":e.message||"Couldn't connect Google Calendar.");return false}
-  let list;try{list=(await gGet("users/me/calendarList",tok,{minAccessRole:"reader"})).items||[]}catch(e){ui.toast(e.message);return false}
+    return gFail(gWhy(e))}
+  if(tok===null)return false;
+  return finishGoogle(tok);
+}
+async function finishGoogle(tok){
+  let list;try{list=(await gGet("users/me/calendarList",tok,{minAccessRole:"reader"})).items||[]}catch(e){console.error(e);return gFail(e.message)}
+  gErr="";
   const have=calsOf(host.state()),add=[];
   list.filter(x=>x.selected||x.primary).forEach(x=>{if(!have.some(c=>c.kind==="google"&&c.g===x.id))
     add.push({id:newId(),kind:"google",g:x.id,n:x.summaryOverride||x.summary||"Google Calendar",col:x.backgroundColor||nextColor([...have,...add])})});
@@ -330,7 +351,9 @@ function sheet(back){
     <p class="cals__note">${PROXY?"Links are read through your calendar proxy, so private links stay between you and it.":"Some calendar links (Google, Outlook, iCloud) can't be read straight from a web page. Import the .ics file instead, or turn on the calendar proxy in the README."}</p></div>`;
   document.body.appendChild(d);
   const list=d.querySelector(".cals__list");
+  const note=d.querySelector(".cals__note"),note0=note.textContent;
   const paint=()=>{const cals=calsOf(host.state());
+    note.textContent=gErr?`Google Calendar: ${gErr}`:note0;note.classList.toggle("warn",!!gErr);
     list.innerHTML=cals.length?cals.map(c=>`<li class="cal${c.off?" is-off":""}"><button type="button" class="cal__b" data-id="${esc(c.id)}" aria-haspopup="dialog">
       <i class="cal__dot" style="background:${esc(c.col)}"></i><span class="cal__t"><b>${esc(c.n)}</b><small class="${isErr(c)?"warn":""}">${esc(status(c))}</small></span>${icon("more")}</button></li>`).join("")
       :`<li class="cals__empty">No calendars yet. Add one below, like your work calendar, a class timetable or a sports team's fixtures.</li>`};
@@ -354,6 +377,9 @@ function sheet(back){
 
 function init(h){
   host=h;
+  // coming back from Google's page (home-screen app): carry on connecting with the token it gave
+  addEventListener("planner-calendar-token",ev=>{const x=ev.detail||{};
+    if(x.token){keepToken(x.token);finishGoogle(x.token)}else gFail(x.code?gWhy(x.error):String(x.error||"Couldn't connect Google Calendar."))});
   refresh(false);
   // keep subscriptions fresh while the app is open
   setInterval(()=>{if(!document.hidden)refresh(false)},5*60e3);

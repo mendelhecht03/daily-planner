@@ -275,3 +275,4 @@ aside{display:grid;gap:var(--s-5)}
 .sug__x{width:32px;color:var(--c-ink-3)}
 .sug__x .i{--icon:16px}
 @media (max-width:860px){#pS{order:-1}}
+.cals__note.warn{color:var(--c-warn);font-size:var(--t-sm)}
