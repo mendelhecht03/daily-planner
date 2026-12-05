@@ -64,8 +64,9 @@ def typ(sel, text):
     finally:
         drv.switch_to.context(web)
 
-def swipe(sel, dy):
-    """Drag a finger dy CSS px down (negative: up) from near the top of sel, like a quick swipe."""
+def swipe(sel, dy, dx=0):
+    """Drag a finger dy CSS px down (negative: up) and dx px right (negative: left) from near the top
+    of sel, like a quick swipe. A sideways swipe starts off-centre so it stays on the element."""
     el = visible(sel)
     r = drv.execute_script(DESCRIBE, el)
     web = drv.current_context
@@ -75,12 +76,12 @@ def swipe(sel, dy):
         from selenium.webdriver.common.actions.pointer_input import PointerInput
         from selenium.webdriver.common.actions import interaction
         wv = drv.find_element(By.XPATH, "//XCUIElementTypeWebView").rect
-        x = int(wv["x"] + r["x"] + r["w"] / 2); y = int(wv["y"] + r["y"] + min(r["h"] / 2, 20))
+        x = int(wv["x"] + r["x"] + r["w"] / 2 - dx / 2); y = int(wv["y"] + r["y"] + min(r["h"] / 2, 20))
         ab = ActionBuilder(drv, mouse=PointerInput(interaction.POINTER_TOUCH, "finger"))
         f = ab.pointer_action
         f.move_to_location(x, y).pointer_down()
         for k in range(1, 9):
-            f.move_to_location(x, int(y + dy * k / 8), duration=30)
+            f.move_to_location(int(x + dx * k / 8), int(y + dy * k / 8), duration=30)
         f.pointer_up()
         ab.perform()
     finally:
@@ -155,7 +156,7 @@ try:
                 entry["target"] = drv.execute_script(DESCRIBE, el)
                 el.click()  # safaridriver turns this into a real touch
             if "swipe" in st:
-                entry["target"] = swipe(st["swipe"], st.get("dy", 300))
+                entry["target"] = swipe(st["swipe"], st.get("dy", 0 if "dx" in st else 300), st.get("dx", 0))
             if "type" in st:
                 typ(st["type"], st["text"])
             if "js" in st:
