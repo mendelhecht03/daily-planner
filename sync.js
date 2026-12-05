@@ -14,7 +14,8 @@
 // - Nothing is uploaded until the first answer from the server has been merged in, so a slow
 //   or offline start can never overwrite the cloud with older local data.
 //
-// Cloud layout: planners/{uid} = {base, at, bed, bedAt, home, homeAt} (home: the commute start, {l, lp}); planners/{uid}/days/{YYYY-MM-DD} = {j, at}.
+// Cloud layout: planners/{uid} = {base, at, bed, bedAt, home, homeAt, cals, calsAt} (home: the commute start, {l, lp};
+// cals: the calendar subscriptions, a list of {id, kind, n, col, u, g, off}); planners/{uid}/days/{YYYY-MM-DD} = {j, at}.
 // j, base and bed are JSON text; j is null when the day was cleared (a tombstone, so the clear syncs).
 // bed is the routine's lights-out time, its own part with its own edit time; a day's own bedtime travels inside j.
 
@@ -45,7 +46,8 @@ async function start() {
 
   function partsOf(st) {
     const out = { base: JSON.stringify(st.base || []), bed: JSON.stringify(Number.isFinite(st.bed) ? st.bed : null),
-      home: JSON.stringify(st.home && st.home.lp ? st.home : null) };
+      home: JSON.stringify(st.home && st.home.lp ? st.home : null),
+      cals: JSON.stringify(Array.isArray(st.cals) && st.cals.length ? st.cals : null) };
     for (const k in st.days || {}) out["d:" + k] = JSON.stringify(st.days[k]);
     return out;
   }
@@ -98,6 +100,7 @@ async function start() {
     if (!Array.isArray(st.base)) ok = false;
     try { const b = meta.p.bed ? JSON.parse(meta.p.bed.j) : null; if (Number.isFinite(b)) st.bed = b; else delete st.bed; } catch (e) {}
     try { const h = meta.p.home ? JSON.parse(meta.p.home.j) : null; if (h && h.lp) st.home = h; else delete st.home; } catch (e) {}
+    try { const c = meta.p.cals ? JSON.parse(meta.p.cals.j) : null; if (Array.isArray(c) && c.length) st.cals = c; else delete st.cals; } catch (e) {}
     st.days = {};
     for (const n in meta.p) {
       if (!n.startsWith("d:") || meta.p[n].j === null) continue;
@@ -113,7 +116,8 @@ async function start() {
       const d = snap.data();
       const a = take("base", d.base, d.at), b = typeof d.bed === "string" && take("bed", d.bed, d.bedAt);
       const h = typeof d.home === "string" && take("home", d.home, d.homeAt);
-      if (a || b || h) applyToPlanner(); else writeMeta();
+      const c = typeof d.cals === "string" && take("cals", d.cals, d.calsAt);
+      if (a || b || h || c) applyToPlanner(); else writeMeta();
     }
     if (!snap.metadata.fromCache) markReady("base");
   }
@@ -156,6 +160,7 @@ async function start() {
           if (n === "base") batch.set(fb.doc(db, "planners", uid), { base: j, at }, { merge: true });
           else if (n === "bed") batch.set(fb.doc(db, "planners", uid), { bed: j, bedAt: at }, { merge: true });
           else if (n === "home") batch.set(fb.doc(db, "planners", uid), { home: j, homeAt: at }, { merge: true });
+          else if (n === "cals") batch.set(fb.doc(db, "planners", uid), { cals: j, calsAt: at }, { merge: true });
           else batch.set(fb.doc(db, "planners", uid, "days", n.slice(2)), { j, at });
         });
         await batch.commit();
@@ -222,8 +227,26 @@ async function start() {
     }
   }
 
+  // A Google access token that can read calendars, for js/calendar.js. Signed in: asks the same Google account
+  // for calendar access (a pop-up), without switching the planner's account. Signed out: signs in with it too.
+  async function calendarToken(scope) {
+    const provider = new fb.GoogleAuthProvider();
+    provider.addScope(scope);
+    let r;
+    if (auth.currentUser) {
+      provider.setCustomParameters({ login_hint: auth.currentUser.email || "" });
+      r = await fb.reauthenticateWithPopup(auth.currentUser, provider);
+    } else {
+      provider.setCustomParameters({ prompt: "select_account" });
+      r = await fb.signInWithPopup(auth, provider);
+    }
+    const c = fb.GoogleAuthProvider.credentialFromResult(r);
+    return c && c.accessToken;
+  }
+
   async function signOutNow() {
     await flush();
+    try { localStorage.removeItem("daily-planner-gcal-token"); } catch (e) {}
     meta.uid = null; writeMeta();
     await fb.signOut(auth);
   }
@@ -302,7 +325,7 @@ async function start() {
   }
 
   render();
-  window.plannerSync = { get status() { return status; }, get user() { return user; }, flush, signIn, signOut: signOutNow };
+  window.plannerSync = { get status() { return status; }, get user() { return user; }, flush, signIn, signOut: signOutNow, calendarToken };
   // Automated tests against the local emulator can't open Google's sign-in popup, so they sign in with a fake Google token.
   if (cfg.useEmulator) window.plannerSync.testSignIn = (email, name) =>
     fb.signInWithCredential(auth, fb.GoogleAuthProvider.credential(JSON.stringify({ sub: email, email, email_verified: true, name })));

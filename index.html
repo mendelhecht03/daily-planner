@@ -25,6 +25,8 @@
 <script defer src="js/ui.js"></script>
 <script src="maps-config.js"></script>
 <script defer src="js/commute.js"></script>
+<script src="calendar-config.js"></script>
+<script defer src="js/calendar.js"></script>
 <script defer src="js/app.js"></script>
 <script src="sync-config.js"></script>
 <script type="module" src="sync.js"></script>
@@ -35,6 +37,7 @@
   <div class="hd__top">
     <div class="hd__eyebrow"><span id="rel">Today</span><button type="button" id="tdy" class="btn btn--sm" hidden>Back to today</button></div>
     <div class="hd__acts">
+      <button type="button" class="btn btn--ctl btn--icon btn--ghost" id="calB" aria-label="Calendars" aria-haspopup="dialog" title="Calendars"></button>
       <span id="syncSlot"></span>
       <button type="button" class="btn btn--ctl btn--icon btn--ghost" id="menuB" aria-label="More actions" aria-haspopup="dialog"></button>
     </div>
@@ -55,12 +58,14 @@
   <div class="grid">
     <section class="sched" aria-labelledby="schedH">
       <div class="sched__hd"><h2 id="schedH" class="vh">Schedule</h2></div>
+      <div class="allday" id="allday" hidden></div>
       <ol class="list" id="list"></ol>
       <button type="button" id="addB" class="btn btn--block addb"></button>
     </section>
     <aside>
       <section class="panel" id="pP" aria-labelledby="progH"><div class="panel__hd"><h2 id="progH">Progress</h2></div><div class="prog" id="prog"></div></section>
       <section class="panel" id="pT" aria-labelledby="priH"><div class="panel__hd"><h2 id="priH">Top 3 today</h2><span id="priN"></span></div><div id="pri"></div><button type="button" id="carry" class="btn btn--sm btn--ghost carry"></button></section>
+      <section class="panel" id="pS" aria-labelledby="sugH" hidden><div class="panel__hd"><h2 id="sugH">Ideas for your open time</h2></div><ul class="sug" id="sug"></ul></section>
       <section class="panel" id="pB" aria-labelledby="balH"><div class="panel__hd"><h2 id="balH">Where the hours go</h2></div><div id="bal"></div></section>
     </aside>
   </div>

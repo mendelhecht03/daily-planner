@@ -3,7 +3,7 @@
 "use strict";
 const {CATS,CATS_ON,col,colB,DAY0,DAY1,esc,fmt,short,fh,hhmm,todayK,plusDays,nowMin,dayName,relName,
   blank,seed,normBed,routineBed,bedOf,eff,migrate,load,repairDay,isEmptyDay,makeOps,own,store,ui}=window.DP;
-const {icon}=ui,CM=window.DP.commute;
+const {icon}=ui,CM=window.DP.commute,CAL=window.DP.cal;
 const $=id=>document.getElementById(id);
 const LS=store.keys.state,LS1=store.keys.legacy,LSH=store.keys.undo,HMAX=20;
 
@@ -29,7 +29,7 @@ const sheetOpen=()=>!!document.querySelector("dialog[open]");
 const reduced=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
 
 /* ---------- static icons ---------- */
-$("menuB").innerHTML=icon("more");$("prev").innerHTML=icon("chevL");$("next").innerHTML=icon("chevR");
+$("menuB").innerHTML=icon("more");$("calB").innerHTML=icon("cal");$("prev").innerHTML=icon("chevL");$("next").innerHTML=icon("chevR");
 $("dX").innerHTML=icon("x");$("addB").innerHTML=icon("plus")+"<span>Add a block</span>";
 $("fF").insertAdjacentHTML("beforeend",icon("clock"));$("fU").insertAdjacentHTML("beforeend",icon("clock"));$("fC").insertAdjacentHTML("beforeend",icon("chevD"));
 $("undoM").innerHTML=icon("undo")+"<span>Undo last change</span>";
@@ -66,14 +66,19 @@ function draw(){
 
   // ribbon: always 6 AM to 10 PM at least, wider for earlier or later blocks, and today it always includes now
   const pri=d.pri.map((p,i)=>({...p,n:i+1})).filter(p=>p.t&&p.at!=="");
+  // calendar events (My day only): ones already added as blocks show as those blocks instead
+  const evs=t?CAL.eventsOn(st,cur):[],taken=new Set(bs.filter(b=>b.ev).map(b=>b.ev));
+  const tev=evs.filter(e=>!e.all&&!taken.has(e.id)),aev=evs.filter(e=>e.all);
+  shownEv=new Map(evs.map(e=>[e.id,e]));
   const bed=bedOf(st,d,t);
-  let lo=Math.min(DAY0,...bs.map(b=>Math.floor(b.s/60)*60)),hi=Math.max(DAY1,Math.ceil(bed/60)*60,...bs.map(b=>Math.ceil(b.e/60)*60));
+  let lo=Math.min(DAY0,...bs.map(b=>Math.floor(b.s/60)*60),...tev.map(e=>Math.floor(e.s/60)*60)),hi=Math.max(DAY1,Math.ceil(bed/60)*60,...bs.map(b=>Math.ceil(b.e/60)*60),...tev.map(e=>Math.ceil(e.e/60)*60));
   const dk=t?cur:today,trips={};if(CM.on)bs.forEach(b=>{if(b.k==="commute")trips[b.id]=CM.trip(b,st.home,dk)});
   if(isToday){lo=Math.min(lo,Math.floor(nm/60)*60);hi=Math.max(hi,Math.min(1440,Math.floor(nm/60)*60+60))}
   const span=hi-lo,pos=m=>(m-lo)/span*100;
   $("rib").innerHTML=bs.map(b=>{const dn=d.done[b.id];
     const c=b.skip?"is-skip":t&&dn?"is-done":t?"is-todo":"";
     return `<div class="rs ${c}${b.ed?" is-ed":""}" data-id="${b.id}" style="left:${pos(b.s)}%;width:${(b.e-b.s)/span*100}%;--rs:${colB(b)}" title="${esc(fmt(b.s)+" to "+fmt(b.e)+" · "+b.a)}"></div>`}).join("")+
+    tev.map(e=>`<div class="rev" style="left:${pos(e.s)}%;width:max(4px,${(e.e-e.s)/span*100}%);--ev:${esc(e.col)}"></div>`).join("")+
     (isToday?`<div class="ribbon__past" style="width:${pos(nm)}%"></div>`:"");
   // the "you are here" marker sits outside the clipped ribbon so its pill and knobs are never cut off
   document.querySelectorAll("#ribBox .nowm,#ribBox .nowp").forEach(n=>n.remove());
@@ -116,15 +121,19 @@ function draw(){
   if(isToday&&bs.some(past)){const k=pastLive.filter(b=>d.done[b.id]).length;
     rows+=`<li class="fold"><button type="button" class="fold__b" data-fk="fold" aria-expanded="${earlier}"><span>Earlier today · ${pastLive.length} block${pastLive.length===1?"":"s"}, ${k} done</span>${icon("chevD")}</button></li>`}
   const tmHtml=m=>`<div class="tm">${fmt(m).replace(/ (AM|PM)/,"")}<small>${fmt(m).slice(-2)}</small></div>`;
+  // calendar events sit in the list by their start time, between the blocks
+  let ei=0;const evUntil=ok=>{while(ei<tev.length&&ok(tev[ei].s))rows+=evRow(tev[ei++],bs,isToday,nm,tmHtml)};
   bs.forEach(b=>{
+    if(reach!==null)evUntil(x=>x<reach);
     if(reach!==null&&b.s-reach>=5)rows+=`<li class="gap${isToday&&b.s<=nm?" past":""}"><button type="button" class="row gap__b" data-s="${reach}" data-e="${b.s}" data-fk="gap-${reach}" aria-label="Open time, ${fmt(reach)} to ${fmt(b.s)}, ${fh(b.s-reach)}. Add a block">${tmHtml(reach).replace('class="tm"','class="tm" style="color:var(--c-ink-3)"')}<span class="gap__rail"></span><span class="gap__t"><b>${fh(b.s-reach)}</b> open</span><span class="gap__plus">${icon("plus")}</span></button></li>`;
     const over=bs.filter(x=>x!==b&&x.s<b.e&&x.e>b.s&&!x.skip&&!b.skip);
     const dn=!!d.done[b.id],isNow=b===nowB,missed=past(b)&&!dn&&!b.skip;
     const tags=(isNow?`<span class="tag tag--now">Now</span>`:"")+pri.filter(p=>p.at===b.id).map(p=>`<span class="tag tag--ink">#${p.n}</span>`).join("")+
-      (b.skip?`<span class="tag">Skipped</span>`:b.added?`<span class="tag">Added</span>`:b.ed?`<span class="tag">Changed</span>`:"");
+      (b.skip?`<span class="tag">Skipped</span>`:b.ev?`<span class="tag">From calendar</span>`:b.added?`<span class="tag">Added</span>`:b.ed?`<span class="tag">Changed</span>`:"");
     const moved=b.was&&(b.was.s!==b.s||b.was.e!==b.e);
     const usual=b.was&&!b.skip&&(b.was.a!==b.a||moved)?`<div class="meta">${b.was.a!==b.a?`Usually ${esc(b.was.a)}${moved?`, ${fmt(b.was.s)} to ${fmt(b.was.e)}`:""}`:`Usually ${fmt(b.was.s)} to ${fmt(b.was.e)}`}</div>`:"";
     const cls=[b.skip?"is-skip":t&&dn?"is-done":t?"is-todo":"",past(b)?"past":"",isNow?"is-now":""].join(" ");
+    evUntil(x=>x<=b.s);
     rows+=`<li class="row bl ${cls}" style="--rs:${colB(b)}">${tmHtml(b.s)}<div class="bar"></div>
       <div class="body" data-id="${b.id}" data-fk="b-${b.id}" tabindex="0" role="button" aria-haspopup="dialog">
         <div class="ttl">${esc(b.a)}</div>
@@ -135,14 +144,19 @@ function draw(){
     reach=reach===null?b.e:Math.max(reach,b.e);
   });
   // lights out: open time up to bedtime, then the bedtime row itself (tap it to change)
+  if(reach!==null)evUntil(x=>x<reach);
   if(reach!==null&&bed-reach>=5)rows+=`<li class="gap${isToday&&bed<=nm?" past":""}"><button type="button" class="row gap__b" data-s="${reach}" data-e="${Math.min(bed,1440)}" data-fk="gap-${reach}" aria-label="Open time, ${fmt(reach)} to ${fmt(bed)}, ${fh(bed-reach)}. Add a block">${tmHtml(reach).replace('class="tm"','class="tm" style="color:var(--c-ink-3)"')}<span class="gap__rail"></span><span class="gap__t"><b>${fh(bed-reach)}</b> open</span><span class="gap__plus">${icon("plus")}</span></button></li>`;
   const bedOv=t&&Number.isFinite(d.bed),late=bs.filter(b=>!b.skip&&b.e>bed);
+  evUntil(()=>true);
   $("list").innerHTML=rows+`<li class="row end">${tmHtml(bed)}<div></div><div class="body" data-bed="1" data-fk="bed" tabindex="0" role="button" aria-haspopup="dialog" aria-label="Lights out at ${fmt(bed)}${bedOv?`, usually ${fmt(routineBed(st))}`:""}. Change">
     <div class="ttl">Lights out</div>
     <div class="meta">${bedOv?`<span>Usually ${fmt(routineBed(st))}</span><span class="tag">Changed</span>`:`<span>Sleep isn't counted as a task or in the hours.</span>`}</div>
     ${late.length?`<div class="meta warn">${late.length===1?`${esc(late[0].a)} runs`:`${late.length} blocks run`} past lights out</div>`:""}</div>
     <div class="ra end__i">${icon("moon")}</div></li>`;
   $("list").classList.toggle("is-folded",isToday&&!earlier);
+  $("allday").hidden=!aev.length;
+  $("allday").innerHTML=aev.length?`<span class="allday__l">All day</span>${aev.map(e=>`<span class="allday__e" style="--ev:${esc(e.col)}" title="${esc(e.cal)}">${esc(e.t)}</span>`).join("")}`:"";
+  drawSug(d,bs,tev,bed,isToday,nm);
 
   // progress panel
   const C=2*Math.PI*38;
@@ -166,6 +180,85 @@ function tripMeta(b,g){
   const when=g.min>0?(g.min>len?`<span class="warn">takes ${fh(g.min)}, ${fh(g.min-len)} more</span>`:`<span>${fh(g.min)}</span>`)
     :g.min===null?"<span>working out the time…</span>":g.min===-1?`<span class="warn">no ${m.label.toLowerCase()} route</span>`:g.min===-3?`<span class="warn">${esc(g.from.err)}</span>`:"";
   return `<div class="meta cmt">${icon(m.icon)}<span>${esc(g.from.l)} to ${esc(b.l||"…")}</span>${when?"· "+when:""}</div>`;
+}
+
+/* ---------- calendar events and ideas for open time ---------- */
+let shownEv=new Map();
+// A short, selector-safe key for an event id (ids come from calendar feeds and can hold any character).
+const evKey=id=>{let h=0;for(let i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))|0;return (h>>>0).toString(36)};
+function evRow(e,bs,isToday,nm,tmHtml){
+  const k=evKey(e.id),over=bs.filter(b=>!b.skip&&b.s<Math.max(e.e,e.s+1)&&b.e>e.s);
+  const len=e.e>e.s?`until ${fmt(e.e)} · ${fh(e.e-e.s)}`:"at this time";
+  return `<li class="row ev${isToday&&Math.max(e.e,e.s+1)<=nm?" past":""}" style="--ev:${esc(e.col)}">${tmHtml(e.s)}<div class="ev__bar"></div>
+    <div class="body ev__body" data-evo="${k}" data-fk="evo-${k}" tabindex="0" role="button" aria-haspopup="dialog" aria-label="${esc(e.t)}, ${fmt(e.s)}, from ${esc(e.cal)}. Add it with changes">
+      <div class="ttl">${esc(e.t)}</div>
+      <div class="meta"><span>${len}</span><span class="ev__cal"><i></i>${esc(e.cal)}</span></div>
+      ${over.length?`<div class="meta">During ${over.map(x=>esc(x.a)).join(", ")}</div>`:""}${e.loc?`<div class="note">${esc(e.loc)}</div>`:""}</div>
+    <div class="ra"><button type="button" class="ev__add" data-ev="${k}" data-fk="eva-${k}" aria-label="Add ${esc(e.t)} to ${whenTxt()}">${icon("plus")}</button></div></li>`;
+}
+const evByKey=k=>[...shownEv.values()].find(e=>evKey(e.id)===k);
+// Put something into the day as a block, making room for it like the editor does. Undo puts it all back.
+function addToDay({s,e,a,n="",ev},msg,pin){
+  push();const o=ops("t");o.carve(s,e,null);const id=o.add({s,e,a,c:CATS[4][0],n,ev});
+  if(pin!=null&&D().pri[pin])D().pri[pin].at=id;
+  tidyPins(D());st.seen=true;save();render();toast(msg);
+  const el=document.querySelector(`.body[data-id="${id}"]`);if(el&&!sheetOpen())el.focus({preventScroll:true});
+}
+const evTimes=e=>({s:e.s,e:e.e>e.s?e.e:Math.min(1440,e.s+30)});
+function addEvent(e){const tm=evTimes(e);addToDay({...tm,a:e.t,n:e.loc||"",ev:e.id},`Added “${e.t}” at ${fmt(tm.s)}`)}
+
+// Ideas for open time: calendar events that fit in it, Top 3 items without a time, and things you've
+// added on several recent days. Each comes with a time that fits; Add puts it in, × hides it for the day.
+const LSG="daily-planner-hidden-ideas";
+const hiddenIdeas=()=>{try{return JSON.parse(store.get(LSG))||{}}catch(e){return {}}};
+function hideIdea(k){const h=hiddenIdeas();(h[cur]=h[cur]||[]).push(k);
+  Object.keys(h).forEach(x=>{if(x<plusDays(today,-3))delete h[x]});try{store.set(LSG,JSON.stringify(h))}catch(e){}}
+let ideas=[];
+// Blocks named as spare time (like "Buffer & Admin Catch-up" or "Free time") count as open for ideas.
+const flex=b=>/\b(buffer|open|free)\b/i.test(b.a);
+function openSlots(bs,from,bed){
+  const live=bs.filter(b=>!b.skip&&!flex(b)).sort((a,b)=>a.s-b.s),out=[];let at=from;
+  live.forEach(b=>{if(b.s-at>=20)out.push({s:at,e:b.s});at=Math.max(at,b.e)});
+  const end=Math.min(bed,1440);if(end-at>=20)out.push({s:at,e:end});
+  return out;
+}
+function habits(bs){
+  const h={},on=new Set(bs.map(b=>b.a.trim().toLowerCase()));
+  for(let i=1;i<=28;i++){const dd=st.days[plusDays(cur,-i)];if(!dd||!Array.isArray(dd.add))continue;const seen=new Set();
+    dd.add.forEach(b=>{if(!b||b.of||b.ev||b.k||b.skip||!b.a)return;const n=b.a.trim().toLowerCase();if(!n||seen.has(n)||on.has(n))return;seen.add(n);
+      const x=h[n]||(h[n]={a:b.a.trim(),ss:[],ls:[]});x.ss.push(b.s);x.ls.push(b.e-b.s)})}
+  const med=a=>[...a].sort((x,y)=>x-y)[a.length>>1];
+  return Object.values(h).filter(x=>x.ss.length>=2).sort((a,b)=>b.ss.length-a.ss.length).map(x=>({a:x.a,n:x.ss.length,s:med(x.ss),len:med(x.ls)}));
+}
+function drawSug(d,bs,tev,bed,isToday,nm){
+  ideas=[];
+  const show=isT()&&cur>=today;
+  if(show){
+    const live=bs.filter(b=>!b.skip),first=live.length?Math.min(...live.map(b=>b.s)):DAY0;
+    const from=isToday?Math.max(first,Math.ceil((nm+5)/5)*5):first,slots=openSlots(bs,from,bed),hid=new Set(hiddenIdeas()[cur]||[]);
+    const inFlex=(s,e)=>{const f=live.filter(b=>flex(b)&&b.s<e&&b.e>s);return f.length?` · instead of ${f.map(b=>b.a).join(", ")}`:""};
+    const take=(s,e)=>{const i=slots.findIndex(x=>x.s<=s&&x.e>=e);if(i<0)return;const x=slots[i],parts=[];
+      if(s-x.s>=20)parts.push({s:x.s,e:s});if(x.e-e>=20)parts.push({s:e,e:x.e});slots.splice(i,1,...parts)};
+    // calendar events that fit in open time
+    tev.forEach(e=>{const tm=evTimes(e);if(tm.s<from||hid.has("ev:"+e.id))return;if(!slots.some(x=>x.s<=tm.s&&x.e>=tm.e))return;
+      ideas.push({k:"ev:"+e.id,icon:"cal",t:e.t,sub:`${fmt(tm.s)} to ${fmt(tm.e)} · ${e.cal}${inFlex(tm.s,tm.e)}`,go:()=>addEvent(e),col:e.col});take(tm.s,tm.e)});
+    // Top 3 items with no time yet
+    d.pri.forEach((p,i)=>{const txt=p.t.trim(),pinned=p.at&&live.some(b=>b.id===p.at);if(!txt||p.d||pinned||hid.has("p:"+txt))return;
+      const x=slots.find(z=>z.e-z.s>=30);if(!x)return;const len=Math.min(60,Math.floor((x.e-x.s)/15)*15),s=x.s;
+      ideas.push({k:"p:"+txt,icon:"pin",t:txt,sub:`Top 3 · ${fh(len)} at ${fmt(s)}${inFlex(s,s+len)}`,go:()=>addToDay({s,e:s+len,a:txt},`Made time for “${txt}” at ${fmt(s)}`,i)});take(s,s+len)});
+    // things you keep adding
+    habits(bs).forEach(hb=>{if(hid.has("h:"+hb.a.toLowerCase()))return;
+      let best=null;slots.forEach(x=>{if(x.e-x.s<hb.len)return;const s=Math.max(x.s,Math.min(hb.s,x.e-hb.len)),dist=Math.abs(s-hb.s);if(!best||dist<best.dist)best={s,dist}});
+      if(!best||best.dist>240)return;const s=Math.round(best.s/5)*5,e=Math.min(1440,s+hb.len);
+      ideas.push({k:"h:"+hb.a.toLowerCase(),icon:"spark",t:hb.a,sub:`You added it on ${hb.n} recent days · ${fh(hb.len)} at ${fmt(s)}${inFlex(s,e)}`,go:()=>addToDay({s,e,a:hb.a},`Added “${hb.a}” at ${fmt(s)}`)});take(s,e)});
+    ideas=ideas.slice(0,matchMedia("(max-width:860px)").matches?3:5);
+  }
+  $("pS").hidden=!ideas.length;
+  $("sugH").textContent=isToday?"Ideas for your open time":"Ideas for this day";
+  $("sug").innerHTML=ideas.map((x,i)=>`<li class="sug__i"><span class="sug__ic"${x.col?` style="color:${esc(x.col)}"`:""}>${icon(x.icon)}</span>
+    <span class="sug__t"><b>${esc(x.t)}</b><small>${esc(x.sub)}</small></span>
+    <button type="button" class="btn btn--sm" data-sg="${i}" data-fk="sg-${evKey(x.k)}" aria-label="Add ${esc(x.t)}, ${esc(x.sub)}">Add</button>
+    <button type="button" class="btn btn--sm btn--icon btn--ghost sug__x" data-sx="${i}" aria-label="Hide this idea for ${whenTxt()}">${icon("x")}</button></li>`).join("");
 }
 
 /* ---------- Top 3 ---------- */
@@ -226,11 +319,11 @@ function openEd(id,gap){
   const when=cur===today?"today":"on "+dayName(cur);
   $("dH").textContent=b?(t?"Change this block":"Change a routine block"):(t?"Add a block":"Add to your routine");
   $("dS").textContent=b?`${fmt(b.s)} to ${fmt(b.e)}${t?", "+when:""}`:t?`Just for ${when}, unless you switch on the option below`:"Every day you haven't changed";
-  $("fA").value=b?b.a:"";$("fN").value=b?b.n||"":"";$("fA").removeAttribute("aria-invalid");
+  $("fA").value=b?b.a:gap&&gap.a||"";$("fN").value=b?b.n||"":gap&&gap.n||"";ed.ev=!b&&gap&&gap.ev||"";$("fA").removeAttribute("aria-invalid");
   ed.c=b?b.c:CATS[4][0];$("fC").firstChild.textContent=ed.c;
   // commute fields (only shown for a commute, and only once Google Maps is set up)
   ed.k=b&&b.k==="commute"?"commute":"";ed.l=b?b.l||"":"";ed.lp=b?b.lp||"":"";ed.f=b?b.f||"":"";ed.fl=b?b.fl||"":"";ed.flp=b?b.flp||"":"";
-  ed.m=b&&CM.modeOf(b.m)?b.m:CM.lastMode();ed.fixedE=!!b;ed.autoName=!b;
+  ed.m=b&&CM.modeOf(b.m)?b.m:CM.lastMode();ed.fixedE=!!b;ed.autoName=!b&&!ed.ev;
   // the Block/Commute switch shows when adding, and on a block that is (or is named like) a commute
   $("fK").hidden=!CM.on||!!b&&!ed.k&&!/commute/i.test(b.a);paintKind();
   paintTimes();["fF","fU"].forEach(k=>$(k).removeAttribute("aria-invalid"));$("fErr").textContent="";
@@ -291,6 +384,7 @@ function apply(x){
     const cm=CM.on&&ed.k==="commute";
     if(cm&&!ed.lp){err("Pick where you're going.",$("fP"));return}
     if(CM.on)Object.assign(v,cm?{k:"commute",l:ed.l,lp:ed.lp,f:ed.f,fl:ed.f==="place"?ed.fl:"",flp:ed.f==="place"?ed.flp:"",m:ed.m}:{k:"",l:"",lp:"",f:"",fl:"",flp:"",m:""});
+    if(!id&&ed.ev)v.ev=ed.ev;
     push();
     if(x==="base"){const o=ops("d");o.carve(s,e,id);if(id)o.update(id,v);else o.add(v);msg=id?"Routine updated":"Added to your routine"}
     else if(x==="today"){const o=ops("t");o.carve(s,e,id);if(id)o.update(id,v);else o.add(v);msg=id?`Saved for ${whenTxt()}`:"Added"}
@@ -425,6 +519,19 @@ $("rib").addEventListener("click",ev=>{if(performance.now()<suppressClick)return
   if(el&&el.closest(".past")&&!earlier){earlier=true;render();el=document.querySelector(`.body[data-id="${r.dataset.id}"]`)}
   if(!el)return;el.scrollIntoView({block:"center",behavior:reduced()?"auto":"smooth"});el.focus({preventScroll:true})});
 $("addB").onclick=()=>openEd(null);
+// calendar events in the list: + adds one as it is; tapping it opens the editor filled in, to change it first
+$("list").addEventListener("click",ev=>{
+  if(performance.now()<suppressClick)return;
+  const a=ev.target.closest("[data-ev]"),o=ev.target.closest("[data-evo]");
+  if(a){const e=evByKey(a.dataset.ev);if(e)addEvent(e)}
+  else if(o){const e=evByKey(o.dataset.evo);if(e)openEd(null,{...evTimes(e),a:e.t,n:e.loc||"",ev:e.id})}
+});
+$("sug").addEventListener("click",ev=>{
+  const a=ev.target.closest("[data-sg]"),x=ev.target.closest("[data-sx]");
+  if(a){const it=ideas[+a.dataset.sg];if(it)it.go()}
+  else if(x){const it=ideas[+x.dataset.sx];if(!it)return;hideIdea(it.k);render();
+    const n=document.querySelector("#sug [data-sg]")||$("addB");n.focus({preventScroll:true})}
+});
 
 
 /* ---------- lights out ---------- */
@@ -497,6 +604,7 @@ $("rst").onclick=async()=>{
 document.addEventListener("keydown",ev=>{
   if((ev.key==="Enter"||ev.key===" ")&&ev.target.classList.contains("body")&&ev.target.dataset.id){ev.preventDefault();openEd(ev.target.dataset.id)}
   if((ev.key==="Enter"||ev.key===" ")&&ev.target.classList.contains("body")&&ev.target.dataset.bed){ev.preventDefault();setBed()}
+  if((ev.key==="Enter"||ev.key===" ")&&ev.target.dataset&&ev.target.dataset.evo){ev.preventDefault();ev.target.click()}
   if((ev.ctrlKey||ev.metaKey)&&!ev.shiftKey&&ev.key.toLowerCase()==="z"&&!sheetOpen()&&!typing(ev.target)){ev.preventDefault();undo()}
 });
 
@@ -531,6 +639,13 @@ let rz=0,rzW=innerWidth;addEventListener("resize",()=>{if(innerWidth===rzW)retur
 // When travel times arrive: update the editor if it's open, and redraw once nothing is open or being typed in.
 const tripsLanded=()=>{if(ed&&ed.k==="commute")paintTrip();if(sheetOpen()||typing(document.activeElement)){setTimeout(tripsLanded,800);return}tick()};
 CM.onChange(tripsLanded);
+
+/* ---------- calendars ---------- */
+$("calB").onclick=()=>CAL.sheet($("calB"));
+CAL.init({state:()=>st,edit(fn,msg){push();fn(st);if(Array.isArray(st.cals)&&!st.cals.length)delete st.cals;save();render();toast(msg)}});
+// New events landed: redraw, unless you're typing (then wait until you're done).
+const calsLanded=()=>{if(typing(document.activeElement)){setTimeout(calsLanded,800);return}draw()};
+CAL.onChange(calsLanded);
 
 /* ---------- hooks for the sync layer ---------- */
 window.planner={store,state:()=>st,ui,closeMenu,
