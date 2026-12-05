@@ -1,0 +1,28 @@
+[38;5;125m[XCUITestDriver@c05d][0m 'platformVersion' capability ('undefined') is not a valid version number. Consider fixing it or be ready to experience an inconsistent driver behavior.
+[38;5;89m[d135b538][0m[38;5;125m[XCUITestDriver@c05d][0m NativeSimError: Device 'B331BB88-8DB8-42C9-8FA4-BAF24C1191D3' did not finish booting within 120000ms
+    at wrapNativeError (file:///Users/runner/.appium/node_modules/appium-xcuitest-driver/node_modules/@appium/coresim/lib/src/errors.js:93:19)
+    at runCatchingAsync (file:///Users/runner/.appium/node_modules/appium-xcuitest-driver/node_modules/@appium/coresim/lib/src/utils/run-catching.js:8:9)
+    at async SimulatorXcode15.waitForBoot (file:///Users/runner/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-ios-simulator/build/lib/extensions/lifecycle.js:106:5)
+    at async SimulatorXcode15.run (file:///Users/runner/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-ios-simulator/build/lib/extensions/ui-client.js:212:9)
+    at async XCUITestDriver.startSim (file:///Users/runner/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/simulator.js:68:5)
+    at async XCUITestDriver.initSimulator (file:///Users/runner/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/simulator.js:13:5)
+    at async XCUITestDriver.setupDevice (file:///Users/runner/.appium/node_modules/appium-xcuitest-driver/build/lib/driver.js:854:13)
+    at async XCUITestDriver.start (file:///Users/runner/.appium/node_modules/appium-xcuitest-driver/build/lib/driver.js:741:9)
+    at async XCUITestDriver.createSession (file:///Users/runner/.appium/node_modules/appium-xcuitest-driver/build/lib/driver.js:384:13)
+    at async AppiumDriver.createSession (file:///opt/homebrew/lib/node_modules/appium/build/lib/appium.js:233:40)
+[38;5;132m[XCUITestDriver@8be6][0m 'platformVersion' capability ('undefined') is not a valid version number. Consider fixing it or be ready to experience an inconsistent driver behavior.
+[38;5;190m[31ee29b5][0m[38;5;132m[XCUITestDriver@8be6][0m Error: The remote debugger did not return any connected web applications after 11530ms. Make sure your web application is debuggable and could be inspected in Safari Web Inspector. You may try to change the 'webviewConnectTimeout' capability value to customize the retrieval timeout.
+    at XCUITestDriver.activateRecentWebview (file:///Users/runner/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/context.js:47:15)
+    at async XCUITestDriver.finalizeSessionStartup (file:///Users/runner/.appium/node_modules/appium-xcuitest-driver/build/lib/driver.js:890:13)
+    at async XCUITestDriver.start (file:///Users/runner/.appium/node_modules/appium-xcuitest-driver/build/lib/driver.js:743:9)
+    at async XCUITestDriver.createSession (file:///Users/runner/.appium/node_modules/appium-xcuitest-driver/build/lib/driver.js:384:13)
+    at async AppiumDriver.createSession (file:///opt/homebrew/lib/node_modules/appium/build/lib/appium.js:233:40)
+    at async runWithCommandTimeout.restart (file:///opt/homebrew/lib/node_modules/appium/node_modules/@appium/base-driver/build/lib/basedriver/driver.js:88:28)
+    at async runWithCommandTimeout (file:///opt/homebrew/lib/node_modules/appium/node_modules/@appium/base-driver/build/lib/basedriver/command-timeout.js:24:16)
+    at async runCommandPromise (file:///opt/homebrew/lib/node_modules/appium/node_modules/@appium/base-driver/build/lib/basedriver/driver.js:80:20)
+    at async AppiumDriver.executeCommand (file:///opt/homebrew/lib/node_modules/appium/node_modules/@appium/base-driver/build/lib/basedriver/driver.js:112:15)
+    at async defaultBehavior (file:///opt/homebrew/lib/node_modules/appium/build/lib/appium.js:516:24)
+[38;5;109m[XCUITestDriver@58ed][0m 'platformVersion' capability ('undefined') is not a valid version number. Consider fixing it or be ready to experience an inconsistent driver behavior.
+[38;5;118m[ccb30ec3][0m[38;5;87m[RemoteDebugger][0m Page '1' for app 'PID:31997' is not ready after 786.733666ms. Continuing anyway
+[38;5;118m[ccb30ec3][0m[38;5;87m[RemoteDebugger][0m Web Inspector returned data for message '53' but we were not waiting for that message! result: '{}'; error: 'undefined'
+[38;5;118m[ccb30ec3][0m[38;5;87m[RemoteDebugger][0m Web Inspector returned data for message '52' but we were not waiting for that message! result: '{"result":{"type":"string","value":"complete"},"wasThrown":false}'; error: 'undefined'
