@@ -127,7 +127,7 @@ function draw(){
     if(reach!==null)evUntil(x=>x<reach);
     if(reach!==null&&b.s-reach>=5)rows+=`<li class="gap${isToday&&b.s<=nm?" past":""}" data-m="${b.s-reach}"><button type="button" class="row gap__b" data-s="${reach}" data-e="${b.s}" data-fk="gap-${reach}" aria-label="Open time, ${fmt(reach)} to ${fmt(b.s)}, ${fh(b.s-reach)}. Add a block">${tmHtml(reach).replace('class="tm"','class="tm" style="color:var(--c-ink-3)"')}<span class="gap__rail"></span><span class="gap__t"><b>${fh(b.s-reach)}</b> open</span><span class="gap__plus">${icon("plus")}</span></button></li>`;
     const over=bs.filter(x=>x!==b&&x.s<b.e&&x.e>b.s&&!x.skip&&!b.skip);
-    const dn=!!d.done[b.id],isNow=b===nowB,missed=past(b)&&!dn&&!b.skip;
+    const dn=!!d.done[b.id],isNow=b===nowB;
     const tags=(isNow?`<span class="tag tag--now">Now</span>`:"")+pri.filter(p=>p.at===b.id).map(p=>`<span class="tag tag--ink">#${p.n}</span>`).join("")+
       (b.skip?`<span class="tag">Skipped</span>`:b.ev?`<span class="tag">From calendar</span>`:b.added?`<span class="tag">Added</span>`:b.ed?`<span class="tag">Changed</span>`:"");
     const moved=b.was&&(b.was.s!==b.s||b.was.e!==b.e);
@@ -140,7 +140,7 @@ function draw(){
       <div class="body" data-id="${b.id}" data-fk="b-${b.id}" tabindex="0" role="button" aria-haspopup="dialog">
         <div class="ttl">${esc(b.a)}</div>
         <div class="meta"><span><span class="vh">${fmt(b.s)} </span>until ${fmt(b.e)} · ${fh(b.e-b.s)}</span><span class="catn">· ${esc(b.c)}</span>${tags}</div>${trips[b.id]?tripMeta(b,trips[b.id]):""}
-        ${over.length?`<div class="meta warn">Overlaps ${over.map(x=>esc(x.a)).join(", ")}</div>`:""}${usual}${missed?`<div class="meta">Not checked off</div>`:""}${b.n?`<div class="note">${esc(b.n)}</div>`:""}</div>
+        ${over.length?`<div class="meta warn">Overlaps ${over.map(x=>esc(x.a)).join(", ")}</div>`:""}${usual}${b.n?`<div class="note">${esc(b.n)}</div>`:""}</div>
       <div class="ra">${t?(b.skip?`<button type="button" class="btn btn--sm" data-un="${b.id}" data-fk="un-${b.id}" aria-label="Unskip ${esc(b.a)}">Unskip</button>`
         :`<button type="button" class="check" data-ck="${b.id}" data-fk="ck-${b.id}" aria-pressed="${dn}" aria-label="Done: ${esc(b.a)}, ${fmt(b.s)}"><span class="check__box">${icon("check")}</span></button>`):""}</div></li>`;
     reach=reach===null?b.e:Math.max(reach,b.e);
