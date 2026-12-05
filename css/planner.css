@@ -149,7 +149,20 @@ aside{display:grid;gap:var(--s-5)}
 .end .ttl{color:var(--c-ink)}
 .end__i{color:var(--c-ink-3)}
 .end__i .i{--icon:18px}
-.addb{margin-top:var(--s-3);border-style:dashed;color:var(--c-ink-2)}
+/* "Add a block" floats at the bottom right, always in reach. Scrolling down shrinks it to a round +, scrolling up
+   brings the label back. */
+.addb{position:fixed;z-index:var(--z-sticky);right:calc(var(--gutter) + var(--safe-r));bottom:calc(var(--s-5) + var(--safe-b));
+  width:auto;height:56px;min-height:56px;padding:0 22px 0 18px;gap:0;border:0;border-radius:28px;
+  background:var(--c-brand);color:var(--c-on-brand);font-weight:600;box-shadow:var(--e-2);
+  transition:padding var(--m-base) var(--ease),box-shadow var(--m-base)}
+.addb .i{--icon:22px;stroke-width:2.25}
+.addb span{display:inline-block;max-width:12em;margin-left:var(--s-2);overflow:hidden;white-space:nowrap;
+  transition:max-width var(--m-base) var(--ease),margin var(--m-base) var(--ease),opacity var(--m-fast)}
+.addb.is-mini{padding:0 17px}
+.addb.is-mini span{max-width:0;margin-left:0;opacity:0}
+@media (hover:hover){.addb:hover{filter:brightness(1.08)}}
+.addb:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.addb,.addb span{transition:none}}
 
 /* ---------- progress ---------- */
 .prog{display:flex;gap:var(--s-4);align-items:center}
