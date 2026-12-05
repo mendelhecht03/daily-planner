@@ -21,11 +21,12 @@
   /* unplanned time: fine diagonal hatching, so gaps read as empty without shouting */
   background:var(--c-bg) repeating-linear-gradient(135deg,transparent 0 5px,var(--c-line) 5px 6px);
   box-shadow:inset 0 0 0 1px var(--c-line)}
-.rs{position:absolute;top:0;bottom:0;padding:0;border:0;border-radius:3px;cursor:pointer;background:var(--rs);
-  box-shadow:0 0 0 1px var(--c-bg);transition:background var(--m-base),opacity var(--m-base)}
+/* blocks run edge to edge, full height, with a thin line of the page colour at each block's left edge between neighbours */
+.rs{position:absolute;top:0;bottom:0;min-width:2px;padding:0;border:0;border-radius:0;cursor:pointer;background:var(--rs);
+  box-shadow:inset 1.5px 0 0 var(--c-bg);transition:background var(--m-base),opacity var(--m-base)}
 .rs.is-todo{background:color-mix(in srgb,var(--rs) 42%,var(--c-bg))}
 .rs.is-done{background:var(--c-accent)}
-.rs.is-skip{background:var(--c-bg) repeating-linear-gradient(135deg,transparent 0 3px,var(--c-line-2) 3px 4px);box-shadow:inset 0 0 0 1px var(--c-line-2),0 0 0 1px var(--c-bg)}
+.rs.is-skip{background:var(--c-bg) repeating-linear-gradient(135deg,transparent 0 3px,var(--c-line-2) 3px 4px);box-shadow:inset 1.5px 0 0 var(--c-bg),inset 0 0 0 1px var(--c-line-2)}
 .rs.is-ed::after{content:"";position:absolute;top:6px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--c-ink);box-shadow:0 0 0 2px var(--c-bg)}
 @media (hover:hover){.rs:hover{filter:brightness(1.06)}}
 .rs:focus-visible{outline-offset:-2px;z-index:2}
