@@ -81,7 +81,8 @@ def swipe(sel, dy, dx=0):
         f = ab.pointer_action
         f.move_to_location(x, y).pointer_down()
         for k in range(1, 9):
-            f.move_to_location(int(x + dx * k / 8), int(y + dy * k / 8), duration=30)
+            f.move_to_location(int(x + dx * k / 8), int(y + dy * k / 8))
+            f.pause(0.03)
         f.pointer_up()
         ab.perform()
     finally:
