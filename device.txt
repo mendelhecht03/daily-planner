@@ -1,0 +1,1 @@
+iPhone Air on com.apple.CoreSimulator.SimRuntime.iOS-26-2
