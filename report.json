@@ -1,0 +1,779 @@
+{
+  "url": "http://localhost:8000/daily-planner/",
+  "steps": [
+    {
+      "step": "control",
+      "open": [],
+      "focused": null,
+      "scrollY": 0,
+      "vv": 746,
+      "errors": [],
+      "events": [
+        "click(mouse) #b @3194ms",
+        "pointerdown(touch) #b @5256ms",
+        "touchstart #b @5257ms",
+        "pointerup(touch) #b @5327ms",
+        "touchend #b @5327ms"
+      ],
+      "title": null,
+      "pressed": [],
+      "btn": "Tapped 1",
+      "shot": "ios-results/00-control.png"
+    },
+    {
+      "step": 1,
+      "shot": "01-loaded",
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Saturday, Dec 5",
+        "pressed": [
+          "mT",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/01-loaded.png"
+    },
+    {
+      "step": 3,
+      "tap": "#themeB",
+      "shot": "01b-theme-flipped",
+      "target": {
+        "text": "Switch to dark mode",
+        "x": 315,
+        "y": 16,
+        "w": 40,
+        "h": 40
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) path @4523ms",
+          "touchstart path @4523ms",
+          "pointerup(touch) path @4573ms",
+          "touchend path @4573ms",
+          "click(mouse) path @4582ms"
+        ],
+        "title": "Saturday, Dec 5",
+        "pressed": [
+          "mT",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/01b-theme-flipped.png"
+    },
+    {
+      "step": 4,
+      "js": "return {theme:document.documentElement.dataset.theme,saved:localStorage.getItem('planner-theme'),bg:getComputedStyle(document.body).backgroundColor,colorScheme:getComputedStyle(document.documentElement).colorScheme,themeColor:document.querySelector('meta[name=theme-color]').content,button:document.getElementById('themeB').getAttribute('aria-label')}",
+      "js_result": {
+        "theme": "dark",
+        "saved": "dark",
+        "bg": "rgb(15, 16, 18)",
+        "colorScheme": "dark",
+        "themeColor": "#0f1012",
+        "button": "Switch to dark mode"
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Saturday, Dec 5",
+        "pressed": [
+          "mT",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 5,
+      "js": "location.reload();return true",
+      "wait": 2.5,
+      "js_result": true,
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Saturday, Dec 5",
+        "pressed": [
+          "mT",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 6,
+      "js": "return {theme:document.documentElement.dataset.theme,saved:localStorage.getItem('planner-theme'),bg:getComputedStyle(document.body).backgroundColor,colorScheme:getComputedStyle(document.documentElement).colorScheme,themeColor:document.querySelector('meta[name=theme-color]').content,button:document.getElementById('themeB').getAttribute('aria-label')}",
+      "shot": "01c-theme-after-reload",
+      "js_result": {
+        "theme": "dark",
+        "saved": "dark",
+        "bg": "rgb(15, 16, 18)",
+        "colorScheme": "dark",
+        "themeColor": "#0f1012",
+        "button": "Switch to light mode"
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Saturday, Dec 5",
+        "pressed": [
+          "mT",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/01c-theme-after-reload.png"
+    },
+    {
+      "step": 7,
+      "tap": "#themeB",
+      "shot": "01d-theme-back-to-system",
+      "target": {
+        "text": "Switch to light mode",
+        "x": 315,
+        "y": 16,
+        "w": 40,
+        "h": 40
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) svg @5007ms",
+          "touchstart svg @5007ms",
+          "pointerup(touch) svg @5078ms",
+          "touchend svg @5078ms",
+          "click(mouse) svg @5085ms"
+        ],
+        "title": "Saturday, Dec 5",
+        "pressed": [
+          "mT",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/01d-theme-back-to-system.png"
+    },
+    {
+      "step": 8,
+      "js": "return {theme:document.documentElement.dataset.theme,saved:localStorage.getItem('planner-theme'),bg:getComputedStyle(document.body).backgroundColor,colorScheme:getComputedStyle(document.documentElement).colorScheme,themeColor:document.querySelector('meta[name=theme-color]').content,button:document.getElementById('themeB').getAttribute('aria-label')}",
+      "js_result": {
+        "theme": "light",
+        "saved": null,
+        "bg": "rgb(255, 255, 255)",
+        "colorScheme": "light",
+        "themeColor": "#ffffff",
+        "button": "Switch to light mode"
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Saturday, Dec 5",
+        "pressed": [
+          "mT",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 9,
+      "tap": "#list .body[data-id]",
+      "shot": "02-editor-open",
+      "ok": false,
+      "error": "no visible match for #list .body[data-id] (20 hidden)",
+      "screenshot": "ios-results/02-editor-open.png"
+    },
+    {
+      "step": 10,
+      "tap": "#dX",
+      "shot": "03-editor-closed",
+      "ok": false,
+      "error": "no visible match for #dX (1 hidden)",
+      "screenshot": "ios-results/03-editor-closed.png"
+    },
+    {
+      "step": 11,
+      "tap": "#list [data-ck]",
+      "shot": "04-block-checked",
+      "ok": false,
+      "error": "no visible match for #list [data-ck] (20 hidden)",
+      "screenshot": "ios-results/04-block-checked.png"
+    },
+    {
+      "step": 12,
+      "tap": "#menuB",
+      "shot": "05-menu-open",
+      "target": {
+        "text": "More actions",
+        "x": 363,
+        "y": 16,
+        "w": 40,
+        "h": 40
+      },
+      "state": {
+        "open": [
+          "menu"
+        ],
+        "focused": "homeM",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) circle @15949ms",
+          "touchstart circle @15950ms",
+          "pointerup(touch) circle @16033ms",
+          "touchend circle @16033ms",
+          "click(mouse) circle @16077ms",
+          "focusin div.sheet__in @16104ms",
+          "focusin #homeM @16105ms"
+        ],
+        "title": "Saturday, Dec 5",
+        "pressed": [
+          "mT",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/05-menu-open.png"
+    },
+    {
+      "step": 13,
+      "tap": "#menu [data-close]",
+      "shot": "06-menu-closed",
+      "target": {
+        "text": "Cancel",
+        "x": 20,
+        "y": 626,
+        "w": 380,
+        "h": 44
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) button.btn @20168ms",
+          "touchstart button.btn @20168ms",
+          "pointerup(touch) button.btn @20226ms",
+          "touchend button.btn @20226ms",
+          "focusin div.sheet__in @20237ms",
+          "click(mouse) button.btn @20238ms"
+        ],
+        "title": "Saturday, Dec 5",
+        "pressed": [
+          "mT",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/06-menu-closed.png"
+    },
+    {
+      "step": 14,
+      "tap": "#mD",
+      "shot": "07-routine-view",
+      "target": {
+        "text": "Routine",
+        "x": 106,
+        "y": 112,
+        "w": 86,
+        "h": 34
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #mD @24417ms",
+          "touchstart #mD @24417ms",
+          "pointerup(touch) #mD @24475ms",
+          "touchend #mD @24476ms",
+          "click(mouse) #mD @24479ms"
+        ],
+        "title": "Your default day",
+        "pressed": [
+          "mD",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/07-routine-view.png"
+    },
+    {
+      "step": 15,
+      "tap": "#mT",
+      "target": {
+        "text": "My day",
+        "x": 20,
+        "y": 112,
+        "w": 85,
+        "h": 34
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #mT @28716ms",
+          "touchstart #mT @28716ms",
+          "pointerup(touch) #mT @28793ms",
+          "touchend #mT @28793ms",
+          "click(mouse) #mT @28799ms"
+        ],
+        "title": "Saturday, Dec 5",
+        "pressed": [
+          "mT",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 16,
+      "tap": "#next",
+      "shot": "08-next-day",
+      "target": {
+        "text": "Next day",
+        "x": 366,
+        "y": 112,
+        "w": 34,
+        "h": 34
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) svg @31311ms",
+          "touchstart svg @31311ms",
+          "pointerup(touch) svg @31393ms",
+          "touchend svg @31393ms",
+          "click(mouse) svg @31396ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/08-next-day.png"
+    },
+    {
+      "step": 17,
+      "tap": "#prev",
+      "target": {
+        "text": "Previous day",
+        "x": 330,
+        "y": 112,
+        "w": 34,
+        "h": 34
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) svg @36752ms",
+          "touchstart svg @36752ms",
+          "pointerup(touch) svg @36826ms",
+          "touchend svg @36826ms",
+          "click(mouse) svg @36828ms"
+        ],
+        "title": "Saturday, Dec 5",
+        "pressed": [
+          "mT",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 18,
+      "tap": "#addB",
+      "shot": "09-add-block",
+      "target": {
+        "text": "Add a block",
+        "x": 17,
+        "y": 598,
+        "w": 386,
+        "h": 44
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": "fA",
+        "scrollY": 0,
+        "vv": 426,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) span @40043ms",
+          "touchstart span @40043ms",
+          "pointerup(touch) span @40111ms",
+          "touchend span @40111ms",
+          "click(mouse) span @40118ms",
+          "focusin #dlg @40128ms",
+          "focusin #fA @40284ms"
+        ],
+        "title": "Saturday, Dec 5",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/09-add-block.png"
+    },
+    {
+      "step": 19,
+      "type": "#fA",
+      "text": "Test block",
+      "shot": "10-typed-with-keyboard",
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": "fA",
+        "scrollY": 0,
+        "vv": 426,
+        "errors": [],
+        "events": [],
+        "title": "Saturday, Dec 5",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/10-typed-with-keyboard.png"
+    },
+    {
+      "step": 20,
+      "tap": "#dSave",
+      "shot": "11-saved",
+      "target": {
+        "text": "Add",
+        "x": 337,
+        "y": 511,
+        "w": 63,
+        "h": 44
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": "fA",
+        "scrollY": 0,
+        "vv": 426,
+        "errors": [],
+        "events": [],
+        "title": "Saturday, Dec 5",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/11-saved.png"
+    },
+    {
+      "step": 22,
+      "js": "scrollTo(0,300);return Math.round(scrollY)",
+      "wait": 0.6,
+      "js_result": 300,
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": "fA",
+        "scrollY": 300,
+        "vv": 426,
+        "errors": [],
+        "events": [],
+        "title": "Saturday, Dec 5",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 23,
+      "tap": "#list .body[data-id]",
+      "shot": "12-editor-open-scrolled",
+      "ok": false,
+      "error": "no visible match for #list .body[data-id] (20 hidden)",
+      "screenshot": "ios-results/12-editor-open-scrolled.png"
+    },
+    {
+      "step": 24,
+      "js": "return {scrollY:Math.round(scrollY),bodyTop:document.body.style.top,open:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),sheetTop:Math.round(document.querySelector('#ov').getBoundingClientRect().top)}",
+      "js_result": {
+        "scrollY": 300,
+        "bodyTop": "-146px",
+        "open": [
+          "ov"
+        ],
+        "sheetTop": 44
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": "fA",
+        "scrollY": 300,
+        "vv": 426,
+        "errors": [],
+        "events": [],
+        "title": "Saturday, Dec 5",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 25,
+      "type": "#fA",
+      "text": " x",
+      "shot": "13-typing",
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": "fA",
+        "scrollY": 127,
+        "vv": 426,
+        "errors": [],
+        "events": [],
+        "title": "Saturday, Dec 5",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/13-typing.png"
+    },
+    {
+      "step": 26,
+      "js": "document.activeElement.blur();return {scrollY:Math.round(scrollY),bodyTop:document.body.style.top,open:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),sheetTop:Math.round(document.querySelector('#ov').getBoundingClientRect().top)}",
+      "wait": 1.5,
+      "shot": "14-keyboard-closed",
+      "js_result": {
+        "scrollY": 127,
+        "bodyTop": "-146px",
+        "open": [
+          "ov"
+        ],
+        "sheetTop": 151
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Saturday, Dec 5",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/14-keyboard-closed.png"
+    },
+    {
+      "step": 27,
+      "swipe": "#ov .sheet__hd",
+      "dy": -250,
+      "shot": "15-after-swipe-up",
+      "ok": false,
+      "error": "PointerActions.move_to_location() got an unexpected keyword argument 'duration'",
+      "screenshot": "ios-results/15-after-swipe-up.png"
+    },
+    {
+      "step": 28,
+      "js": "return {scrollY:Math.round(scrollY),bodyTop:document.body.style.top,open:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),sheetTop:Math.round(document.querySelector('#ov').getBoundingClientRect().top)}",
+      "js_result": {
+        "scrollY": 0,
+        "bodyTop": "-146px",
+        "open": [
+          "ov"
+        ],
+        "sheetTop": 139
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Saturday, Dec 5",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 29,
+      "swipe": "#ov .sheet__hd",
+      "dy": 60,
+      "wait": 0.3,
+      "shot": "16-mid-small-swipe",
+      "ok": false,
+      "error": "PointerActions.move_to_location() got an unexpected keyword argument 'duration'",
+      "screenshot": "ios-results/16-mid-small-swipe.png"
+    },
+    {
+      "step": 30,
+      "js": "return {scrollY:Math.round(scrollY),bodyTop:document.body.style.top,open:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),sheetTop:Math.round(document.querySelector('#ov').getBoundingClientRect().top)}",
+      "js_result": {
+        "scrollY": 0,
+        "bodyTop": "-146px",
+        "open": [
+          "ov"
+        ],
+        "sheetTop": 139
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Saturday, Dec 5",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 31,
+      "swipe": "#ov .sheet__hd",
+      "dy": 450,
+      "shot": "17-swiped-down-closed",
+      "ok": false,
+      "error": "PointerActions.move_to_location() got an unexpected keyword argument 'duration'",
+      "screenshot": "ios-results/17-swiped-down-closed.png"
+    },
+    {
+      "step": 32,
+      "js": "return {scrollY:Math.round(scrollY),bodyTop:document.body.style.top,open:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),sheetTop:Math.round(document.querySelector('#ov').getBoundingClientRect().top)}",
+      "js_result": {
+        "scrollY": 0,
+        "bodyTop": "-146px",
+        "open": [
+          "ov"
+        ],
+        "sheetTop": 139
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Saturday, Dec 5",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    }
+  ],
+  "failed": 7
+}
