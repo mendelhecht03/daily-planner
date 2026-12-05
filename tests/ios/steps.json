@@ -6,6 +6,31 @@
     "shot": "01-loaded"
   },
   {
+    "note": "Light/dark button: one tap flips the theme, it survives a reload, and a second tap returns to the system setting (and forgets the choice)."
+  },
+  {
+    "tap": "#themeB",
+    "shot": "01b-theme-flipped"
+  },
+  {
+    "js": "return {theme:document.documentElement.dataset.theme,saved:localStorage.getItem('planner-theme'),bg:getComputedStyle(document.body).backgroundColor,colorScheme:getComputedStyle(document.documentElement).colorScheme,themeColor:document.querySelector('meta[name=theme-color]').content,button:document.getElementById('themeB').getAttribute('aria-label')}"
+  },
+  {
+    "js": "location.reload();return true",
+    "wait": 2.5
+  },
+  {
+    "js": "return {theme:document.documentElement.dataset.theme,saved:localStorage.getItem('planner-theme'),bg:getComputedStyle(document.body).backgroundColor,colorScheme:getComputedStyle(document.documentElement).colorScheme,themeColor:document.querySelector('meta[name=theme-color]').content,button:document.getElementById('themeB').getAttribute('aria-label')}",
+    "shot": "01c-theme-after-reload"
+  },
+  {
+    "tap": "#themeB",
+    "shot": "01d-theme-back-to-system"
+  },
+  {
+    "js": "return {theme:document.documentElement.dataset.theme,saved:localStorage.getItem('planner-theme'),bg:getComputedStyle(document.body).backgroundColor,colorScheme:getComputedStyle(document.documentElement).colorScheme,themeColor:document.querySelector('meta[name=theme-color]').content,button:document.getElementById('themeB').getAttribute('aria-label')}"
+  },
+  {
     "tap": "#list .body[data-id]",
     "shot": "02-editor-open"
   },
