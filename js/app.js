@@ -58,7 +58,7 @@ function draw(){
   $("rst").innerHTML=icon("reset")+`<span>${t?(cur===today?"Reset today":"Reset this day"):"Reset to starter routine"}</span>`;
   $("undoM").disabled=!hist.length;
   $("homeM").hidden=!CM.on;$("homeM").innerHTML=icon("home")+`<span>${st.home?`Home · ${esc(st.home.l)}`:"Set home address"}</span>`;
-  $("addB").lastChild.textContent=t?"Add a block":"Add to routine";
+  $("addB").lastChild.textContent=t?"Add a block":"Add to routine";$("addB").setAttribute("aria-label",t?"Add a block":"Add to routine");
   const nCh=bs.filter(b=>b.ed).length+Object.values(d.ov).filter(o=>o.hide).length;
   $("hint").textContent=st.seen&&t?(nCh?`${nCh} block${nCh>1?"s":""} changed from your routine.`:"")
     :t?(nCh?`${nCh} block${nCh>1?"s":""} changed from your routine. A dot on the ribbon marks each one.`:`Tap a block to change it for this day only. ${matchMedia("(pointer:fine)").matches?"Right-click":"Press and hold"} for more, like Skip or Delete.`)
@@ -543,6 +543,9 @@ $("rib").addEventListener("click",ev=>{if(performance.now()<suppressClick)return
   if(el&&el.closest(".past")&&!earlier){earlier=true;render();el=document.querySelector(`.body[data-id="${r.dataset.id}"]`)}
   if(!el)return;el.scrollIntoView({block:"center",behavior:reduced()?"auto":"smooth"});el.focus({preventScroll:true})});
 $("addB").onclick=()=>openEd(null);
+// The floating Add button shrinks to a + while you scroll down the day and grows back when you scroll up or reach the top.
+{let y0=scrollY;addEventListener("scroll",()=>{const y=scrollY,d=y-y0;if(Math.abs(d)<6)return;
+  $("addB").classList.toggle("is-mini",d>0&&y>80);y0=y},{passive:true})}
 // calendar events in the list: + adds one as it is; tapping it opens the editor filled in, to change it first
 $("list").addEventListener("click",ev=>{
   if(performance.now()<suppressClick)return;

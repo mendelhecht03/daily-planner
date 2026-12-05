@@ -186,7 +186,8 @@ html,button,[role=button],.sheet,.lb,.wheel__col{touch-action:manipulation}
 .wheel__tg{margin-top:var(--s-3)}
 
 /* ---------- toast ---------- */
-.toast{position:fixed;z-index:var(--z-toast);left:50%;bottom:calc(var(--s-4) + var(--safe-b));width:max-content;max-width:min(480px,calc(100% - 2 * var(--s-4)));
+.toast{position:fixed;z-index:var(--z-toast);left:50%;bottom:calc(var(--s-5) + 56px + var(--s-3) + var(--safe-b)); /* above the floating Add button */
+  width:max-content;max-width:min(480px,calc(100% - 2 * var(--s-4)));
   display:flex;align-items:center;gap:var(--s-2);min-height:48px;padding:var(--s-1) var(--s-1) var(--s-1) var(--s-4);
   background:var(--c-ink);color:var(--c-on-ink);border-radius:var(--r-md);box-shadow:var(--e-2);font-size:var(--t-md);
   opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,12px);
