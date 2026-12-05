@@ -1,7 +1,7 @@
 /* Design tokens. Every colour, size, radius, shadow and timing in the app comes from here.
    Components never use raw values, so light and dark mode and any future theme change in one place. */
 :root{
-  color-scheme:light dark;
+  color-scheme:light;
 
   /* colour: surfaces */
   --c-bg:#ffffff;
@@ -73,8 +73,10 @@
   --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);
   --safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px);
 }
-@media (prefers-color-scheme:dark){
-  :root{
+/* Dark. index.html sets data-theme on <html> before this loads: your choice from the header button,
+   or the system setting if you haven't picked one. */
+:root[data-theme="dark"]{
+    color-scheme:dark;
     --c-bg:#0f1012;--c-surface:#18191c;--c-surface-2:#222327;--c-raised:#1c1d21;--c-scrim:rgb(0 0 0/.6);
     --c-ink:#ececf0;--c-ink-2:#a2a5ad;--c-ink-3:#6f737b;--c-on-ink:#0f1012;
     --c-line:#26282d;--c-line-2:#33353b;
@@ -82,6 +84,7 @@
     --c-danger:#ff6b86;--c-warn:#e0a040;--c-focus:#8c9bff;--c-block:#6f7685;--c-commute:#38bfd2;
     --c-brand:#8c9bff;--c-on-brand:#0f1012;--c-brand-soft:color-mix(in srgb,var(--c-brand) 14%,var(--c-bg));--c-brand-tint:color-mix(in srgb,var(--c-brand) 7%,var(--c-bg));
     --e-2:0 8px 24px rgb(0 0 0/.5);--e-3:0 18px 48px rgb(0 0 0/.6);
-  }
 }
+/* Switch all at once, not with each element's own colour transition. */
+:root.is-theming,:root.is-theming *,:root.is-theming *::before,:root.is-theming *::after{transition:none!important}
 @media (prefers-reduced-motion:reduce){:root{--m-fast:0ms;--m-base:0ms;--m-slow:0ms}}

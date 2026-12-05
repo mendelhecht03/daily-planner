@@ -478,6 +478,21 @@ $("prev").onclick=()=>go(plusDays(cur,-1));
 $("next").onclick=()=>go(plusDays(cur,1));
 $("tdy").onclick=()=>go(today);
 $("mT").onclick=()=>{mode="t";render()};$("mD").onclick=()=>{mode="d";render()};
+/* ---------- light / dark ---------- */
+// The header button flips between light and dark and remembers it on this device (not synced: each
+// device has its own screen and system setting). Picking the same as the system forgets the choice,
+// so the planner follows the system again. index.html's head script does the applying.
+const TH=window.plannerTheme;
+const themeNow=()=>document.documentElement.getAttribute("data-theme")==="dark"?"dark":"light";
+const paintThemeB=()=>{const d=themeNow()==="dark";$("themeB").innerHTML=icon(d?"sun":"moon");$("themeB").setAttribute("aria-label",d?"Switch to light mode":"Switch to dark mode");$("themeB").title=d?"Light mode":"Dark mode"};
+$("themeB").onclick=()=>{
+  const next=themeNow()==="dark"?"light":"dark",root=document.documentElement;
+  try{if(next===TH.system())localStorage.removeItem(TH.key);else localStorage.setItem(TH.key,next)}catch(e){}
+  root.classList.add("is-theming");TH.apply();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove("is-theming")));
+};
+document.addEventListener("planner-theme",paintThemeB);paintThemeB();
+addEventListener("storage",ev=>{if(ev.key===TH.key)TH.apply()}); // another tab changed it
 const closeMenu=()=>ui.closeSheet($("menu"));
 $("menuB").onclick=()=>{const r=$("menuB").getBoundingClientRect();ui.openSheet($("menu"),{anchor:{x:r.right,y:r.bottom+6,right:true},focus:".menu__item:not(:disabled)"})};
 ui.roving($("menu").querySelector(".mlist"),"button");
