@@ -1,0 +1,22 @@
+# Cloudflare Worker for "Build my routine with AI". Setup steps: README.md > Build my routine with AI.
+name = "planner-ai"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+FIREBASE_PROJECT_ID = "daily-planner-pufbm"
+ALLOWED_ORIGINS = "https://mendelhecht03.github.io"
+MODEL = "claude-opus-5-5"
+EFFORT = "medium"
+DAILY_LIMIT = "5"
+# Only these Google accounts may use it. Empty means anyone signed in to the planner.
+ALLOWED_EMAILS = ""
+
+# The API key is a secret, never in this file:  npx wrangler secret put ANTHROPIC_API_KEY
+#
+# Optional per-person daily limit. Create the namespace with  npx wrangler kv namespace create USAGE
+# and paste the id it prints below, then uncomment.
+# [[kv_namespaces]]
+# binding = "USAGE"
+# id = "PASTE_ID_HERE"

@@ -120,6 +120,36 @@ It uses the Firebase project's Google sign-in with read-only calendar access (`c
 
 While the app is in Testing, Google shows an "unverified app" screen the first time you connect; that's expected for a personal app (verification is only needed to open it to the public). Google gives the planner an access token that lasts an hour. Events fetched in that hour stay on the device; after it, the calendar says "reconnect Google to refresh" and one tap (a pop-up) refreshes it. Calendar access is never stored in the cloud.
 
+## Build my routine with AI
+
+New here? **Build my routine** (a card at the top of a fresh planner, the ⋯ menu, or the Calendars sheet) has Claude, Anthropic's AI, read your calendars and suggest a routine. You see every block before anything changes: tap one to leave it out, **Try again** for another suggestion, or **Use N blocks** to make it your routine (Undo puts the old one back). It can also add up to 3 new categories and set Lights out.
+
+- **What gets sent**: only events that repeat in the last 4 weeks or next 2, grouped by title on your device: each group's title, calendar name, weekdays, how often and its usual time, plus your optional note ("up at 7, gym Mon Wed Fri") and your category names. Locations, descriptions, guests and one-off events never leave the device. The sheet shows the exact list under **What gets sent**, and you can switch calendars off.
+- **Where it goes**: to the planner's own server, `ai-proxy/`, a Cloudflare Worker that holds the Claude API key and calls Claude. It checks you're signed in to the planner, stores nothing and doesn't log calendar data. By default Anthropic doesn't train its models on API traffic.
+- **Off until configured**: while `ai-config.js` sets `url: null`, nothing about it shows.
+
+### Turning it on (about 15 minutes)
+
+You need: a Claude Console account with billing, a free Cloudflare account, and Node.js on your computer. Sign-in (Firebase) must already be on, since only signed-in people can use it.
+
+1. **Claude API key**: sign up at [platform.claude.com](https://platform.claude.com), add a payment method under **Billing** (buy a small amount of credit, like $5), and under **Settings > Limits** set a monthly spend limit (like $5) so a bug or abuse can never cost more. Then **API keys > Create key**, name it `planner-ai`, and copy it.
+2. **Deploy the Worker** (from this repo, in a terminal):
+   ```
+   cd ai-proxy
+   npm install
+   npx wrangler login                          # opens Cloudflare in the browser
+   npx wrangler secret put ANTHROPIC_API_KEY   # paste the key when asked
+   npx wrangler deploy                         # prints https://planner-ai.YOUR-NAME.workers.dev
+   ```
+3. **Optional limits** in `ai-proxy/wrangler.toml`: `ALLOWED_EMAILS` (only these Google accounts can use it; good while it's just you), `DAILY_LIMIT` (default 5 a day per person, needs the `USAGE` KV namespace: `npx wrangler kv namespace create USAGE`, paste the id into `wrangler.toml`). Run `npx wrangler deploy` again after changes.
+4. Put the address in `ai-config.js`: `window.PLANNER_AI = { url: "https://planner-ai.YOUR-NAME.workers.dev/" };` and push.
+
+Check it with `https://planner-ai.YOUR-NAME.workers.dev/health`, which should say `"key":true`.
+
+**Cost**: it uses Claude Opus 5.5 (`claude-opus-5-5`, $4 per million tokens in and $20 out). One suggestion sends about 1,000 to 3,000 tokens and gets back a few thousand (including Claude's thinking), so roughly 5 to 15 cents each. For cheaper runs set `MODEL = "claude-sonnet-5-5"` (about half) or `"claude-haiku-5-5"` (a fraction of a cent, plainer suggestions) in `wrangler.toml`.
+
+**Tests**: `cd ai-proxy && npm test` runs the Worker with Google's sign-in keys and Claude's API faked (no key needed): sign-in checks, the daily limit, that only the summary fields reach Claude, and the clean-up of Claude's answer.
+
 ## Controlling it from an AI assistant
 
 `mcp/` is an MCP server that lets Claude (or any MCP app) read and change the planner: blocks, the routine, check marks and Top 3. It signs in with the same Google account and writes to the same cloud copy, so changes show up live on every device. See [mcp/README.md](mcp/README.md) for setup.
@@ -132,6 +162,7 @@ While the app is in Testing, Google shows an "unverified app" screen the first t
 - `css/planner.css`: the planner's own layout (header, day ribbon, schedule, panels).
 - `js/core.js`: data model, formatting, dates and the `store` storage wrapper (no DOM).
 - `js/calendar.js`: calendars: reading .ics links and files (with `vendor/ical.js`, Mozilla's ical.js, MPL-2.0), Google Calendar, the device cache of events, and the Calendars sheet. `calendar-config.js` holds the proxy address.
+- `js/ai.js`: Build my routine with AI: the calendar summary, the sheet and the review. `ai-config.js` holds the Worker's address; `ai-proxy/` is the Worker.
 - `js/commute.js`: places and travel times (Google Places search, Routes travel time, the device cache, and the legs of a day). `maps-config.js` holds the key.
 - `js/ui.js`: component behaviour, with keyboard and screen-reader support: bottom sheets (a centred dialog on wide screens), action menus, a picker that replaces `<select>`, a time wheel that replaces `<input type=time>`, a confirm sheet and the toast.
 - `js/app.js`: state, rendering and events. It sets `window.planner` (`store`, `state()`, `replace()`, `ui`, `closeMenu()`) for the sync layer.

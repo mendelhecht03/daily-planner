@@ -277,3 +277,83 @@ aside{display:grid;gap:var(--s-5)}
 .sug__x .i{--icon:16px}
 @media (max-width:860px){#pS{order:-1}}
 .cals__note.warn{color:var(--c-warn);font-size:var(--t-sm)}
+
+/* build my routine with AI: the offer card, and the sheet */
+.aicard{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-3);margin:var(--s-4) 0;padding:var(--s-4);
+  border-radius:var(--r-lg);background:var(--c-brand-tint);box-shadow:inset 0 0 0 1px var(--c-brand-soft)}
+.aicard[hidden]{display:none}
+.aicard__t{display:grid;gap:2px;flex:1 1 220px}
+.aicard__t b{font-weight:600}
+.aicard__t span{font-size:var(--t-sm);color:var(--c-ink-2)}
+.aicard__a{display:flex;gap:var(--s-1)}
+.ai .sheet__title{display:flex;align-items:center;gap:var(--s-2)}
+.ai .sheet__title .i{color:var(--c-brand)}
+.ai .sheet__sub{font-size:var(--t-md);margin-top:var(--s-1)}
+.ai__body{display:grid;gap:var(--s-4)}
+.ai__cals{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.ai__cal{min-height:52px;padding:0 var(--s-1)}
+.ai__cal>span{display:grid;grid-template-columns:12px minmax(0,1fr);column-gap:var(--s-3);align-items:center;min-width:0}
+.ai__cal b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai__cal small{grid-column:2;font-size:var(--t-sm);color:var(--c-ink-2)}
+.ai__empty{display:grid;gap:var(--s-2);justify-items:start;padding:var(--s-3);border-radius:var(--r-md);background:var(--c-surface)}
+.ai__empty p{margin:0;color:var(--c-ink-2);font-size:var(--t-md)}
+.ai__opt{font-weight:400;color:var(--c-ink-3)}
+.ai__note{min-height:64px;padding:var(--s-2) var(--s-3);resize:vertical;font:inherit;line-height:var(--lh)}
+.ai__sent{font-size:var(--t-sm);color:var(--c-ink-2)}
+.ai__sent summary{display:inline-flex;align-items:center;gap:6px;min-height:32px;cursor:pointer;font-weight:500;list-style:none}
+.ai__sent summary::-webkit-details-marker{display:none}
+.ai__sent summary .i{--icon:16px}
+.ai__sent p{margin:var(--s-1) 0 var(--s-2)}
+.ai__sent ul{margin:0;padding:var(--s-2) var(--s-3);list-style:none;border-radius:var(--r-md);background:var(--c-surface);font-size:var(--t-xs);display:grid;gap:4px;max-height:180px;overflow:auto}
+.ai__sheet-ft{display:grid}
+.ai .ed__err:empty{display:none}
+/* waiting */
+.ai__wait{display:grid;gap:var(--s-3)}
+.ai__sk{display:grid;grid-template-columns:56px 1fr;gap:var(--s-3);align-items:center}
+.ai__sk i,.ai__sk b{display:block;height:14px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--c-ink) 9%,transparent);animation:aiPulse 1.4s ease-in-out infinite}
+.ai__sk b{height:18px}
+.ai__sk:nth-child(2n) i,.ai__sk:nth-child(2n) b{animation-delay:.2s}
+@keyframes aiPulse{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.ai__sk i,.ai__sk b{animation:none}}
+/* review */
+.ai__rib{position:relative;height:28px;border-radius:var(--r-sm);overflow:hidden;
+  background:var(--c-bg) repeating-linear-gradient(135deg,transparent 0 5px,var(--c-line) 5px 6px);box-shadow:inset 0 0 0 1px var(--c-line)}
+.ai__rib i{position:absolute;top:0;bottom:0;box-shadow:inset 1.5px 0 0 var(--c-bg);background:color-mix(in srgb,var(--rs) 55%,var(--c-bg))}
+.ai__list{list-style:none;margin:0;padding:0;display:grid}
+.ai__b+.ai__b{border-top:1px solid var(--c-line)}
+.ai__bb{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s-2);align-items:start;width:100%;padding:var(--s-2) 0 var(--s-3);border:0;background:none;text-align:left;cursor:pointer;color:inherit;font:inherit}
+.ai__bb .check{width:36px;height:36px;margin-left:-4px}
+.ai__bb .check__box{width:24px;height:24px}
+.ai__bt{display:grid;gap:1px;min-width:0;padding-top:2px;border-left:3px solid var(--rs);padding-left:var(--s-3)}
+.ai__tm{font-size:var(--t-sm);color:var(--c-ink-2);font-variant-numeric:tabular-nums}
+.ai__bt b{font-weight:600}
+.ai__meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:var(--t-xs);color:var(--c-ink-2)}
+.ai__meta .dot{width:8px;height:8px}
+.ai__bt small{font-size:var(--t-xs);color:var(--c-ink-3)}
+.ai__from{gap:4px;background:var(--c-surface);color:var(--c-ink-2)}
+.ai__from .i{--icon:12px}
+.ai__b.is-out .ai__bt{opacity:.45;border-left-color:var(--c-line-2)}
+.ai__b.is-out .ai__bt b{text-decoration:line-through;text-decoration-color:var(--c-ink-3)}
+.ai__bed{display:flex;align-items:center;gap:var(--s-2);margin:0;font-size:var(--t-md);color:var(--c-ink-2)}
+.ai__bed b{color:var(--c-ink);font-weight:600}
+.ai__fine{margin:0;font-size:var(--t-xs);color:var(--c-ink-3)}
+/* review, timeline layout */
+.ai__tl{position:relative}
+.ai__card{position:absolute;left:0;right:0;display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:var(--s-2);align-items:start;padding:var(--s-2) var(--s-1) var(--s-2) 0;
+  border:0;border-radius:var(--r-md);background:color-mix(in srgb,var(--rs) 18%,var(--c-bg));text-align:left;cursor:pointer;color:inherit;font:inherit;overflow:hidden}
+.ai__card::before{content:"";position:absolute;left:54px;top:6px;bottom:6px;width:3px;border-radius:2px;background:var(--rs)}
+.ai__ctm{font-size:var(--t-xs);color:var(--c-ink-2);text-align:right;padding-top:3px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ai__cbody{display:grid;gap:1px;min-width:0;padding-left:var(--s-3)}
+.ai__cbody b{font-weight:600;font-size:var(--t-md);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai__cbody b .i{--icon:14px;display:inline-block;margin-right:5px;vertical-align:-2px;color:var(--c-ink-2)}
+.ai__cbody small{font-size:var(--t-xs);color:var(--c-ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai__card .check{width:28px;height:28px}
+.ai__card.is-out{background:var(--c-surface);opacity:.55}
+.ai__card.is-out::before{background:var(--c-line-2)}
+/* review, compare layout */
+.ai__cmp{display:grid;gap:var(--s-2)}
+.ai__cmp>div:not(.ai__ticks){display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:var(--s-2);font-size:var(--t-sm);color:var(--c-ink-2)}
+.ai__ticks{display:flex;justify-content:space-between;margin-left:calc(72px + var(--s-2));font-size:var(--t-xs);color:var(--c-ink-3)}
+.ai [aria-checked=true] .check__box{background:var(--c-accent-strong);border-color:var(--c-accent-strong)}
+.ai [aria-checked=true] .check__box .i{opacity:1;transform:none}
+.ai__card .check__box{width:22px;height:22px}

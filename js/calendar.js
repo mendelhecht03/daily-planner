@@ -347,6 +347,7 @@ function sheet(back){
       <button type="button" class="menu__item" data-a="link">${icon("link")}<span>Subscribe with a link</span></button>
       <button type="button" class="menu__item" data-a="file">${icon("upload")}<span>Import an .ics file</span></button>
       ${gOn()?`<button type="button" class="menu__item" data-a="google">${icon("google")}<span>Connect Google Calendar</span></button>`:""}
+      ${DP.ai&&DP.ai.on?`<button type="button" class="menu__item" data-a="ai">${icon("spark")}<span>Build my routine from my calendars</span></button>`:""}
     </div>
     <p class="cals__note">${PROXY?"Links are read through your calendar proxy, so private links stay between you and it.":"Some calendar links (Google, Outlook, iCloud) can't be read straight from a web page. Import the .ics file instead, or turn on the calendar proxy in the README."}</p></div>`;
   document.body.appendChild(d);
@@ -368,6 +369,7 @@ function sheet(back){
     if(a.dataset.a==="link")subscribe(a);
     else if(a.dataset.a==="file")importFile(a);
     else if(a.dataset.a==="google")connectGoogle(a);
+    else if(a.dataset.a==="ai"){ui.closeSheet(d,{noReturn:true});DP.ai.open(back)}
   });
   ui.roving(d.querySelector(".cals__add"),"button");
   ui.openSheet(d,{back,focus:".cal__b, .cals__add .menu__item"});
@@ -387,5 +389,8 @@ function init(h){
   addEventListener("online",()=>refresh(false));
 }
 
-DP.cal={init,eventsOn,refresh,onChange,sheet,connectGoogle,get any(){return !!(host&&calsOf(host.state()).some(c=>!c.off))}};
+// Every cached occurrence of one calendar ({t, s, e} in ms, or {t, d0, d1} for all-day ones), for the AI routine builder.
+const occurrences=id=>(cache[id]&&cache[id].ev)||[];
+const offChange=fn=>{const i=subs.indexOf(fn);if(i>=0)subs.splice(i,1)};
+DP.cal={init,eventsOn,refresh,onChange,offChange,occurrences,sheet,connectGoogle,get any(){return !!(host&&calsOf(host.state()).some(c=>!c.off))}};
 })();
