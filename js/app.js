@@ -526,8 +526,8 @@ $("fO").addEventListener("click",async()=>{
   ed.f=v;ed.fixedE=false;paintKind();
 });
 $("fM").addEventListener("click",ev=>{const b=ev.target.closest("[data-m]");if(!b)return;ed.m=b.dataset.m;ed.fixedE=false;CM.setLastMode(ed.m);paintKind()});
-$("catM").onclick=()=>{$("menu")._noReturn=true;closeMenu();catsMenu($("menuB"))};
-$("homeM").onclick=()=>{$("menu")._noReturn=true;closeMenu();setHome($("menuB"))};
+$("catM").onclick=()=>{$("menu")._noReturn=true;closeMenu();catsMenu(menuAt())};
+$("homeM").onclick=()=>{$("menu")._noReturn=true;closeMenu();setHome(menuAt())};
 
 /* ---------- block actions ---------- */
 function toggleDone(id){push();const d=D();if(d.done[id])delete d.done[id];else d.done[id]=true;save();render()}
@@ -577,9 +577,13 @@ $("rib").addEventListener("click",ev=>{if(performance.now()<suppressClick)return
   if(el&&el.closest(".past")&&!earlier){earlier=true;render();el=document.querySelector(`.body[data-id="${r.dataset.id}"]`)}
   if(!el)return;el.scrollIntoView({block:"center",behavior:reduced()?"auto":"smooth"});el.focus({preventScroll:true})});
 $("addB").onclick=()=>openEd(null);
-// The floating Add button shrinks to a + while you scroll down the day and grows back when you scroll up or reach the top.
-{let y0=scrollY;addEventListener("scroll",()=>{const y=scrollY,d=y-y0;if(Math.abs(d)<6)return;
-  $("addB").classList.toggle("is-mini",d>0&&y>80);y0=y},{passive:true})}
+// The floating Add button shows its label only at the top of the page and is a round + everywhere else, so it
+// never sits over a block's text while you read the day. It goes by where you are, not which way you last
+// scrolled: on iPhone the rubber-band bounce at either end, momentum and Safari's toolbar resizing all reverse
+// the scroll for a moment, which flipped the old scroll-direction version back to the big label at random.
+// While a sheet pins the page (scrollY reads 0) it keeps its state.
+{const fab=$("addB"),set=()=>{if(document.body.style.position==="fixed")return;fab.classList.toggle("is-mini",scrollY>48)};
+  addEventListener("scroll",set,{passive:true});addEventListener("pageshow",set);set()}
 // calendar events in the list: + adds one as it is; tapping it opens the editor filled in, to change it first
 $("list").addEventListener("click",ev=>{
   if(performance.now()<suppressClick)return;
@@ -694,15 +698,17 @@ $("themeB").onclick=()=>{
 document.addEventListener("planner-theme",paintThemeB);paintThemeB();
 addEventListener("storage",ev=>{if(ev.key===TH.key)TH.apply()}); // another tab changed it
 const closeMenu=()=>ui.closeSheet($("menu"));
-$("menuB").onclick=()=>{const r=$("menuB").getBoundingClientRect();ui.openSheet($("menu"),{anchor:{x:r.right,y:r.bottom+6,right:true},focus:".menu__item:not(:disabled)"})};
+// Signed in, the account avatar stands in for the ⋯ button: it opens this menu and focus returns to it.
+const menuAt=()=>{const c=$("syncChip");return c&&c.offsetParent?c:$("menuB")};
+$("menuB").onclick=()=>{const b=menuAt(),r=b.getBoundingClientRect();ui.openSheet($("menu"),{back:b,anchor:{x:r.right,y:r.bottom+6,right:true},focus:".menu__item:not(:disabled)"})};
 ui.roving($("menu").querySelector(".mlist"),"button");
 $("menu").addEventListener("click",ev=>{if(ev.target.closest("[data-close]"))closeMenu()});
 $("undoM").onclick=()=>{closeMenu();undo()};
 $("rst").onclick=async()=>{
   $("menu")._noReturn=true;closeMenu();
   const t=isT();
-  const ok=await ui.confirm(t?{title:`Reset ${cur===today?"today":dayName(cur)}?`,body:"This clears its changes, check marks and Top 3. You can undo it.",ok:"Reset day",danger:true,back:$("menuB")}
-    :{title:"Reset your routine?",body:"Your routine goes back to the starter routine. Days you've already changed keep their own changes. You can undo it.",ok:"Reset routine",danger:true,back:$("menuB")});
+  const ok=await ui.confirm(t?{title:`Reset ${cur===today?"today":dayName(cur)}?`,body:"This clears its changes, check marks and Top 3. You can undo it.",ok:"Reset day",danger:true,back:menuAt()}
+    :{title:"Reset your routine?",body:"Your routine goes back to the starter routine. Days you've already changed keep their own changes. You can undo it.",ok:"Reset routine",danger:true,back:menuAt()});
   if(!ok)return;
   push();if(t)delete st.days[cur];else{st.base=seed().base;delete st.bed}
   save();render();toast(t?"Day reset":"Routine reset");

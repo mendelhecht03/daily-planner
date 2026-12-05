@@ -125,5 +125,48 @@
   },
   {
     "js": "return {scrollY:Math.round(scrollY),bodyTop:document.body.style.top,open:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),sheetTop:Math.round(document.querySelector('#ov').getBoundingClientRect().top)}"
+  },
+  {
+    "note": "Add button: labelled at the top of the page, a round + once scrolled, and it stays a + after a bounce at the bottom or opening and closing a sheet."
+  },
+  {
+    "js": "scrollTo(0,0);return true",
+    "wait": 0.8
+  },
+  {
+    "js": "var b=document.getElementById('addB'),r=b.getBoundingClientRect(),v=visualViewport;return {y:scrollY,mini:b.classList.contains('is-mini'),width:Math.round(r.width),bottom:Math.round(r.bottom),innerHeight:innerHeight,vvHeight:Math.round(v.height),vvTop:Math.round(v.offsetTop)}",
+    "shot": "fab-1-top"
+  },
+  {
+    "js": "scrollTo(0,600);return true",
+    "wait": 0.8
+  },
+  {
+    "js": "var b=document.getElementById('addB'),r=b.getBoundingClientRect(),v=visualViewport;return {y:scrollY,mini:b.classList.contains('is-mini'),width:Math.round(r.width),bottom:Math.round(r.bottom),innerHeight:innerHeight,vvHeight:Math.round(v.height),vvTop:Math.round(v.offsetTop)}",
+    "shot": "fab-2-scrolled"
+  },
+  {
+    "js": "scrollTo(0,1e6);return true",
+    "wait": 1.2
+  },
+  {
+    "js": "var b=document.getElementById('addB'),r=b.getBoundingClientRect(),v=visualViewport;return {y:scrollY,mini:b.classList.contains('is-mini'),width:Math.round(r.width),bottom:Math.round(r.bottom),innerHeight:innerHeight,vvHeight:Math.round(v.height),vvTop:Math.round(v.offsetTop)}",
+    "shot": "fab-3-bottom"
+  },
+  {
+    "tap": "#addB",
+    "wait": 1.2
+  },
+  {
+    "js": "document.getElementById('dX').click();return true",
+    "wait": 1.2
+  },
+  {
+    "js": "var b=document.getElementById('addB'),r=b.getBoundingClientRect(),v=visualViewport;return {y:scrollY,mini:b.classList.contains('is-mini'),width:Math.round(r.width),bottom:Math.round(r.bottom),innerHeight:innerHeight,vvHeight:Math.round(v.height),vvTop:Math.round(v.offsetTop)}",
+    "shot": "fab-4-after-sheet"
+  },
+  {
+    "js": "scrollTo(0,0);return true",
+    "wait": 0.8
   }
 ]
