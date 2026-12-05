@@ -125,16 +125,17 @@ function draw(){
   let ei=0;const evUntil=ok=>{while(ei<tev.length&&ok(tev[ei].s))rows+=evRow(tev[ei++],bs,isToday,nm,tmHtml)};
   bs.forEach(b=>{
     if(reach!==null)evUntil(x=>x<reach);
-    if(reach!==null&&b.s-reach>=5)rows+=`<li class="gap${isToday&&b.s<=nm?" past":""}"><button type="button" class="row gap__b" data-s="${reach}" data-e="${b.s}" data-fk="gap-${reach}" aria-label="Open time, ${fmt(reach)} to ${fmt(b.s)}, ${fh(b.s-reach)}. Add a block">${tmHtml(reach).replace('class="tm"','class="tm" style="color:var(--c-ink-3)"')}<span class="gap__rail"></span><span class="gap__t"><b>${fh(b.s-reach)}</b> open</span><span class="gap__plus">${icon("plus")}</span></button></li>`;
+    if(reach!==null&&b.s-reach>=5)rows+=`<li class="gap${isToday&&b.s<=nm?" past":""}" style="--m:${b.s-reach}"><button type="button" class="row gap__b" data-s="${reach}" data-e="${b.s}" data-fk="gap-${reach}" aria-label="Open time, ${fmt(reach)} to ${fmt(b.s)}, ${fh(b.s-reach)}. Add a block">${tmHtml(reach).replace('class="tm"','class="tm" style="color:var(--c-ink-3)"')}<span class="gap__rail"></span><span class="gap__t"><b>${fh(b.s-reach)}</b> open</span><span class="gap__plus">${icon("plus")}</span></button></li>`;
     const over=bs.filter(x=>x!==b&&x.s<b.e&&x.e>b.s&&!x.skip&&!b.skip);
     const dn=!!d.done[b.id],isNow=b===nowB,missed=past(b)&&!dn&&!b.skip;
     const tags=(isNow?`<span class="tag tag--now">Now</span>`:"")+pri.filter(p=>p.at===b.id).map(p=>`<span class="tag tag--ink">#${p.n}</span>`).join("")+
       (b.skip?`<span class="tag">Skipped</span>`:b.ev?`<span class="tag">From calendar</span>`:b.added?`<span class="tag">Added</span>`:b.ed?`<span class="tag">Changed</span>`:"");
     const moved=b.was&&(b.was.s!==b.s||b.was.e!==b.e);
     const usual=b.was&&!b.skip&&(b.was.a!==b.a||moved)?`<div class="meta">${b.was.a!==b.a?`Usually ${esc(b.was.a)}${moved?`, ${fmt(b.was.s)} to ${fmt(b.was.e)}`:""}`:`Usually ${fmt(b.was.s)} to ${fmt(b.was.e)}`}</div>`:"";
-    const cls=[b.skip?"is-skip":t&&dn?"is-done":t?"is-todo":"",past(b)?"past":"",isNow?"is-now":""].join(" ");
+    const cls=[b.skip?"is-skip":t&&dn?"is-done":t?"is-todo":"",past(b)?"past":"",isNow?"is-now":"",b.e-b.s<45?"is-short":""].join(" ");
+    // --m (minutes) sets the row's height, so a block's size on screen matches its share of the day
     evUntil(x=>x<=b.s);
-    rows+=`<li class="row bl ${cls}" style="--rs:${colB(b)}">${tmHtml(b.s)}<div class="bar"></div>
+    rows+=`<li class="row bl ${cls}" style="--rs:${colB(b)};--m:${b.e-b.s}">${tmHtml(b.s)}<div class="bar"></div>
       <div class="body" data-id="${b.id}" data-fk="b-${b.id}" tabindex="0" role="button" aria-haspopup="dialog">
         <div class="ttl">${esc(b.a)}</div>
         <div class="meta"><span><span class="vh">${fmt(b.s)} </span>until ${fmt(b.e)} · ${fh(b.e-b.s)}</span><span class="catn">· ${esc(b.c)}</span>${trips[b.id]?tripMeta(b,trips[b.id]):""}${tags}</div>
@@ -145,7 +146,7 @@ function draw(){
   });
   // lights out: open time up to bedtime, then the bedtime row itself (tap it to change)
   if(reach!==null)evUntil(x=>x<reach);
-  if(reach!==null&&bed-reach>=5)rows+=`<li class="gap${isToday&&bed<=nm?" past":""}"><button type="button" class="row gap__b" data-s="${reach}" data-e="${Math.min(bed,1440)}" data-fk="gap-${reach}" aria-label="Open time, ${fmt(reach)} to ${fmt(bed)}, ${fh(bed-reach)}. Add a block">${tmHtml(reach).replace('class="tm"','class="tm" style="color:var(--c-ink-3)"')}<span class="gap__rail"></span><span class="gap__t"><b>${fh(bed-reach)}</b> open</span><span class="gap__plus">${icon("plus")}</span></button></li>`;
+  if(reach!==null&&bed-reach>=5)rows+=`<li class="gap${isToday&&bed<=nm?" past":""}" style="--m:${Math.min(bed,1440)-reach}"><button type="button" class="row gap__b" data-s="${reach}" data-e="${Math.min(bed,1440)}" data-fk="gap-${reach}" aria-label="Open time, ${fmt(reach)} to ${fmt(bed)}, ${fh(bed-reach)}. Add a block">${tmHtml(reach).replace('class="tm"','class="tm" style="color:var(--c-ink-3)"')}<span class="gap__rail"></span><span class="gap__t"><b>${fh(bed-reach)}</b> open</span><span class="gap__plus">${icon("plus")}</span></button></li>`;
   const bedOv=t&&Number.isFinite(d.bed),late=bs.filter(b=>!b.skip&&b.e>bed);
   evUntil(()=>true);
   $("list").innerHTML=rows+`<li class="row end">${tmHtml(bed)}<div></div><div class="body" data-bed="1" data-fk="bed" tabindex="0" role="button" aria-haspopup="dialog" aria-label="Lights out at ${fmt(bed)}${bedOv?`, usually ${fmt(routineBed(st))}`:""}. Change">
@@ -157,6 +158,7 @@ function draw(){
   $("allday").hidden=!aev.length;
   $("allday").innerHTML=aev.length?`<span class="allday__l">All day</span>${aev.map(e=>`<span class="allday__e" style="--ev:${esc(e.col)}" title="${esc(e.cal)}">${esc(e.t)}</span>`).join("")}`:"";
   drawSug(d,bs,tev,bed,isToday,nm);
+  markClip();
 
   // progress panel
   const C=2*Math.PI*38;
@@ -173,6 +175,10 @@ function draw(){
     $("bal").innerHTML=CATS.map(([c])=>{const h=cm[c]||0,df=h-(bm[c]||0);return `<div class="cat"><i class="dot" style="background:${col(c)}"></i><b>${esc(c)}</b><span>${fh(h)} · ${tot?Math.round(h/tot*100):0}%</span><div class="tr"><i style="width:${tot?h/tot*100:0}%;background:${col(c)}"></i></div>${t&&df?`<div class="diff">${df>0?"+":"−"}${fh(Math.abs(df))} vs. your routine</div>`:""}</div>`}).join("")+`<div class="meta">${fh(tot)} planned between ${fmt(first)} and ${fmt(last)}.</div>`;
   }
 }
+
+// A block too short to show everything fades out at the bottom instead of growing past its share of the day.
+// Tapping it opens the editor, which shows the rest.
+function markClip(){document.querySelectorAll("#list .bl .body").forEach(n=>n.classList.toggle("is-clip",n.scrollHeight>n.clientHeight+1))}
 
 // A commute's line under its title: how, from where, and the live travel time when it doesn't fit the block.
 function tripMeta(b,g){
@@ -585,6 +591,21 @@ $("prev").onclick=()=>go(plusDays(cur,-1));
 $("next").onclick=()=>go(plusDays(cur,1));
 $("tdy").onclick=()=>go(today);
 $("mT").onclick=()=>{mode="t";render()};$("mD").onclick=()=>{mode="d";render()};
+/* ---------- light / dark ---------- */
+// The header button flips between light and dark and remembers it on this device (not synced: each
+// device has its own screen and system setting). Picking the same as the system forgets the choice,
+// so the planner follows the system again. index.html's head script does the applying.
+const TH=window.plannerTheme;
+const themeNow=()=>document.documentElement.getAttribute("data-theme")==="dark"?"dark":"light";
+const paintThemeB=()=>{const d=themeNow()==="dark";$("themeB").innerHTML=icon(d?"sun":"moon");$("themeB").setAttribute("aria-label",d?"Switch to light mode":"Switch to dark mode");$("themeB").title=d?"Light mode":"Dark mode"};
+$("themeB").onclick=()=>{
+  const next=themeNow()==="dark"?"light":"dark",root=document.documentElement;
+  try{if(next===TH.system())localStorage.removeItem(TH.key);else localStorage.setItem(TH.key,next)}catch(e){}
+  root.classList.add("is-theming");TH.apply();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove("is-theming")));
+};
+document.addEventListener("planner-theme",paintThemeB);paintThemeB();
+addEventListener("storage",ev=>{if(ev.key===TH.key)TH.apply()}); // another tab changed it
 const closeMenu=()=>ui.closeSheet($("menu"));
 $("menuB").onclick=()=>{const r=$("menuB").getBoundingClientRect();ui.openSheet($("menu"),{anchor:{x:r.right,y:r.bottom+6,right:true},focus:".menu__item:not(:disabled)"})};
 ui.roving($("menu").querySelector(".mlist"),"button");
