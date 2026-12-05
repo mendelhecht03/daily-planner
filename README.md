@@ -128,21 +128,18 @@ New here? **Build my routine** (a card at the top of a fresh planner, the ⋯ me
 - **Where it goes**: to the planner's own server, `ai-proxy/`, a Cloudflare Worker that holds the Claude API key and calls Claude. It checks you're signed in to the planner, stores nothing and doesn't log calendar data. By default Anthropic doesn't train its models on API traffic.
 - **Off until configured**: while `ai-config.js` sets `url: null`, nothing about it shows.
 
-### Turning it on (about 15 minutes)
+### Turning it on (about 15 minutes, all from a phone)
 
-You need: a Claude Console account with billing, a free Cloudflare account, and Node.js on your computer. Sign-in (Firebase) must already be on, since only signed-in people can use it.
+GitHub deploys the server for you (`.github/workflows/ai-proxy.yml`), so you only make two accounts and paste three values into GitHub. Sign-in (Firebase) must already be on, because only signed-in people can use it.
 
-1. **Claude API key**: sign up at [platform.claude.com](https://platform.claude.com), add a payment method under **Billing** (buy a small amount of credit, like $5), and under **Settings > Limits** set a monthly spend limit (like $5) so a bug or abuse can never cost more. Then **API keys > Create key**, name it `planner-ai`, and copy it.
-2. **Deploy the Worker** (from this repo, in a terminal):
-   ```
-   cd ai-proxy
-   npm install
-   npx wrangler login                          # opens Cloudflare in the browser
-   npx wrangler secret put ANTHROPIC_API_KEY   # paste the key when asked
-   npx wrangler deploy                         # prints https://planner-ai.YOUR-NAME.workers.dev
-   ```
-3. **Optional limits** in `ai-proxy/wrangler.toml`: `ALLOWED_EMAILS` (only these Google accounts can use it; good while it's just you), `DAILY_LIMIT` (default 5 a day per person, needs the `USAGE` KV namespace: `npx wrangler kv namespace create USAGE`, paste the id into `wrangler.toml`). Run `npx wrangler deploy` again after changes.
-4. Put the address in `ai-config.js`: `window.PLANNER_AI = { url: "https://planner-ai.YOUR-NAME.workers.dev/" };` and push.
+1. **Claude API key.** Go to [platform.claude.com](https://platform.claude.com) and sign up. Under **Billing**, add a card and buy a little credit ($5 is plenty). Under **Limits**, set a monthly spend limit (like $5). Then go to **API keys > Create key**, name it `planner-ai`, and copy it.
+2. **Cloudflare.** Sign up at [dash.cloudflare.com](https://dash.cloudflare.com) (free). Open **Workers & Pages** once, so it gives you a `workers.dev` subdomain, and copy the **Account ID** shown there. Then go to **My Profile > API Tokens > Create Token**, use the **Edit Cloudflare Workers** template, pick your account, and copy the token.
+3. **GitHub.** In this repo, go to **Settings > Secrets and variables > Actions > New repository secret** and add `ANTHROPIC_API_KEY`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Optionally, add `AI_ALLOWED_EMAILS` (your Google address) so only you can use it.
+4. **Deploy.** Go to **Actions > AI helper (deploy)**, open the latest run, and tap **Re-run all jobs**. It tests the Worker, deploys it, sets its secrets, creates the storage for the daily limit, checks that the server works, and writes its address into `ai-config.js`, which switches the feature on.
+
+Deploying from a computer instead: in `ai-proxy/`, run `npm install`, `npx wrangler login`, `npx wrangler secret put ANTHROPIC_API_KEY` and `npx wrangler deploy`. Then put the printed address in `ai-config.js`.
+
+Settings live in `ai-proxy/wrangler.toml`: `MODEL`, `EFFORT` and `DAILY_LIMIT` (5 a day per person).
 
 Check it with `https://planner-ai.YOUR-NAME.workers.dev/health`, which should say `"key":true`.
 

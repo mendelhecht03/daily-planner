@@ -10,13 +10,13 @@ ALLOWED_ORIGINS = "https://mendelhecht03.github.io"
 MODEL = "claude-opus-5-5"
 EFFORT = "medium"
 DAILY_LIMIT = "5"
-# Only these Google accounts may use it. Empty means anyone signed in to the planner.
-ALLOWED_EMAILS = ""
 
-# The API key is a secret, never in this file:  npx wrangler secret put ANTHROPIC_API_KEY
+# Secrets, never in this file (the GitHub workflow sets them from the repo's secrets):
+#   ANTHROPIC_API_KEY   the Claude API key
+#   ALLOWED_EMAILS      optional: only these Google accounts may use it (comma-separated)
 #
-# Optional per-person daily limit. Create the namespace with  npx wrangler kv namespace create USAGE
-# and paste the id it prints below, then uncomment.
+# The per-person daily limit uses a KV namespace. The workflow creates one and adds it at deploy time.
+# Deploying by hand: npx wrangler kv namespace create USAGE, then paste the id below and uncomment.
 # [[kv_namespaces]]
 # binding = "USAGE"
 # id = "PASTE_ID_HERE"
