@@ -5,14 +5,21 @@
 const DP=window.DP=window.DP||{};
 
 /* ---------- categories and the starter routine ---------- */
-const CATS=[["Deep Work","--c-cat-deep"],["Meetings & Admin","--c-cat-meet"],["Health & Routine","--c-cat-health"],["Personal & Rest","--c-cat-pers"],["Buffer / Open","--c-cat-buf"]];
-// Categories are switched off for now: their saved data is kept, but blocks are drawn in one neutral colour,
-// the editor hides the picker and the hours-by-category panel is hidden. Set CATS_ON to true to bring them back.
-const CATS_ON=false;
-const col=c=>CATS_ON?`var(${(CATS.find(x=>x[0]===c)||CATS[4])[1]})`:"var(--c-block)";
+// Built-in categories: [name, colour token]. Your own categories (st.cats, a list of {n: name, col: "#hex"}) are
+// added after these by setCats(), so CATS always holds the full list. DEF is the category a new block starts in.
+const CATS0=[["Work","--c-cat-work"],["Study","--c-cat-study"],["Deep Work","--c-cat-deep"],["Meetings & Admin","--c-cat-meet"],["Health & Routine","--c-cat-health"],["Personal & Rest","--c-cat-pers"],["Buffer / Open","--c-cat-buf"]];
+const CATS=CATS0.slice(),DEF="Buffer / Open";
+const setCats=list=>{CATS.length=CATS0.length;(list||[]).forEach(c=>{if(c&&c.n&&!CATS.some(x=>x[0]===c.n))CATS.push([c.n,c.col])})};
+// Colours handed out to new categories, in turn, skipping ones already in use.
+const CAT_COLS=["#c2255c","#2f9e44","#1c7ed6","#f08c00","#0c8599","#862e9c","#e03131","#66a80f","#5c7cfa","#a0522d"];
+const nextCatCol=list=>CAT_COLS.find(c=>!(list||[]).some(x=>x.col===c))||CAT_COLS[(list||[]).length%CAT_COLS.length];
+const CATS_ON=true;
+const col=c=>{if(!CATS_ON)return "var(--c-block)";const v=(CATS.find(x=>x[0]===c)||CATS.find(x=>x[0]===DEF))[1];return v.startsWith("--")?`var(${v})`:v};
 // A block's colour: commutes always have their own, whatever the categories say.
 const colB=b=>b.k==="commute"?"var(--c-commute)":col(b.c);
 const R=[["Morning Routine & Hydration",2,"No screens for first 20 mins"],["Exercise / Workout",2],["Shower & Breakfast",2],["Commute / Morning Prep",4],["Email & Daily Planning",1,"Review top 3 priorities"],["Deep Work Block 1",0,"Focus on #1 priority"],["Deep Work Block 1",0],["Deep Work Block 1",0],["Deep Work Block 1",0],["Short Break / Stretch",4],["Team Standup & Syncs",1],["Team Standup & Syncs",1],["Lunch & Walk",2,"Step away from desk"],["Lunch & Walk",2],["Meetings & Collaboration",1],["Meetings & Collaboration",1],["Deep Work Block 2",0],["Deep Work Block 2",0],["Deep Work Block 2",0],["Buffer & Admin Catch-up",4],["Admin, Inbox Zero & Wrap-up",1],["Admin, Inbox Zero & Wrap-up",1],["Shutdown & Tomorrow Prep",1],["Evening Walk / Decompress",2],["Dinner",2],["Dinner",2],["Personal & Family Time",3],["Personal & Family Time",3],["Personal & Family Time",3],["Reading / Leisure",3],["Wind-Down Routine",2],["Screen-Free / Prep for Sleep",3]];
+// The starter routine's categories, by the index each row above uses.
+const R_CATS=["Deep Work","Meetings & Admin","Health & Routine","Personal & Rest",DEF];
 const DAY0=360,DAY1=1320; // 6 AM and 10 PM: the ribbon always shows at least this span
 // Fields a day can change on a routine block. k is the block's type ("commute", or empty for a normal block).
 // A commute has a destination (l, lp: its name and Google place id), a start (f: "" for Home, "here" for
@@ -51,7 +58,7 @@ function mergeSlots(rows){
     else out.push({s,e:s+30,a:r.a,c:r.c,n:r.n||""})});
   return out;
 }
-const seed=()=>({v:2,nid:1,base:mergeSlots(R.map(r=>({a:r[0],c:CATS[r[1]][0],n:r[2]||""}))).map((b,i)=>({id:"r"+i,...b})),days:{}});
+const seed=()=>({v:2,nid:1,base:mergeSlots(R.map(r=>({a:r[0],c:R_CATS[r[1]],n:r[2]||""}))).map((b,i)=>({id:"r"+i,...b})),days:{}});
 // The blocks a day actually shows: the routine with the day's changes laid over it, plus blocks added just for that day.
 function eff(base,d,withDay){
   const out=[];
@@ -93,7 +100,7 @@ function migrate(old){
 function load(raw){
   let s=null;try{s=JSON.parse(raw)}catch(e){}
   if(!s||typeof s!=="object"||!Array.isArray(s.base))return null;
-  s.base=s.base.filter(b=>b&&typeof b==="object"&&b.id&&Number.isFinite(b.s)&&Number.isFinite(b.e)).map(b=>({...b,a:String(b.a??""),c:String(b.c??CATS[4][0]),n:String(b.n??"")}));
+  s.base=s.base.filter(b=>b&&typeof b==="object"&&b.id&&Number.isFinite(b.s)&&Number.isFinite(b.e)).map(b=>({...b,a:String(b.a??""),c:String(b.c??DEF),n:String(b.n??"")}));
   if(!s.days||typeof s.days!=="object"||Array.isArray(s.days))s.days={};
   if(s.home&&!(typeof s.home==="object"&&s.home.lp))delete s.home;
   let max=0;const seen=id=>{const m=/^b(\d+)/.exec(id||"");if(m)max=Math.max(max,+m[1])};
@@ -102,6 +109,8 @@ function load(raw){
   if("bed" in s&&!Number.isFinite(s.bed))delete s.bed;
   // calendar subscriptions: {id, kind: "ics" | "file" | "google", n: name, col: colour, u: link, g: Google calendar id, off}
   if("cals" in s){s.cals=Array.isArray(s.cals)?s.cals.filter(c=>c&&typeof c==="object"&&c.id&&/^(ics|file|google)$/.test(c.kind)).map(c=>({...c,n:String(c.n??"Calendar"),col:/^#[0-9a-f]{3,8}$/i.test(c.col)?c.col:"#5d6068"})):[];if(!s.cals.length)delete s.cals}
+  // your own categories: {n: name, col: "#hex"}
+  if("cats" in s){const seen=new Set(CATS0.map(c=>c[0]));s.cats=Array.isArray(s.cats)?s.cats.filter(c=>c&&typeof c==="object"&&typeof c.n==="string"&&c.n.trim()).map(c=>({n:c.n.trim().slice(0,40),col:/^#[0-9a-f]{3,8}$/i.test(c.col)?c.col:"#8d939b"})).filter(c=>!seen.has(c.n)&&seen.add(c.n)):[];if(!s.cats.length)delete s.cats}
   return s;
 }
 // Make a stored day safe to use, filling in anything missing.
@@ -176,6 +185,6 @@ const store={
   keys:{state:LS,undo:LSH,legacy:LS1}
 };
 
-Object.assign(DP,{CATS,CATS_ON,col,colB,DAY0,DAY1,F,esc,fmt,short,fh,hhmm,toMin,key,parse,todayK,plusDays,nowMin,dayName,relName,
+Object.assign(DP,{CATS,CATS0,DEF,setCats,nextCatCol,CATS_ON,col,colB,DAY0,DAY1,F,esc,fmt,short,fh,hhmm,toMin,key,parse,todayK,plusDays,nowMin,dayName,relName,
   blank,blankPri,seed,normBed,routineBed,bedOf,eff,migrate,load,repairDay,isEmptyDay,makeOps,own,store});
 })();

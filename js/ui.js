@@ -28,6 +28,7 @@ const P={
   car:'<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 002 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
   transit:'<path d="M8 3.1V7a4 4 0 008 0V3.1"/><path d="M9 15l-1-1M15 15l1-1"/><path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0116 0v4c0 2.8-2.2 5-5 5z"/><path d="M8 19l-2 3M16 19l2 3"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  tag:'<path d="M3.5 12.1V4.5a1 1 0 011-1h7.6a1 1 0 01.7.3l7.7 7.7a1 1 0 010 1.4l-7.6 7.6a1 1 0 01-1.4 0l-7.7-7.7a1 1 0 01-.3-.7z"/><circle cx="8" cy="8" r="1.4"/>',
   home:'<path d="M4 10.5L12 4l8 6.5V19a1 1 0 01-1 1h-4.5v-5.5h-5V20H5a1 1 0 01-1-1z"/>',
   // calendars and suggestions
   cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
@@ -165,12 +166,12 @@ function confirmSheet({title,body,ok="OK",danger=false,back}){
 }
 
 /* ---------- picker (replaces <select>) ---------- */
-// options: [{value,label,sub}] -> resolves with the chosen value, or undefined if dismissed
+// options: [{value,label,sub,dot}] (dot: a colour swatch before the label) -> resolves with the chosen value, or undefined if dismissed
 function pick({title,options,value,back}){
   return new Promise(res=>{
     let out;
     const d=tempSheet(title,`<div class="sheet__hd"><h2 class="sheet__title">${esc(title)}</h2></div>
-      <div class="lb" role="listbox" aria-label="${esc(title)}">${options.map((o,i)=>`<div class="lb__opt" role="option" tabindex="-1" data-i="${i}" aria-selected="${o.value===value}"><span>${esc(o.label)}${o.sub?`<small>${esc(o.sub)}</small>`:""}</span>${icon("check")}</div>`).join("")}</div>`);
+      <div class="lb" role="listbox" aria-label="${esc(title)}">${options.map((o,i)=>`<div class="lb__opt" role="option" tabindex="-1" data-i="${i}" aria-selected="${o.value===value}"><span${o.dot?' class="lb__dot"':""}>${o.dot?`<i class="dot" style="background:${o.dot}" aria-hidden="true"></i>`:""}<span>${esc(o.label)}${o.sub?`<small>${esc(o.sub)}</small>`:""}</span></span>${icon(o.icon||"check",o.icon?"i--"+o.icon:"")}</div>`).join("")}</div>`);
     const lb=d.querySelector(".lb"),opts=[...lb.children];
     let at=Math.max(0,options.findIndex(o=>o.value===value));
     const move=j=>{at=(j+opts.length)%opts.length;opts.forEach((o,k)=>o.tabIndex=k===at?0:-1);opts[at].focus();opts[at].scrollIntoView({block:"nearest"})};
@@ -184,6 +185,27 @@ function pick({title,options,value,back}){
     d.addEventListener("sheetclosed",()=>res(out));
     openSheet(d,{back,focus:`.lb__opt[data-i="${at}"]`});
     opts[at].scrollIntoView({block:"center"});
+  });
+}
+
+/* ---------- ask for a line of text ---------- */
+// Resolves with the trimmed text, or undefined if dismissed. check(text) can return an error message to show.
+function ask({title,label,value="",ok="Save",placeholder="",max=40,check,back}){
+  return new Promise(res=>{
+    let out;
+    const d=tempSheet(title,`<form class="ask" novalidate><div class="sheet__hd"><h2 class="sheet__title">${esc(title)}</h2></div>
+      <label class="field"><span class="field__label">${esc(label)}</span><input class="input" type="text" maxlength="${max}" autocomplete="off" enterkeyhint="done" placeholder="${esc(placeholder)}" value="${esc(value)}"></label>
+      <p class="ed__err" role="alert"></p>
+      <div class="sheet__ft"><button type="button" class="btn grow" data-no>Cancel</button><button type="submit" class="btn btn--primary grow">${esc(ok)}</button></div></form>`);
+    const f=d.querySelector("form"),inp=f.querySelector("input"),er=f.querySelector(".ed__err");
+    f.addEventListener("submit",ev=>{ev.preventDefault();const v=inp.value.trim();
+      const m=!v?"Type a name first.":check&&check(v);
+      if(m){er.textContent=m;inp.setAttribute("aria-invalid","true");inp.focus();return}
+      out=v;closeSheet(d)});
+    inp.addEventListener("input",()=>{er.textContent="";inp.removeAttribute("aria-invalid")});
+    f.querySelector("[data-no]").addEventListener("click",()=>closeSheet(d));
+    d.addEventListener("sheetclosed",()=>res(out));
+    openSheet(d,{back,focus:"input"});
   });
 }
 
@@ -243,5 +265,5 @@ function toast(msg,{undo=null,ms}={}){
 }
 function hideToast(){document.getElementById("toast").classList.remove("is-on")}
 
-DP.ui={icon,openSheet,closeSheet,menu,confirm:confirmSheet,pick,time,toast,hideToast,roving};
+DP.ui={icon,openSheet,closeSheet,menu,confirm:confirmSheet,pick,ask,time,toast,hideToast,roving};
 })();

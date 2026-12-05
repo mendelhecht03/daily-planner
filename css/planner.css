@@ -193,6 +193,8 @@ aside{display:grid;gap:var(--s-5)}
 .cat .tr{grid-column:2/4;height:6px;background:var(--c-line);border-radius:3px;overflow:hidden}
 .cat .tr i{display:block;height:100%}
 .diff{font-size:var(--t-xs);color:var(--c-ink-2);grid-column:2/4}
+#fC>span{display:flex;align-items:center;gap:var(--s-2);min-width:0}
+#fC>span>.dot{flex:none}
 .no-cats .catn,.no-cats #pB,.no-cats #fCL{display:none!important}
 
 /* ---------- editor sheet ---------- */
