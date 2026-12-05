@@ -6,6 +6,7 @@ const {CATS,CATS_ON,col,colB,DAY0,DAY1,esc,fmt,short,fh,hhmm,todayK,plusDays,now
 const {icon}=ui,CM=window.DP.commute,CAL=window.DP.cal;
 const $=id=>document.getElementById(id);
 const LS=store.keys.state,LS1=store.keys.legacy,LSH=store.keys.undo,HMAX=20;
+const RIB_MIN=360; // the ribbon never shows less than six hours, so a single short block still reads as part of a day
 
 /* ---------- state ---------- */
 let st=load(store.get(LS));
@@ -64,16 +65,21 @@ function draw(){
     :t?(nCh?`${nCh} block${nCh>1?"s":""} changed from your routine. A dot on the ribbon marks each one.`:`Tap a block to change it for this day only. ${matchMedia("(pointer:fine)").matches?"Right-click":"Press and hold"} for more, like Skip or Delete.`)
     :"The routine every new day starts from. Changes apply to days you haven't changed.";
 
-  // ribbon: always 6 AM to 10 PM at least, wider for earlier or later blocks, and today it always includes now
+  // ribbon: fitted to the planned blocks (see below), and today it always includes now
   const pri=d.pri.map((p,i)=>({...p,n:i+1})).filter(p=>p.t&&p.at!=="");
   // calendar events (My day only): ones already added as blocks show as those blocks instead
   const evs=t?CAL.eventsOn(st,cur):[],taken=new Set(bs.filter(b=>b.ev).map(b=>b.ev));
   const tev=evs.filter(e=>!e.all&&!taken.has(e.id)),aev=evs.filter(e=>e.all);
   shownEv=new Map(evs.map(e=>[e.id,e]));
   const bed=bedOf(st,d,t);
-  let lo=Math.min(DAY0,...bs.map(b=>Math.floor(b.s/60)*60),...tev.map(e=>Math.floor(e.s/60)*60)),hi=Math.max(DAY1,Math.ceil(bed/60)*60,...bs.map(b=>Math.ceil(b.e/60)*60),...tev.map(e=>Math.ceil(e.e/60)*60));
+  // the ribbon fits what's planned (an hour of room on each side, at least RIB_MIN wide) rather than always
+  // spanning 6 AM to 10 PM, so a morning-only day isn't squeezed into one corner. Today it also always includes now.
+  const ts=[...bs,...tev];
+  let lo=ts.length?Math.floor(Math.min(...ts.map(x=>x.s))/60)*60-60:DAY0,hi=ts.length?Math.ceil(Math.max(...ts.map(x=>x.e))/60)*60+60:DAY1;
   const dk=t?cur:today,trips={};if(CM.on)bs.forEach(b=>{if(b.k==="commute")trips[b.id]=CM.trip(b,st.home,dk)});
-  if(isToday){lo=Math.min(lo,Math.floor(nm/60)*60);hi=Math.max(hi,Math.min(1440,Math.floor(nm/60)*60+60))}
+  if(isToday){lo=Math.min(lo,Math.floor(nm/60)*60);hi=Math.max(hi,Math.floor(nm/60)*60+60)}
+  if(hi-lo<RIB_MIN){const add=RIB_MIN-(hi-lo);lo-=Math.floor(add/120)*60;hi+=add-Math.floor(add/120)*60}
+  if(lo<0){hi-=lo;lo=0}if(hi>1440){lo=Math.max(0,lo-(hi-1440));hi=1440}
   const span=hi-lo,pos=m=>(m-lo)/span*100;
   $("rib").innerHTML=bs.map(b=>{const dn=d.done[b.id];
     const c=b.skip?"is-skip":t&&dn?"is-done":t?"is-todo":"";
