@@ -100,6 +100,8 @@ function load(raw){
   s.base.forEach(b=>seen(b.id));Object.values(s.days).forEach(d=>d&&Array.isArray(d.add)&&d.add.forEach(b=>seen(b&&b.id)));
   if(!Number.isFinite(s.nid)||s.nid<=max)s.nid=max+1;
   if("bed" in s&&!Number.isFinite(s.bed))delete s.bed;
+  // calendar subscriptions: {id, kind: "ics" | "file" | "google", n: name, col: colour, u: link, g: Google calendar id, off}
+  if("cals" in s){s.cals=Array.isArray(s.cals)?s.cals.filter(c=>c&&typeof c==="object"&&c.id&&/^(ics|file|google)$/.test(c.kind)).map(c=>({...c,n:String(c.n??"Calendar"),col:/^#[0-9a-f]{3,8}$/i.test(c.col)?c.col:"#5d6068"})):[];if(!s.cals.length)delete s.cals}
   return s;
 }
 // Make a stored day safe to use, filling in anything missing.
@@ -132,7 +134,7 @@ function makeOps(st,d,inDay){
     if(d.add.some(b=>b.id===id))d.add=d.add.filter(b=>b.id!==id);else d.ov[id]={hide:true};
     delete d.done[id];
   }
-  function add(f){const b={id:nid(),s:f.s,e:f.e,a:f.a,c:f.c,n:f.n||""};CF.forEach(k=>{if(f[k])b[k]=f[k]});if(f.skip)b.skip=true;if(inDay&&f.of)b.of=f.of;(inDay?d.add:st.base).push(b);return b.id}
+  function add(f){const b={id:nid(),s:f.s,e:f.e,a:f.a,c:f.c,n:f.n||""};CF.forEach(k=>{if(f[k])b[k]=f[k]});if(f.skip)b.skip=true;if(inDay&&f.of)b.of=f.of;if(inDay&&f.ev)b.ev=f.ev;(inDay?d.add:st.base).push(b);return b.id}
   // Make room for s..e: blocks it fully covers go, blocks it cuts into are shortened, a block it lands inside is split in two.
   function carve(s,e,keep){
     list().forEach(y=>{if(y.id===keep||y.s>=e||y.e<=s)return;

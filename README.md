@@ -81,6 +81,45 @@ Google requires a billing account even for free usage, but each API has a free m
 
 The key is public, like the Firebase config: anyone can read it from the site. The website restriction stops other sites from using it in a browser, the API restriction limits it to these two APIs, and the daily caps limit what anyone could run up even by faking the site's address.
 
+## Calendars
+
+The calendar button in the header opens **Calendars**, where you can add:
+
+- **A calendar link** (`.ics` or `webcal://`): a work calendar, a class timetable, a team's fixtures, holidays. It refreshes by itself every 30 minutes while the planner is open.
+- **An .ics file**: imported once. Its events stay on the device you imported it on (the calendar's name and colour sync; other devices offer to import the file there too).
+- **Google Calendar**: connects with the same Google account you sign in with and adds the calendars you have switched on in Google Calendar.
+
+In **My day**, events show between your blocks with a dotted bar in the calendar's colour, as a thin band along the bottom of the ribbon, and all-day events as chips above the schedule. Tap **+** on an event to put it into your day as a block (it makes room the same way the editor does, and Undo puts things back), or tap the event to open the editor filled in and change it first. An added event shows "From calendar".
+
+**Ideas for your open time** (next to Top 3) suggests things to slot in, each with a time that fits:
+
+- calendar events that fit in open time,
+- Top 3 items that don't have a time yet (adding one also pins it),
+- things you've added yourself on at least 2 of the last 28 days, near the time you usually do them.
+
+Blocks named like spare time ("Buffer", "Open", "Free") count as open for ideas. Tap × to hide an idea for that day.
+
+### Calendar links and the proxy
+
+A web page can only read a calendar link if the calendar's server allows it, and Google, Outlook and iCloud don't. Those links need a small proxy. Without one, the planner says so and suggests importing the file instead.
+
+The proxy is `calendar-proxy/worker.js`, a Cloudflare Worker on the free plan (100,000 requests a day). It only answers this site, only fetches with GET and only passes back real calendar files. Your calendar links go through it, so use your own rather than a public CORS proxy: private ("secret address") links would otherwise go to a stranger's server.
+
+1. Sign up at [dash.cloudflare.com](https://dash.cloudflare.com) (free).
+2. **Workers & Pages > Create > Create Worker**, name it `planner-calendars`, **Deploy**.
+3. **Edit code**, replace everything with `calendar-proxy/worker.js`, **Deploy**.
+4. Put its address in `calendar-config.js`: `window.PLANNER_CAL = { proxy: "https://planner-calendars.YOUR-NAME.workers.dev/" };` and push.
+
+### Turning on Google Calendar (about 5 minutes)
+
+It uses the Firebase project's Google sign-in with read-only calendar access (`calendar.readonly`).
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), pick the Firebase project (`daily-planner-pufbm`).
+2. **APIs & Services > Library**: search for **Google Calendar API** and **Enable** it.
+3. **APIs & Services > OAuth consent screen** (Google Auth Platform): under **Data access**, add the scope `.../auth/calendar.readonly`. Under **Audience**, leave it in **Testing** and add your Google address as a test user.
+
+While the app is in Testing, Google shows an "unverified app" screen the first time you connect; that's expected for a personal app (verification is only needed to open it to the public). Google gives the planner an access token that lasts an hour. Events fetched in that hour stay on the device; after it, the calendar says "reconnect Google to refresh" and one tap (a pop-up) refreshes it. Calendar access is never stored in the cloud.
+
 ## Controlling it from an AI assistant
 
 `mcp/` is an MCP server that lets Claude (or any MCP app) read and change the planner: blocks, the routine, check marks and Top 3. It signs in with the same Google account and writes to the same cloud copy, so changes show up live on every device. See [mcp/README.md](mcp/README.md) for setup.
@@ -92,6 +131,7 @@ The key is public, like the Firebase config: anyone can read it from the site. T
 - `css/components.css`: shared controls built only from tokens (buttons, segmented control, fields, pickers, switch, check, tag, sheet, menu, list picker, time wheel, toast, focus ring, scrollbars).
 - `css/planner.css`: the planner's own layout (header, day ribbon, schedule, panels).
 - `js/core.js`: data model, formatting, dates and the `store` storage wrapper (no DOM).
+- `js/calendar.js`: calendars: reading .ics links and files (with `vendor/ical.js`, Mozilla's ical.js, MPL-2.0), Google Calendar, the device cache of events, and the Calendars sheet. `calendar-config.js` holds the proxy address.
 - `js/commute.js`: places and travel times (Google Places search, Routes travel time, the device cache, and the legs of a day). `maps-config.js` holds the key.
 - `js/ui.js`: component behaviour, with keyboard and screen-reader support: bottom sheets (a centred dialog on wide screens), action menus, a picker that replaces `<select>`, a time wheel that replaces `<input type=time>`, a confirm sheet and the toast.
 - `js/app.js`: state, rendering and events. It sets `window.planner` (`store`, `state()`, `replace()`, `ui`, `closeMenu()`) for the sync layer.
