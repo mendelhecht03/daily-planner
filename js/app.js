@@ -179,12 +179,16 @@ function draw(){
 // Size the schedule by time, like a calendar: each block and open-time row is PPM pixels a minute tall (30 min is
 // 72px, 1 h is 144px), but never shorter than what it needs to show its details. When a row grows for its details,
 // every longer row stays at least STEP taller than it, so a shorter block never looks bigger than a longer one.
-const PPM=2.4,STEP=6;
+const PPM=2.4,STEP=6,GAP_MAX=40,LONG_MAX=240;
 function sizeRows(){
   const rows=[...document.querySelectorAll("#list>li[data-m]")];
   rows.forEach(r=>r.style.minHeight="");
-  const it=rows.filter(r=>r.offsetParent).map(r=>({r,m:+r.dataset.m,h:Math.max(r.offsetHeight,Math.round(r.dataset.m*PPM))}))
-    .sort((a,b)=>a.m-b.m);
+  // open time is drawn to scale up to 40 minutes (96px) and no taller, so a free afternoon doesn't push the rest of the day
+  // off the screen; its label still says how long it is
+  rows.filter(r=>r.offsetParent&&r.classList.contains("gap")).forEach(r=>r.style.minHeight=Math.max(r.offsetHeight,Math.round(Math.min(+r.dataset.m,GAP_MAX)*PPM))+"px");
+  // blocks and events: to scale up to four hours (576px), never shorter than their details, and longer is never shorter
+  const it=rows.filter(r=>r.offsetParent&&!r.classList.contains("gap")).map(r=>({r,m:Math.min(+r.dataset.m,LONG_MAX)}))
+    .map(x=>({...x,h:Math.max(x.r.offsetHeight,Math.round(x.m*PPM))})).sort((a,b)=>a.m-b.m);
   let below=0;
   for(let i=0;i<it.length;){let j=i,top=below;
     for(;j<it.length&&it[j].m===it[i].m;j++){it[j].h=Math.max(it[j].h,below?below+STEP:0);top=Math.max(top,it[j].h)}
