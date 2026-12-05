@@ -170,6 +170,11 @@ html,button,[role=button],.sheet,.lb,.wheel__col{touch-action:manipulation}
 .lb__opt[aria-selected=true]{background:var(--c-surface);font-weight:600}
 .lb__opt[aria-selected=true] .i{opacity:1}
 @media (hover:hover){.lb__opt:hover{background:var(--c-surface)}}
+.lb__dot{display:flex;align-items:center;gap:var(--s-3);min-width:0}
+.lb__dot>.dot{flex:none}
+.lb__opt>.i--plus{color:var(--c-ink-2);opacity:1}
+.ask{display:grid;gap:var(--s-4)}
+.ask .ed__err:empty{display:none}
 .lb__opt.is-active{outline:2px solid var(--c-focus);outline-offset:-2px}
 
 /* ---------- time wheel ---------- */

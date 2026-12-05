@@ -1,7 +1,7 @@
 /* The planner: state, rendering and event wiring. Builds on DP (core.js) and DP.ui (ui.js). */
 (function(){
 "use strict";
-const {CATS,CATS_ON,col,colB,DAY0,DAY1,esc,fmt,short,fh,hhmm,todayK,plusDays,nowMin,dayName,relName,
+const {CATS,CATS0,DEF,setCats,nextCatCol,CATS_ON,col,colB,DAY0,DAY1,esc,fmt,short,fh,hhmm,todayK,plusDays,nowMin,dayName,relName,
   blank,seed,normBed,routineBed,bedOf,eff,migrate,load,repairDay,isEmptyDay,makeOps,own,store,ui}=window.DP;
 const {icon}=ui,CM=window.DP.commute,CAL=window.DP.cal;
 const $=id=>document.getElementById(id);
@@ -33,6 +33,7 @@ $("menuB").innerHTML=icon("more");$("calB").innerHTML=icon("cal");$("prev").inne
 $("dX").innerHTML=icon("x");$("addB").innerHTML=icon("plus")+"<span>Add a block</span>";
 $("fF").insertAdjacentHTML("beforeend",icon("clock"));$("fU").insertAdjacentHTML("beforeend",icon("clock"));$("fC").insertAdjacentHTML("beforeend",icon("chevD"));
 $("undoM").innerHTML=icon("undo")+"<span>Undo last change</span>";
+$("catM").innerHTML=icon("tag")+"<span>Categories</span>";$("catM").hidden=!CATS_ON;
 document.body.classList.toggle("no-cats",!CATS_ON);
 $("fP").insertAdjacentHTML("beforeend",icon("chevD"));$("fO").insertAdjacentHTML("beforeend",icon("chevD"));
 $("fK").lastElementChild.insertAdjacentHTML("afterbegin",icon("transit"));
@@ -46,6 +47,7 @@ function render(){
   if(fk){const n=document.querySelector(`[data-fk="${fk}"]`);if(n&&n!==a){n.focus({preventScroll:true});if(sel&&n.setSelectionRange)n.setSelectionRange(...sel)}}
 }
 function draw(){
+  setCats(st.cats);
   const d=D(),bs=blocks(),t=isT(),isToday=t&&cur===today,nm=nowMin();
   // header
   $("mT").setAttribute("aria-pressed",t);$("mD").setAttribute("aria-pressed",!t);
@@ -173,7 +175,8 @@ function draw(){
     const cm=sum(bs),bm=sum(eff(st.base,d,false)),tot=Object.values(cm).reduce((a,b)=>a+b,0);
     const first=live.length?Math.min(...live.map(b=>b.s)):DAY0,last=live.length?Math.max(...live.map(b=>b.e)):DAY1;
     $("balH").textContent=t?"Where this day's hours go":"Where a default day goes";
-    $("bal").innerHTML=CATS.map(([c])=>{const h=cm[c]||0,df=h-(bm[c]||0);return `<div class="cat"><i class="dot" style="background:${col(c)}"></i><b>${esc(c)}</b><span>${fh(h)} · ${tot?Math.round(h/tot*100):0}%</span><div class="tr"><i style="width:${tot?h/tot*100:0}%;background:${col(c)}"></i></div>${t&&df?`<div class="diff">${df>0?"+":"−"}${fh(Math.abs(df))} vs. your routine</div>`:""}</div>`}).join("")+`<div class="meta">${fh(tot)} planned between ${fmt(first)} and ${fmt(last)}.</div>`;
+    // only the categories this day or the routine actually uses, so a long list of your own doesn't crowd the panel
+    $("bal").innerHTML=CATS.filter(([c])=>cm[c]||bm[c]).map(([c])=>{const h=cm[c]||0,df=h-(bm[c]||0);return `<div class="cat"><i class="dot" style="background:${col(c)}"></i><b>${esc(c)}</b><span>${fh(h)} · ${tot?Math.round(h/tot*100):0}%</span><div class="tr"><i style="width:${tot?h/tot*100:0}%;background:${col(c)}"></i></div>${t&&df?`<div class="diff">${df>0?"+":"−"}${fh(Math.abs(df))} vs. your routine</div>`:""}</div>`}).join("")+`<div class="meta">${fh(tot)} planned between ${fmt(first)} and ${fmt(last)}.</div>`;
   }
 }
 
@@ -223,7 +226,7 @@ function evRow(e,bs,isToday,nm,tmHtml){
 const evByKey=k=>[...shownEv.values()].find(e=>evKey(e.id)===k);
 // Put something into the day as a block, making room for it like the editor does. Undo puts it all back.
 function addToDay({s,e,a,n="",ev},msg,pin){
-  push();const o=ops("t");o.carve(s,e,null);const id=o.add({s,e,a,c:CATS[4][0],n,ev});
+  push();const o=ops("t");o.carve(s,e,null);const id=o.add({s,e,a,c:DEF,n,ev});
   if(pin!=null&&D().pri[pin])D().pri[pin].at=id;
   tidyPins(D());st.seen=true;save();render();toast(msg);
   const el=document.querySelector(`.body[data-id="${id}"]`);if(el&&!sheetOpen())el.focus({preventScroll:true});
@@ -344,7 +347,7 @@ function openEd(id,gap){
   $("dH").textContent=b?(t?"Change this block":"Change a routine block"):(t?"Add a block":"Add to your routine");
   $("dS").textContent=b?`${fmt(b.s)} to ${fmt(b.e)}${t?", "+when:""}`:t?`Just for ${when}, unless you switch on the option below`:"Every day you haven't changed";
   $("fA").value=b?b.a:gap&&gap.a||"";$("fN").value=b?b.n||"":gap&&gap.n||"";ed.ev=!b&&gap&&gap.ev||"";$("fA").removeAttribute("aria-invalid");
-  ed.c=b?b.c:CATS[4][0];$("fC").firstChild.textContent=ed.c;
+  ed.c=b?b.c:DEF;paintCat();
   // commute fields (only shown for a commute, and only once Google Maps is set up)
   ed.k=b&&b.k==="commute"?"commute":"";ed.l=b?b.l||"":"";ed.lp=b?b.lp||"":"";ed.f=b?b.f||"":"";ed.fl=b?b.fl||"":"";ed.flp=b?b.flp||"":"";
   ed.m=b&&CM.modeOf(b.m)?b.m:CM.lastMode();ed.fixedE=!!b;ed.autoName=!b&&!ed.ev;
@@ -376,10 +379,40 @@ async function pickTime(which){
 }
 $("fF").addEventListener("click",()=>pickTime("s"));
 $("fU").addEventListener("click",()=>pickTime("e"));
+const paintCat=()=>{$("fC").firstChild.innerHTML=`<i class="dot" style="background:${col(ed.c)}" aria-hidden="true"></i>${esc(ed.c)}`};
+const NEWCAT="\u0000new";
 $("fC").addEventListener("click",async()=>{
-  const v=await ui.pick({title:"Category",value:ed.c,options:CATS.map(([c])=>({value:c,label:c})),back:$("fC")});
-  if(v!==undefined){ed.c=v;$("fC").firstChild.textContent=v}
+  setCats(st.cats);
+  const opts=CATS.map(([c])=>({value:c,label:c,dot:col(c)}));
+  // a block can be in a category you've since removed: keep it listed so it still shows as chosen
+  if(!CATS.some(x=>x[0]===ed.c))opts.push({value:ed.c,label:ed.c,dot:col(ed.c),sub:"Removed"});
+  opts.push({value:NEWCAT,label:"New category…",icon:"plus"});
+  const v=await ui.pick({title:"Category",value:ed.c,options:opts,back:$("fC")});
+  if(v===NEWCAT){const n=await newCat($("fC"));if(n){ed.c=n;paintCat()}}
+  else if(v!==undefined&&ed){ed.c=v;paintCat()}
 });
+// Make one of your own categories. Resolves with its name, or undefined if you cancel.
+async function newCat(back){
+  const n=await ui.ask({title:"New category",label:"Name",placeholder:"For example, Side project",ok:"Add category",back,
+    check:v=>CATS.some(([c])=>c.toLowerCase()===v.toLowerCase())?"You already have a category with that name.":""});
+  if(!n)return;
+  const list=st.cats||[];push();st.cats=[...list,{n,col:nextCatCol(list)}];setCats(st.cats);save();render();
+  toast(`Added the “${n}” category`);
+  return n;
+}
+// Remove one of your own categories. Blocks in it move to Buffer / Open; Undo brings it all back.
+function removeCat(n){
+  push();st.cats=(st.cats||[]).filter(c=>c.n!==n);if(!st.cats.length)delete st.cats;
+  const fix=b=>{if(b&&b.c===n)b.c=DEF};
+  st.base.forEach(fix);Object.values(st.days).forEach(d=>{if(!d)return;(d.add||[]).forEach(fix);Object.values(d.ov||{}).forEach(fix)});
+  setCats(st.cats);save();render();toast(`Removed “${n}”. Its blocks are now in ${DEF}`);
+}
+function catsMenu(back){
+  const mine=st.cats||[];
+  ui.menu({title:mine.length?"Your categories":"Categories",back,items:[
+    {label:"New category…",icon:"plus",noReturn:true,run:()=>newCat(back)},
+    ...(mine.length?["sep",...mine.map(c=>({label:`Remove “${c.n}”`,icon:"x",danger:true,run:()=>removeCat(c.n)}))]:[])]});
+}
 // Delete straight away and offer Undo, rather than asking first. From a day it only leaves that day; in Routine it leaves the routine.
 function delBlock(id){
   const b=blocks().find(x=>x.id===id);if(!b)return;
@@ -404,7 +437,7 @@ function apply(x){
     const name=$("fA").value.trim();
     if(!name){err("Give the block a name.",$("fA"));return}
     if(e<=s){err("The end time has to be after the start time.",$("fU"));return}
-    const v={s,e,a:name,c:CATS_ON?ed.c:(ed.b?ed.b.c:CATS[4][0]),n:$("fN").value.trim()};
+    const v={s,e,a:name,c:CATS_ON?ed.c:(ed.b?ed.b.c:DEF),n:$("fN").value.trim()};
     const cm=CM.on&&ed.k==="commute";
     if(cm&&!ed.lp){err("Pick where you're going.",$("fP"));return}
     if(CM.on)Object.assign(v,cm?{k:"commute",l:ed.l,lp:ed.lp,f:ed.f,fl:ed.f==="place"?ed.fl:"",flp:ed.f==="place"?ed.flp:"",m:ed.m}:{k:"",l:"",lp:"",f:"",fl:"",flp:"",m:""});
@@ -493,6 +526,7 @@ $("fO").addEventListener("click",async()=>{
   ed.f=v;ed.fixedE=false;paintKind();
 });
 $("fM").addEventListener("click",ev=>{const b=ev.target.closest("[data-m]");if(!b)return;ed.m=b.dataset.m;ed.fixedE=false;CM.setLastMode(ed.m);paintKind()});
+$("catM").onclick=()=>{$("menu")._noReturn=true;closeMenu();catsMenu($("menuB"))};
 $("homeM").onclick=()=>{$("menu")._noReturn=true;closeMenu();setHome($("menuB"))};
 
 /* ---------- block actions ---------- */
