@@ -23,6 +23,7 @@ const cfg = window.PLANNER_FIREBASE;
 const P = window.planner;
 const META = "daily-planner-sync";
 const BACKUP = "daily-planner-backup";
+const CAL_REDIRECT = "daily-planner-cal-redirect";
 
 if (cfg && P && P.store) start().catch(e => console.error("Sync failed to start", e));
 
@@ -232,13 +233,21 @@ async function start() {
   async function calendarToken(scope) {
     const provider = new fb.GoogleAuthProvider();
     provider.addScope(scope);
+    const u = auth.currentUser;
+    provider.setCustomParameters(u ? { login_hint: u.email || "" } : { prompt: "select_account" });
+    // Where a pop-up can't open, go to Google's page and come back instead. The page reloads; the token is
+    // picked up from getRedirectResult below and handed to the calendars.
+    const redirect = () => {
+      try { sessionStorage.setItem(CAL_REDIRECT, "1"); } catch (e) {}
+      return u ? fb.reauthenticateWithRedirect(u, provider) : fb.signInWithRedirect(auth, provider);
+    };
     let r;
-    if (auth.currentUser) {
-      provider.setCustomParameters({ login_hint: auth.currentUser.email || "" });
-      r = await fb.reauthenticateWithPopup(auth.currentUser, provider);
-    } else {
-      provider.setCustomParameters({ prompt: "select_account" });
-      r = await fb.signInWithPopup(auth, provider);
+    try {
+      r = u ? await fb.reauthenticateWithPopup(u, provider) : await fb.signInWithPopup(auth, provider);
+    } catch (e) {
+      const c = e && e.code;
+      if (c === "auth/popup-blocked" || c === "auth/operation-not-supported-in-this-environment" || c === "auth/web-storage-unsupported") { await redirect(); return null; }
+      throw e;
     }
     const c = fb.GoogleAuthProvider.credentialFromResult(r);
     return c && c.accessToken;
@@ -251,7 +260,19 @@ async function start() {
     await fb.signOut(auth);
   }
 
-  fb.getRedirectResult(auth).catch(e => { console.error("Redirect sign-in failed", e); lastErr = "Sign-in didn't work. Please try again."; render(); });
+  fb.getRedirectResult(auth).then(r => {
+    let cal = false;
+    try { cal = sessionStorage.getItem(CAL_REDIRECT) === "1"; sessionStorage.removeItem(CAL_REDIRECT); } catch (e) {}
+    if (!cal) return;
+    const c = r && fb.GoogleAuthProvider.credentialFromResult(r);
+    dispatchEvent(new CustomEvent("planner-calendar-token", { detail: c && c.accessToken ? { token: c.accessToken } : { error: "Google didn't share your calendars. Try again and allow calendar access." } }));
+  }).catch(e => {
+    let cal = false;
+    try { cal = sessionStorage.getItem(CAL_REDIRECT) === "1"; sessionStorage.removeItem(CAL_REDIRECT); } catch (x) {}
+    console.error("Redirect sign-in failed", e);
+    if (cal) { dispatchEvent(new CustomEvent("planner-calendar-token", { detail: { error: e, code: e && e.code } })); return; }
+    lastErr = "Sign-in didn't work. Please try again."; render();
+  });
   fb.onAuthStateChanged(auth, u => { connect(u); render(); });
 
   addEventListener("online", () => { if (user) schedule(0); render(); });
