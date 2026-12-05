@@ -80,7 +80,7 @@ aside{display:grid;gap:var(--s-5)}
 .ra{display:grid;place-items:center;align-self:start}
 /* the whole block is the tap target, from its start to its end; content sits at the top like a calendar */
 /* the whole block is the tap target, from its start to its end; its details sit at the top like a calendar */
-.bl .body{align-self:stretch}
+.bl .body,.ev .body{align-self:stretch}
 /* under half an hour: the title and note keep to one line each, so a short block stays short */
 .bl.is-brief .ttl,.bl.is-brief .note{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
 .bl.is-skip .ttl{text-decoration:line-through;text-decoration-color:var(--c-ink-3);color:var(--c-ink-2)}
@@ -205,3 +205,55 @@ aside{display:grid;gap:var(--s-5)}
   .tm{font-size:var(--t-lg)}
   .seg>button{padding:0 var(--s-3)}
 }
+
+/* ---------- calendars ---------- */
+/* events from subscribed calendars: a thin band along the bottom of the ribbon, and dotted rows in the list */
+.rev{position:absolute;bottom:0;height:5px;border-radius:2px;background:var(--ev);opacity:.9;pointer-events:none}
+.ev{padding:var(--s-2) 0}
+.ev .tm{color:var(--c-ink-2)}
+.ev__bar{align-self:stretch;border-radius:2px;background:repeating-linear-gradient(to bottom,var(--ev) 0 4px,transparent 4px 7px)}
+.ev__cal{display:inline-flex;align-items:center;gap:5px}
+.ev__cal::before{content:"·";margin-right:3px}
+.ev__cal i{width:8px;height:8px;border-radius:50%;background:var(--ev)}
+.ev__add{width:32px;height:32px;padding:0;border-radius:50%;border:1.5px solid var(--c-line-2);background:var(--c-bg);color:var(--c-ink);display:grid;place-items:center;cursor:pointer;
+  transition:border-color var(--m-fast),background var(--m-fast)}
+.ev__add .i{--icon:16px;stroke-width:2.25}
+@media (hover:hover){.ev__add:hover{border-color:var(--ev);background:var(--c-surface)}}
+.ev__add:active{background:var(--c-surface-2)}
+.allday{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2);padding:0 0 var(--s-3);font-size:var(--t-sm)}
+.allday[hidden]{display:none}
+.allday__l{color:var(--c-ink-2);font-weight:500;margin-right:var(--s-1)}
+.allday__e{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:26px;padding:0 var(--s-3) 0 var(--s-2);border-radius:var(--r-pill);
+  background:color-mix(in srgb,var(--ev) 12%,var(--c-bg));color:var(--c-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.allday__e::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--ev)}
+
+/* the Calendars sheet */
+.cals__list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.cal__b{display:grid;grid-template-columns:12px minmax(0,1fr) 20px;align-items:center;gap:var(--s-3);width:100%;min-height:56px;padding:var(--s-2) var(--s-3);
+  border:0;border-radius:var(--r-md);background:none;color:var(--c-ink);font:inherit;text-align:left;cursor:pointer}
+@media (hover:hover){.cal__b:hover{background:var(--c-surface)}}
+.cal__b:active{background:var(--c-surface-2)}
+.cal__b:focus-visible{outline-offset:-2px}
+.cal__b>.i{color:var(--c-ink-2)}
+.cal__dot{width:12px;height:12px;border-radius:50%}
+.cal.is-off .cal__dot{opacity:.35}
+.cal__t{display:grid;gap:2px;min-width:0}
+.cal__t b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal__t small{font-size:var(--t-sm);color:var(--c-ink-2)}
+.cal__t small.warn{color:var(--c-warn)}
+.cals__empty{padding:var(--s-2) var(--s-3);font-size:var(--t-md);color:var(--c-ink-2)}
+.cals__add{border-top:1px solid var(--c-line);padding-top:var(--s-2)}
+.cals__note{margin:0;padding:0 var(--s-3);font-size:var(--t-xs);color:var(--c-ink-3)}
+
+/* ideas for open time */
+.sug{list-style:none;margin:0;padding:0;display:grid;gap:var(--s-2)}
+.sug__i{display:grid;grid-template-columns:20px minmax(0,1fr) auto auto;align-items:center;gap:var(--s-2);padding:var(--s-2) var(--s-1) var(--s-2) var(--s-3);
+  border-radius:var(--r-md);background:var(--c-bg)}
+.sug__ic{display:grid;place-items:center;color:var(--c-ink-2)}
+.sug__ic .i{--icon:18px}
+.sug__t{display:grid;gap:1px;min-width:0}
+.sug__t b{font-weight:600;font-size:var(--t-md);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sug__t small{font-size:var(--t-xs);color:var(--c-ink-2)}
+.sug__x{width:32px;color:var(--c-ink-3)}
+.sug__x .i{--icon:16px}
+@media (max-width:860px){#pS{order:-1}}
