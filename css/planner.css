@@ -1,6 +1,8 @@
 /* The planner's own layout: header, day ribbon, schedule, side panels. Built only from tokens and components. */
 
 .wrap{max-width:var(--page);margin:0 auto;padding:calc(var(--s-4) + var(--safe-t)) calc(var(--gutter) + var(--safe-r)) calc(var(--s-10) + 64px + var(--safe-b)) calc(var(--gutter) + var(--safe-l))}
+/* Sideways swipes switch My day / Routine (js/app.js), so the browser only pans vertically here. */
+.wrap{touch-action:pan-y pinch-zoom}
 
 /* ---------- header ---------- */
 .hd{display:grid;gap:var(--s-3)}
