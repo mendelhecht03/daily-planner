@@ -127,19 +127,20 @@ function draw(){
     if(reach!==null)evUntil(x=>x<reach);
     if(reach!==null&&b.s-reach>=5)rows+=`<li class="gap${isToday&&b.s<=nm?" past":""}" data-m="${b.s-reach}"><button type="button" class="row gap__b" data-s="${reach}" data-e="${b.s}" data-fk="gap-${reach}" aria-label="Open time, ${fmt(reach)} to ${fmt(b.s)}, ${fh(b.s-reach)}. Add a block">${tmHtml(reach).replace('class="tm"','class="tm" style="color:var(--c-ink-3)"')}<span class="gap__rail"></span><span class="gap__t"><b>${fh(b.s-reach)}</b> open</span><span class="gap__plus">${icon("plus")}</span></button></li>`;
     const over=bs.filter(x=>x!==b&&x.s<b.e&&x.e>b.s&&!x.skip&&!b.skip);
-    const dn=!!d.done[b.id],isNow=b===nowB,missed=past(b)&&!dn&&!b.skip;
+    const dn=!!d.done[b.id],isNow=b===nowB;
     const tags=(isNow?`<span class="tag tag--now">Now</span>`:"")+pri.filter(p=>p.at===b.id).map(p=>`<span class="tag tag--ink">#${p.n}</span>`).join("")+
       (b.skip?`<span class="tag">Skipped</span>`:b.ev?`<span class="tag">From calendar</span>`:b.added?`<span class="tag">Added</span>`:b.ed?`<span class="tag">Changed</span>`:"");
     const moved=b.was&&(b.was.s!==b.s||b.was.e!==b.e);
     const usual=b.was&&!b.skip&&(b.was.a!==b.a||moved)?`<div class="meta">${b.was.a!==b.a?`Usually ${esc(b.was.a)}${moved?`, ${fmt(b.was.s)} to ${fmt(b.was.e)}`:""}`:`Usually ${fmt(b.was.s)} to ${fmt(b.was.e)}`}</div>`:"";
-    const cls=[b.skip?"is-skip":t&&dn?"is-done":t?"is-todo":"",past(b)?"past":"",isNow?"is-now":"",b.e-b.s<30?"is-brief":""].join(" ");
-    // data-m (minutes) sets the row's height in sizeRows(), so a block's size on screen matches its share of the day
+    const cls=[b.skip?"is-skip":t&&dn?"is-done":t?"is-todo":"",past(b)?"past":"",isNow?"is-now":"",b.e-b.s<30&&b.k!=="commute"?"is-brief":""].join(" ");
+    // data-m (minutes) sets the row's height in sizeRows(), so a block's size on screen matches its share of the day.
+    // A commute has none: it keeps a standard size, just tall enough for its route and travel time.
     evUntil(x=>x<=b.s);
-    rows+=`<li class="row bl ${cls}" style="--rs:${colB(b)}" data-m="${b.e-b.s}">${tmHtml(b.s)}<div class="bar"></div>
+    rows+=`<li class="row bl ${cls}" style="--rs:${colB(b)}"${b.k==="commute"?"":` data-m="${b.e-b.s}"`}>${tmHtml(b.s)}<div class="bar"></div>
       <div class="body" data-id="${b.id}" data-fk="b-${b.id}" tabindex="0" role="button" aria-haspopup="dialog">
         <div class="ttl">${esc(b.a)}</div>
-        <div class="meta"><span><span class="vh">${fmt(b.s)} </span>until ${fmt(b.e)} · ${fh(b.e-b.s)}</span><span class="catn">· ${esc(b.c)}</span>${trips[b.id]?tripMeta(b,trips[b.id]):""}${tags}</div>
-        ${over.length?`<div class="meta warn">Overlaps ${over.map(x=>esc(x.a)).join(", ")}</div>`:""}${usual}${missed?`<div class="meta">Not checked off</div>`:""}${b.n?`<div class="note">${esc(b.n)}</div>`:""}</div>
+        <div class="meta"><span><span class="vh">${fmt(b.s)} </span>until ${fmt(b.e)} · ${fh(b.e-b.s)}</span><span class="catn">· ${esc(b.c)}</span>${tags}</div>${trips[b.id]?tripMeta(b,trips[b.id]):""}
+        ${over.length?`<div class="meta warn">Overlaps ${over.map(x=>esc(x.a)).join(", ")}</div>`:""}${usual}${b.n?`<div class="note">${esc(b.n)}</div>`:""}</div>
       <div class="ra">${t?(b.skip?`<button type="button" class="btn btn--sm" data-un="${b.id}" data-fk="un-${b.id}" aria-label="Unskip ${esc(b.a)}">Unskip</button>`
         :`<button type="button" class="check" data-ck="${b.id}" data-fk="ck-${b.id}" aria-pressed="${dn}" aria-label="Done: ${esc(b.a)}, ${fmt(b.s)}"><span class="check__box">${icon("check")}</span></button>`):""}</div></li>`;
     reach=reach===null?b.e:Math.max(reach,b.e);
@@ -179,12 +180,16 @@ function draw(){
 // Size the schedule by time, like a calendar: each block and open-time row is PPM pixels a minute tall (30 min is
 // 72px, 1 h is 144px), but never shorter than what it needs to show its details. When a row grows for its details,
 // every longer row stays at least STEP taller than it, so a shorter block never looks bigger than a longer one.
-const PPM=2.4,STEP=6;
+const PPM=2.4,STEP=6,GAP_MAX=40,LONG_MAX=240;
 function sizeRows(){
   const rows=[...document.querySelectorAll("#list>li[data-m]")];
   rows.forEach(r=>r.style.minHeight="");
-  const it=rows.filter(r=>r.offsetParent).map(r=>({r,m:+r.dataset.m,h:Math.max(r.offsetHeight,Math.round(r.dataset.m*PPM))}))
-    .sort((a,b)=>a.m-b.m);
+  // open time is drawn to scale up to 40 minutes (96px) and no taller, so a free afternoon doesn't push the rest of the day
+  // off the screen; its label still says how long it is
+  rows.filter(r=>r.offsetParent&&r.classList.contains("gap")).forEach(r=>r.style.minHeight=Math.max(r.offsetHeight,Math.round(Math.min(+r.dataset.m,GAP_MAX)*PPM))+"px");
+  // blocks and events: to scale up to four hours (576px), never shorter than their details, and longer is never shorter
+  const it=rows.filter(r=>r.offsetParent&&!r.classList.contains("gap")).map(r=>({r,m:Math.min(+r.dataset.m,LONG_MAX)}))
+    .map(x=>({...x,h:Math.max(x.r.offsetHeight,Math.round(x.m*PPM))})).sort((a,b)=>a.m-b.m);
   let below=0;
   for(let i=0;i<it.length;){let j=i,top=below;
     for(;j<it.length&&it[j].m===it[i].m;j++){it[j].h=Math.max(it[j].h,below?below+STEP:0);top=Math.max(top,it[j].h)}

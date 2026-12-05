@@ -62,7 +62,7 @@ aside{display:grid;gap:var(--s-5)}
 .list{list-style:none;margin:0;padding:0}
 /* sizeRows() in app.js gives each block and open-time row a min-height from its duration, so the schedule reads
    like a calendar; a row still grows to show everything in it, and a longer block is never shorter than a shorter one */
-.row{--time:56px;display:grid;grid-template-columns:var(--time) 3px minmax(0,1fr) var(--tap);column-gap:var(--s-3);align-items:start;position:relative}
+.row{--time:56px;display:grid;grid-template-columns:var(--time) 3px minmax(0,1fr) minmax(var(--tap),max-content);column-gap:var(--s-3);align-items:start;position:relative}
 .list>li+li{border-top:1px solid var(--c-line)}
 .bl{padding:var(--s-3) 0}
 .tm{font:500 var(--t-xl)/1.1 var(--f-display);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;padding-top:1px}
@@ -121,8 +121,9 @@ aside{display:grid;gap:var(--s-5)}
 .gap__b:focus-visible{outline-offset:-2px}
 
 /* commute blocks: how, from where, and a warning when the trip no longer fits */
-.cmt .i{--icon:15px;color:var(--c-commute)}
-.cmt{gap:2px 6px}
+/* its own line under the time: the walking/driving icon, then the route, wrapping like a sentence */
+.meta.cmt{display:block}
+.cmt .i{display:inline-block;--icon:15px;color:var(--c-commute);vertical-align:-3px;margin-right:5px}
 /* commute fields, place search and travel mode, in the block editor */
 .seg--type{display:flex;width:100%}
 .seg--type>button{flex:1 1 0;gap:6px}
