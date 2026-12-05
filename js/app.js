@@ -117,16 +117,16 @@ function draw(){
     rows+=`<li class="fold"><button type="button" class="fold__b" data-fk="fold" aria-expanded="${earlier}"><span>Earlier today · ${pastLive.length} block${pastLive.length===1?"":"s"}, ${k} done</span>${icon("chevD")}</button></li>`}
   const tmHtml=m=>`<div class="tm">${fmt(m).replace(/ (AM|PM)/,"")}<small>${fmt(m).slice(-2)}</small></div>`;
   bs.forEach(b=>{
-    if(reach!==null&&b.s-reach>=5)rows+=`<li class="gap${isToday&&b.s<=nm?" past":""}" style="--m:${b.s-reach}"><button type="button" class="row gap__b" data-s="${reach}" data-e="${b.s}" data-fk="gap-${reach}" aria-label="Open time, ${fmt(reach)} to ${fmt(b.s)}, ${fh(b.s-reach)}. Add a block">${tmHtml(reach).replace('class="tm"','class="tm" style="color:var(--c-ink-3)"')}<span class="gap__rail"></span><span class="gap__t"><b>${fh(b.s-reach)}</b> open</span><span class="gap__plus">${icon("plus")}</span></button></li>`;
+    if(reach!==null&&b.s-reach>=5)rows+=`<li class="gap${isToday&&b.s<=nm?" past":""}" data-m="${b.s-reach}"><button type="button" class="row gap__b" data-s="${reach}" data-e="${b.s}" data-fk="gap-${reach}" aria-label="Open time, ${fmt(reach)} to ${fmt(b.s)}, ${fh(b.s-reach)}. Add a block">${tmHtml(reach).replace('class="tm"','class="tm" style="color:var(--c-ink-3)"')}<span class="gap__rail"></span><span class="gap__t"><b>${fh(b.s-reach)}</b> open</span><span class="gap__plus">${icon("plus")}</span></button></li>`;
     const over=bs.filter(x=>x!==b&&x.s<b.e&&x.e>b.s&&!x.skip&&!b.skip);
     const dn=!!d.done[b.id],isNow=b===nowB,missed=past(b)&&!dn&&!b.skip;
     const tags=(isNow?`<span class="tag tag--now">Now</span>`:"")+pri.filter(p=>p.at===b.id).map(p=>`<span class="tag tag--ink">#${p.n}</span>`).join("")+
       (b.skip?`<span class="tag">Skipped</span>`:b.added?`<span class="tag">Added</span>`:b.ed?`<span class="tag">Changed</span>`:"");
     const moved=b.was&&(b.was.s!==b.s||b.was.e!==b.e);
     const usual=b.was&&!b.skip&&(b.was.a!==b.a||moved)?`<div class="meta">${b.was.a!==b.a?`Usually ${esc(b.was.a)}${moved?`, ${fmt(b.was.s)} to ${fmt(b.was.e)}`:""}`:`Usually ${fmt(b.was.s)} to ${fmt(b.was.e)}`}</div>`:"";
-    const cls=[b.skip?"is-skip":t&&dn?"is-done":t?"is-todo":"",past(b)?"past":"",isNow?"is-now":"",b.e-b.s<45?"is-short":""].join(" ");
-    // --m (minutes) sets the row's height, so a block's size on screen matches its share of the day
-    rows+=`<li class="row bl ${cls}" style="--rs:${colB(b)};--m:${b.e-b.s}">${tmHtml(b.s)}<div class="bar"></div>
+    const cls=[b.skip?"is-skip":t&&dn?"is-done":t?"is-todo":"",past(b)?"past":"",isNow?"is-now":"",b.e-b.s<30?"is-brief":""].join(" ");
+    // data-m (minutes) sets the row's height in sizeRows(), so a block's size on screen matches its share of the day
+    rows+=`<li class="row bl ${cls}" style="--rs:${colB(b)}" data-m="${b.e-b.s}">${tmHtml(b.s)}<div class="bar"></div>
       <div class="body" data-id="${b.id}" data-fk="b-${b.id}" tabindex="0" role="button" aria-haspopup="dialog">
         <div class="ttl">${esc(b.a)}</div>
         <div class="meta"><span><span class="vh">${fmt(b.s)} </span>until ${fmt(b.e)} · ${fh(b.e-b.s)}</span><span class="catn">· ${esc(b.c)}</span>${trips[b.id]?tripMeta(b,trips[b.id]):""}${tags}</div>
@@ -136,7 +136,7 @@ function draw(){
     reach=reach===null?b.e:Math.max(reach,b.e);
   });
   // lights out: open time up to bedtime, then the bedtime row itself (tap it to change)
-  if(reach!==null&&bed-reach>=5)rows+=`<li class="gap${isToday&&bed<=nm?" past":""}" style="--m:${Math.min(bed,1440)-reach}"><button type="button" class="row gap__b" data-s="${reach}" data-e="${Math.min(bed,1440)}" data-fk="gap-${reach}" aria-label="Open time, ${fmt(reach)} to ${fmt(bed)}, ${fh(bed-reach)}. Add a block">${tmHtml(reach).replace('class="tm"','class="tm" style="color:var(--c-ink-3)"')}<span class="gap__rail"></span><span class="gap__t"><b>${fh(bed-reach)}</b> open</span><span class="gap__plus">${icon("plus")}</span></button></li>`;
+  if(reach!==null&&bed-reach>=5)rows+=`<li class="gap${isToday&&bed<=nm?" past":""}" data-m="${Math.min(bed,1440)-reach}"><button type="button" class="row gap__b" data-s="${reach}" data-e="${Math.min(bed,1440)}" data-fk="gap-${reach}" aria-label="Open time, ${fmt(reach)} to ${fmt(bed)}, ${fh(bed-reach)}. Add a block">${tmHtml(reach).replace('class="tm"','class="tm" style="color:var(--c-ink-3)"')}<span class="gap__rail"></span><span class="gap__t"><b>${fh(bed-reach)}</b> open</span><span class="gap__plus">${icon("plus")}</span></button></li>`;
   const bedOv=t&&Number.isFinite(d.bed),late=bs.filter(b=>!b.skip&&b.e>bed);
   $("list").innerHTML=rows+`<li class="row end">${tmHtml(bed)}<div></div><div class="body" data-bed="1" data-fk="bed" tabindex="0" role="button" aria-haspopup="dialog" aria-label="Lights out at ${fmt(bed)}${bedOv?`, usually ${fmt(routineBed(st))}`:""}. Change">
     <div class="ttl">Lights out</div>
@@ -144,7 +144,7 @@ function draw(){
     ${late.length?`<div class="meta warn">${late.length===1?`${esc(late[0].a)} runs`:`${late.length} blocks run`} past lights out</div>`:""}</div>
     <div class="ra end__i">${icon("moon")}</div></li>`;
   $("list").classList.toggle("is-folded",isToday&&!earlier);
-  markClip();
+  sizeRows();
 
   // progress panel
   const C=2*Math.PI*38;
@@ -162,9 +162,22 @@ function draw(){
   }
 }
 
-// A block too short to show everything fades out at the bottom instead of growing past its share of the day.
-// Tapping it opens the editor, which shows the rest.
-function markClip(){document.querySelectorAll("#list .bl .body").forEach(n=>n.classList.toggle("is-clip",n.scrollHeight>n.clientHeight+1))}
+// Size the schedule by time, like a calendar: each block and open-time row is PPM pixels a minute tall (30 min is
+// 72px, 1 h is 144px), but never shorter than what it needs to show its details. When a row grows for its details,
+// every longer row stays at least STEP taller than it, so a shorter block never looks bigger than a longer one.
+const PPM=2.4,STEP=6;
+function sizeRows(){
+  const rows=[...document.querySelectorAll("#list>li[data-m]")];
+  rows.forEach(r=>r.style.minHeight="");
+  const it=rows.filter(r=>r.offsetParent).map(r=>({r,m:+r.dataset.m,h:Math.max(r.offsetHeight,Math.round(r.dataset.m*PPM))}))
+    .sort((a,b)=>a.m-b.m);
+  let below=0;
+  for(let i=0;i<it.length;){let j=i,top=below;
+    for(;j<it.length&&it[j].m===it[i].m;j++){it[j].h=Math.max(it[j].h,below?below+STEP:0);top=Math.max(top,it[j].h)}
+    below=top;i=j}
+  it.forEach(x=>x.r.style.minHeight=x.h+"px");
+}
+document.fonts&&document.fonts.ready.then(sizeRows);
 
 // A commute's line under its title: how, from where, and the live travel time when it doesn't fit the block.
 function tripMeta(b,g){
