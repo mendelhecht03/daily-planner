@@ -288,19 +288,22 @@ async function start() {
 
   const css = document.createElement("style");
   css.textContent = `
-.acct{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px 0 6px;border-radius:99px;font-size:15px;font-weight:500}
+/* Signed in, the avatar sits at the right end of the header and opens the menu (the ⋯ button steps aside). */
+.acct{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px 0 4px;border:0;background:none;color:var(--c-ink);border-radius:99px;font-size:15px;font-weight:500;cursor:pointer}
+@media(hover:hover){.acct:hover{background:var(--c-surface)}}
 .acct.out{padding:0 14px}
-.acct .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;position:relative}
-.acct .sd{position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;border:2px solid var(--bg);background:var(--mute)}
-.acct .sd.synced{background:var(--acc)}.acct .sd.saving,.acct .sd.connecting{background:#e59a0b}.acct .sd.error{background:#c62f4f}
+.acct .av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--c-brand-soft);color:var(--c-brand);font-size:15px;font-weight:600;position:relative}
+.acct .sd{position:absolute;right:-1px;bottom:-1px;width:10px;height:10px;border-radius:50%;border:2px solid var(--c-bg);background:var(--c-ink-3)}
+.acct .sd.synced{background:var(--c-accent)}.acct .sd.saving,.acct .sd.connecting{background:#e59a0b}.acct .sd.error{background:#c62f4f}
 .acct .gl{width:18px;height:18px;flex:none}
-#acctSlot{border-top:1px solid var(--line);margin-top:4px;padding-top:6px;display:grid;gap:2px}
+.hd__acts:has(#syncChip) #menuB{display:none}
+#acctSlot{border-top:1px solid var(--c-line);margin-top:4px;padding-top:6px;display:grid;gap:2px}
 #acctSlot .who{padding:6px 14px 2px;font-size:14px;line-height:1.35}
 #acctSlot .who b{display:block;font-weight:600}
-#acctSlot .who span{color:var(--mute);font-size:13px;word-break:break-all}
-#acctSlot .st{padding:0 14px 6px;font-size:13px;color:var(--mute)}
+#acctSlot .who span{color:var(--c-ink-2);font-size:13px;word-break:break-all}
+#acctSlot .st{padding:0 14px 6px;font-size:13px;color:var(--c-ink-2)}
 #acctSlot .st.error{color:#c62f4f}
-@media(max-width:600px){.acct .nm,.acct.out span{display:none}.acct{padding:0 6px}.acct.out{padding:0;width:44px;justify-content:center}}`;
+@media(max-width:600px){.acct .nm,.acct.out span{display:none}.acct{padding:0 4px}.acct.out{padding:0;width:44px;justify-content:center}}`;
   // The older header has no room for the chip on the narrowest phones; sign-in stays in the ⋯ menu there.
   if (!document.getElementById("menuB")) css.textContent += "@media(max-width:420px){#syncSlot{display:none}}";
   document.head.appendChild(css);
