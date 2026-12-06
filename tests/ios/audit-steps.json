@@ -1,139 +1,64 @@
 [
  {
-  "note": "Audit run (6 Dec): fresh start, every main screen, real taps."
+  "note": "Audit run 2: check the fixes, and what the to-do clock does with no open time left."
  },
  {
   "js": "localStorage.clear();sessionStorage.clear();location.reload();return 1",
   "wait": 3
  },
  {
-  "shot": "u01-first-load"
- },
- {
-  "js": "const r=document.querySelector('.bl.is-now [data-ck], .bl:not(.past) [data-ck]').getBoundingClientRect(),a=document.getElementById('tdP').getBoundingClientRect(),b=document.getElementById('addB').getBoundingClientRect();return {check:[r.left,r.top,r.right,r.bottom].map(Math.round),todo:[a.left,a.top,a.right,a.bottom].map(Math.round),add:[b.left,b.top,b.right,b.bottom].map(Math.round),ih:innerHeight,firstBlockTop:Math.round(document.querySelector('.bl:not(.past)').getBoundingClientRect().top)}"
- },
- {
-  "js": "scrollTo(0,700);return 1",
+  "tap": "#next",
   "wait": 1,
-  "shot": "u02-scrolled"
+  "shot": "v01-tomorrow-header"
  },
  {
-  "js": "scrollTo(0,1e5);return 1",
+  "tap": "#next",
   "wait": 1,
-  "shot": "u03-bottom"
+  "shot": "v02-in-2-days-header"
  },
  {
-  "js": "scrollTo(0,0);return 1",
+  "tap": "#tdy",
   "wait": 1
  },
  {
-  "tap": ".fold__b",
-  "wait": 1,
-  "shot": "u04-earlier-open"
- },
- {
-  "js": "scrollTo(0,0);return 1",
-  "wait": 1
- },
- {
-  "tap": ".bl:not(.past) [data-ck]",
+  "js": "DP.ui.toast('No open time left today. Drag it onto a block to make room, or pick another day.');return 1",
   "wait": 0.8,
-  "shot": "u05-ticked-toast"
+  "shot": "v03-long-toast"
  },
  {
-  "js": "return {dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.getAttribute('aria-label')),y:Math.round(scrollY),vv:Math.round(visualViewport.height),ih:innerHeight,toast:document.querySelector('#toast.is-on .toast__t')?.textContent||''}"
+  "js": "return {dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.getAttribute('aria-label')),toast:document.querySelector('#toast.is-on .toast__t')?.textContent||'',toastBox:(r=>[r.left,r.top,r.right,r.bottom].map(Math.round))(document.getElementById('toast').getBoundingClientRect()),pill:(r=>[r.left,r.top,r.right,r.bottom].map(Math.round))(document.getElementById('tdP').getBoundingClientRect())}"
  },
  {
-  "tap": "#rib .rs:nth-child(12)",
-  "wait": 1.2,
-  "shot": "u06-ribbon-tap"
- },
- {
-  "js": "return {dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.getAttribute('aria-label')),y:Math.round(scrollY),vv:Math.round(visualViewport.height),ih:innerHeight,toast:document.querySelector('#toast.is-on .toast__t')?.textContent||''}"
- },
- {
-  "js": "document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.body.classList.remove('td-open');document.activeElement.blur();return true",
-  "wait": 0.5
- },
- {
-  "js": "scrollTo(0,0);return 1",
-  "wait": 0.5
- },
- {
-  "tap": "#addB",
-  "wait": 1.2
- },
- {
-  "tap": "#addML [data-c='Study']",
-  "wait": 1.5,
-  "shot": "u07-new-study-block"
- },
- {
-  "js": "return {active:document.activeElement.id,dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.getAttribute('aria-label')),y:Math.round(scrollY),vv:Math.round(visualViewport.height),ih:innerHeight,toast:document.querySelector('#toast.is-on .toast__t')?.textContent||''}"
- },
- {
-  "tap": "#fA",
-  "wait": 1.2,
-  "shot": "u08-keyboard-up"
- },
- {
-  "type": "#fA",
-  "text": "Read chapter 4",
-  "wait": 1
- },
- {
-  "tap": "#fU",
-  "wait": 1.5,
-  "shot": "u09-until-wheel"
- },
- {
-  "tap": "dialog[open] [data-ok]",
-  "wait": 1
- },
- {
-  "tap": "#dSave",
-  "wait": 1.5,
-  "shot": "u10-saved"
- },
- {
-  "js": "return {dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.getAttribute('aria-label')),y:Math.round(scrollY),vv:Math.round(visualViewport.height),ih:innerHeight,toast:document.querySelector('#toast.is-on .toast__t')?.textContent||''}"
- },
- {
-  "js": "document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.body.classList.remove('td-open');document.activeElement.blur();return true",
-  "wait": 0.5
- },
- {
-  "js": "scrollTo(0,0);return 1",
-  "wait": 0.5
+  "js": "DP.ui.hideToast();scrollTo(0,0);return 1",
+  "wait": 0.8
  },
  {
   "tap": "#tdP",
-  "wait": 1.2,
-  "shot": "u11-todo-open"
+  "wait": 1.2
  },
  {
   "type": "#tdI",
   "text": "Call the bank\n",
-  "wait": 1.2,
-  "shot": "u12-todo-typing"
- },
- {
-  "type": "#tdI",
-  "text": "Renew passport\n",
   "wait": 1.2
  },
  {
-  "js": "document.activeElement.blur();return [...document.querySelectorAll('#tdL .td__n')].map(x=>x.textContent)",
-  "wait": 1.5,
-  "shot": "u13-todo-two"
+  "js": "document.activeElement.blur();return 1",
+  "wait": 1.2
  },
  {
   "tap": "#tdL [data-tg]",
-  "wait": 1.5,
-  "shot": "u14-todo-clock"
+  "wait": 0.3,
+  "shot": "v04-clock-tapped"
  },
  {
-  "js": "return {dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.getAttribute('aria-label')),y:Math.round(scrollY),vv:Math.round(visualViewport.height),ih:innerHeight,toast:document.querySelector('#toast.is-on .toast__t')?.textContent||''}"
+  "js": "return {dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.getAttribute('aria-label')),toast:document.querySelector('#toast.is-on .toast__t')?.textContent||'',toastBox:(r=>[r.left,r.top,r.right,r.bottom].map(Math.round))(document.getElementById('toast').getBoundingClientRect()),pill:(r=>[r.left,r.top,r.right,r.bottom].map(Math.round))(document.getElementById('tdP').getBoundingClientRect())}"
+ },
+ {
+  "wait": 1.5,
+  "shot": "v05-clock-later"
+ },
+ {
+  "js": "return {dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.getAttribute('aria-label')),toast:document.querySelector('#toast.is-on .toast__t')?.textContent||'',toastBox:(r=>[r.left,r.top,r.right,r.bottom].map(Math.round))(document.getElementById('toast').getBoundingClientRect()),pill:(r=>[r.left,r.top,r.right,r.bottom].map(Math.round))(document.getElementById('tdP').getBoundingClientRect())}"
  },
  {
   "js": "document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.body.classList.remove('td-open');document.activeElement.blur();return true",
@@ -142,60 +67,6 @@
  {
   "js": "scrollTo(0,0);return 1",
   "wait": 0.5
- },
- {
-  "tap": "#mD",
-  "wait": 1.2,
-  "shot": "u15-routine"
- },
- {
-  "tap": "#wdays [data-w='6']",
-  "wait": 1.2,
-  "shot": "u16-routine-sat"
- },
- {
-  "tap": ".bl .body",
-  "wait": 1.5,
-  "shot": "u17-routine-editor"
- },
- {
-  "js": "const s=document.querySelector('#ov .sheet__in');s.scrollTop=1e4;return s.scrollTop",
-  "wait": 1,
-  "shot": "u18-routine-editor-bottom"
- },
- {
-  "js": "document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.body.classList.remove('td-open');document.activeElement.blur();return true",
-  "wait": 0.5
- },
- {
-  "js": "scrollTo(0,0);return 1",
-  "wait": 0.5
- },
- {
-  "tap": "#mT",
-  "wait": 1
- },
- {
-  "tap": "#next",
-  "wait": 1
- },
- {
-  "tap": "#next",
-  "wait": 1,
-  "shot": "u19-two-days-on"
- },
- {
-  "tap": "#tdy",
-  "wait": 1
- },
- {
-  "tap": "#prev",
-  "wait": 1.2,
-  "shot": "u20-yesterday"
- },
- {
-  "tap": "#tdy",
-  "wait": 1
  },
  {
   "tap": "#menuB",
@@ -204,55 +75,10 @@
  {
   "tap": "#catM",
   "wait": 1.5,
-  "shot": "u21-categories"
+  "shot": "v06-categories"
  },
  {
   "js": "document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.body.classList.remove('td-open');document.activeElement.blur();return true",
   "wait": 0.5
- },
- {
-  "tap": "#calB",
-  "wait": 1.2,
-  "shot": "u22-calendars"
- },
- {
-  "js": "document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.body.classList.remove('td-open');document.activeElement.blur();return true",
-  "wait": 0.5
- },
- {
-  "js": "const el=document.querySelector('.bl:not(.past) .body');el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect();el.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:r.left+40,clientY:r.top+10}));return 1",
-  "wait": 1.2,
-  "shot": "u23-block-menu"
- },
- {
-  "js": "document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.body.classList.remove('td-open');document.activeElement.blur();return true",
-  "wait": 0.5
- },
- {
-  "js": "localStorage.setItem('planner-theme','dark');location.reload();return 1",
-  "wait": 3,
-  "shot": "u24-dark"
- },
- {
-  "tap": "#tdP",
-  "wait": 1.2,
-  "shot": "u25-dark-todo"
- },
- {
-  "js": "document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.body.classList.remove('td-open');document.activeElement.blur();return true",
-  "wait": 0.5
- },
- {
-  "tap": ".bl:not(.past) .body",
-  "wait": 1.5,
-  "shot": "u26-dark-editor"
- },
- {
-  "js": "document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.body.classList.remove('td-open');document.activeElement.blur();return true",
-  "wait": 0.5
- },
- {
-  "js": "localStorage.removeItem('planner-theme');location.reload();return 1",
-  "wait": 3
  }
 ]
