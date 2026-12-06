@@ -155,7 +155,7 @@ Check it with `https://planner-ai.YOUR-NAME.workers.dev/health`, which should sa
 
 **Cost**: it uses Claude Opus 5.5 (`claude-opus-5-5`, $4 per million tokens in and $20 out). One suggestion sends about 1,000 to 3,000 tokens and gets back a few thousand (including Claude's thinking), so roughly 5 to 15 cents each. For cheaper runs set `MODEL = "claude-sonnet-5-5"` (about half) or `"claude-haiku-5-5"` (a fraction of a cent, plainer suggestions) in `wrangler.toml`.
 
-**Tests**: `cd ai-proxy && npm test` runs the Worker with Google's sign-in keys and Claude's API faked (no key needed): sign-in checks, the daily limit, that only the summary fields reach Claude, and the clean-up of Claude's answer.
+**Tests**: `cd ai-proxy && npm test` runs the Worker with Google's sign-in keys and Claude's API faked (no key needed): sign-in checks, the daily limits, that only the summary fields reach Claude, and the clean-up of Claude's answer (for What should I do?, that picks stay inside the open time).
 
 ## To-do and task apps
 
@@ -165,6 +165,7 @@ The **To-do** panel sits beside the schedule on a computer (it stays in view whi
 - **On a phone** the panel is a drawer: tap **To-do** (bottom left, beside Add) to pull it up over the bottom of the day. Drag a to-do by its handle and the drawer sinks out of the way while you drop it onto the day; close it with the grab bar or a swipe down.
 - **Or tap its clock** for a list of open times that fit (also from the keyboard).
 - Each to-do has a length (30 min to start; tap it to change). Once it has a time it shows "Today · 10:30 AM", and ticking either the to-do or its block ticks both. Dragging it again moves it.
+- **What should I do?** (under the add box, once the AI helper is on and you're signed in) has Claude pick up to 3 of your open to-dos for the open time left in the day you're looking at, with a time for each and a one-line reason. It weighs due dates (overdue first), how long each takes against the gaps you have, the time of day, and an optional note like "low energy" or "only 30 minutes". Untick any you don't want and **Add N to my day** puts them in, like a drag would (one Undo takes them all back). It sends your open to-dos without a time (title, length, due date, list), the day's blocks (title, category, time) and its open time, nothing else. 20 a day per person (`NEXT_LIMIT` in `ai-proxy/wrangler.toml`), counted apart from Build my routine; at low effort each costs about a cent or two on Opus.
 - **Task apps**: the link button on the panel connects one. Its open tasks show in the panel with their due dates, ticking one off ticks it off in the app, and new to-dos typed into the panel go to the app. The tasks themselves stay in the app; the planner keeps only their length and when they're planned (that part syncs). Without a task app, the planner's own list is used.
 
 ### Turning on Google Tasks (about 2 minutes)

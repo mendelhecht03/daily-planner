@@ -269,7 +269,8 @@ function hideIdea(k){const h=hiddenIdeas();(h[cur]=h[cur]||[]).push(k);
   Object.keys(h).forEach(x=>{if(x<plusDays(today,-3))delete h[x]});try{store.set(LSG,JSON.stringify(h))}catch(e){}}
 let ideas=[];
 // Blocks named as spare time (like "Buffer & Admin Catch-up" or "Free time") count as open for ideas.
-const flex=b=>/\b(buffer|open|free)\b/i.test(b.a);
+// ("Screen-Free" or "Sugar-free" isn't spare time.)
+const flex=b=>/(^|[^-\w])(buffer|open|free)\b/i.test(b.a);
 function openSlots(bs,from,bed){
   const live=bs.filter(b=>!b.skip&&!flex(b)).sort((a,b)=>a.s-b.s),out=[];let at=from;
   live.forEach(b=>{if(b.s-at>=20)out.push({s:at,e:b.s});at=Math.max(at,b.e)});
@@ -782,11 +783,12 @@ function drawTodo(){
         :`<button type="button" class="btn btn--sm btn--icon btn--ghost td__go" data-tg="${id}" aria-haspopup="dialog" aria-label="${b?"Move":"Give a time to"}: ${esc(x.t)}">${icon("clock")}</button>`}
       ${dn?"":`<span class="td__grip" data-tdrag aria-hidden="true">${icon("grip")}</span>`}</li>`};
   $("tdL").innerHTML=open.map(row).join("")+done.map(row).join("");
+  $("tdAI").hidden=!nextOn();
   $("tdClr").hidden=!done.length;$("tdClr").textContent=`Clear ${done.length} done`;
   $("tdP").innerHTML=icon("todo")+`<span class="td__pill-l">To-do</span>`+(open.length?`<span class="td__pill-n">${open.length}</span>`:"");
   $("tdP").setAttribute("aria-label",`To-do${open.length?`, ${open.length} open`:""}`);
 }
-$("tdB").innerHTML=icon("plus");$("tdS").innerHTML=icon("link");
+$("tdB").innerHTML=icon("plus");$("tdAI").innerHTML=icon("spark")+"<span>What should I do?</span>";$("tdS").innerHTML=icon("link");
 $("tdF").addEventListener("submit",async ev=>{ev.preventDefault();const v=$("tdI").value.trim().slice(0,120);if(!v)return;
   const tg=addTarget();$("tdI").value="";
   if(tg){try{await TK.create(tg.id,v)}catch(e){$("tdI").value=v;toast(`${tg.name}: ${e.message}`,false)}$("tdI").focus();return}
@@ -844,6 +846,28 @@ function placeTask(x,s,e){
   toast(`${b?"Moved":"Added"} “${x.t}” ${cur===today?"":"on "+whenLabel(cur)+" "}at ${fmt(s)}${e-s<x.len?`, ${fh(e-s)} (that's the time free)`:""}`);
   const el=document.querySelector(`.body[data-id="${id}"]`);if(el)el.classList.add("is-landed");
 }
+// "What should I do?" (js/ai.js): Claude picks to-dos for the open time of the day being shown. Only to-dos that are
+// open and don't have a time yet are offered; its picks go in the same way a drag does, all as one Undo step.
+const unplanned=()=>todoItems().filter(x=>!taskDone(x)&&!taskBlock(x));
+const nextOn=()=>AI.on&&isT()&&cur>=today&&unplanned().length>0;
+const aiNext={
+  gather(){
+    const list=unplanned().sort((a,b)=>(a.due||"9")<(b.due||"9")?-1:(a.due||"9")>(b.due||"9")?1:0).slice(0,100);
+    return {date:cur,when:cur===today?"Today":whenLabel(cur),now:cur===today?nowMin():null,bed:bedOf(st,D(),true),
+      plan:blocks().filter(b=>!b.skip).map(b=>({s:b.s,e:Math.min(b.e,1440),t:b.a,c:b.c||""})),
+      slots:freeSlots().map(z=>({s:z.s,e:Math.min(z.e,1440)})),
+      tasks:list.map((x,i)=>({id:String(i+1),key:x.id,t:x.t,len:x.len,due:x.due||"",list:x.list||"",
+        dueTxt:x.due?(x.due<today?"Overdue":`Due ${whenLabel(x.due)}`):""}))};
+  },
+  place(picks){
+    const list=picks.map(p=>({x:itemById(p.key),s:p.s,e:p.e})).filter(p=>p.x&&!taskBlock(p.x));if(!list.length)return;
+    push();const o=ops("t"),ids=[];
+    list.forEach(({x,s,e})=>{o.carve(s,e,null);const id=o.add({s,e,a:x.t,c:DEF});metaOf(x).at={k:cur,id};delete metaOf(x).d;ids.push(id)});
+    tidyPins(D());st.seen=true;save();render();
+    toast(list.length===1?`Added “${list[0].x.t}” at ${fmt(list[0].s)}`:`Added ${list.length} to-dos ${cur===today?"today":"on "+whenLabel(cur)}`);
+    ids.forEach(id=>{const el=document.querySelector(`.body[data-id="${id}"]`);if(el)el.classList.add("is-landed")});
+  }
+};
 // Open time from now (today) or the start of the day, the same as Ideas uses.
 function freeSlots(){const bs=blocks(),live=bs.filter(b=>!b.skip),nm=nowMin(),first=live.length?Math.min(...live.map(b=>b.s)):DAY0;
   const from=cur===today?Math.max(first,Math.ceil((nm+5)/5)*5):first;return openSlots(bs,from,bedOf(st,D(),true))}
@@ -858,6 +882,7 @@ async function pickTaskTime(x,back){
 $("pK").addEventListener("click",async ev=>{
   if(performance.now()<suppressClick)return;
   if(ev.target.closest("#tdS")){sourcesMenu($("tdS"));return}
+  if(ev.target.closest("#tdAI")){AI.next(aiNext,$("tdAI"));return}
   const sr=ev.target.closest("[data-tsrc]");if(sr){const s=TK.byId(sr.dataset.tsrc);if(s)(TK.status(s.id).need?connectSource(s,sr):TK.refresh(true));return}
   if(ev.target.closest("#tdClr")){push();st.tasks=tasks().filter(x=>x.src||!taskDone(x));TK.clearDone();tidyTasks();save();render();toast("Cleared done to-dos");return}
   const c=ev.target.closest("[data-tc]"),g=ev.target.closest("[data-tg]"),l=ev.target.closest("[data-tl]"),r=ev.target.closest("[data-tx]");
