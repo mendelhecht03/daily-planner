@@ -201,7 +201,7 @@ aside{display:grid;gap:var(--s-5)}
 .addm.is-closing .addm__x.from-wide{padding:0 22px 0 18px}
 .addm.is-closing .addm__x.from-wide span{max-width:12em;margin-left:var(--s-2);opacity:1}
 .addm.is-closing .addm__i{opacity:0;transform:translateY(8px) scale(.96);transition-delay:0s}
-body:has(.addm[open]) .addb:not(.addm__x){opacity:0}
+body:has(.addm[open]) .addb:not(.addm__x),body:has(.addm[open]) .td__pill{opacity:0}
 @media (prefers-reduced-motion:reduce){.addm,.addm::backdrop,.addm__i,.addm__x,.addm__x .i,.addm__x span{transition:none}}
 
 /* Plan a trip: the stay stepper, the times that fit, and the three legs of the chosen one */
@@ -525,13 +525,15 @@ body.is-dragging #list>li.gap .gap__b{outline:1.5px dashed var(--c-line-2);outli
   #pK .td__i,#pK .td__add .input,#pK .td__add .btn,#pK .td__src{background:var(--c-surface)}
   .td__grab{display:block;position:sticky;top:0;z-index:1;width:calc(100% + 2 * var(--s-4));height:28px;margin:0 calc(-1 * var(--s-4));border:0;background:var(--c-raised);cursor:pointer;touch-action:none}
   .td__grab::before{content:"";display:block;width:36px;height:5px;border-radius:3px;background:var(--c-line-2);margin:10px auto 0}
-  /* The Add button's companion: same height, shape, shadow and type, white instead of blue, and it shrinks to its
-     icon (and count) on scroll just as Add shrinks to its +. */
-  .td__pill{position:fixed;z-index:var(--z-sticky);left:calc(var(--gutter) + var(--safe-l));bottom:calc(var(--s-5) + var(--safe-b));display:inline-flex;align-items:center;
+  /* The Add button's companion, stacked right above it: same height, shape, shadow and type, white instead of blue,
+     and it shrinks to its icon (and count) on scroll just as Add shrinks to its +. */
+  .td__pill{position:fixed;z-index:var(--z-sticky);right:calc(var(--gutter) + var(--safe-r));bottom:calc(var(--s-5) + var(--safe-b) + 56px + var(--s-3));display:inline-flex;align-items:center;
     height:56px;padding:0 18px 0 17px;border:0;border-radius:28px;background:var(--c-raised);color:var(--c-ink);box-shadow:var(--e-2),inset 0 0 0 1px var(--c-line);
     font:inherit;font-size:var(--t-md);font-weight:600;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;
     transition:padding var(--m-base) var(--ease),opacity var(--m-fast)}
   .td__pill[hidden]{display:none}
+  /* room to scroll the end of the day clear of both stacked buttons */
+  .wrap:has(.td__pill:not([hidden])){padding-bottom:calc(var(--s-10) + 56px + var(--s-3) + 64px + var(--safe-b))}
   .td__pill .i{--icon:22px;color:var(--c-brand)}
   .td__pill-l{display:inline-block;max-width:6em;margin-left:var(--s-2);overflow:hidden;white-space:nowrap;
     transition:max-width var(--m-base) var(--ease),margin var(--m-base) var(--ease),opacity var(--m-fast)}
