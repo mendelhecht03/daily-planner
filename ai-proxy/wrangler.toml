@@ -20,3 +20,7 @@ DAILY_LIMIT = "5"
 # [[kv_namespaces]]
 # binding = "USAGE"
 # id = "PASTE_ID_HERE"
+
+[[kv_namespaces]]
+binding = "USAGE"
+id = "a23f8fc802fd433da8f19ab7b33dced5"
