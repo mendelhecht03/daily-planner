@@ -1,32 +1,27 @@
 [
  {
-  "note": "Audit run 2: check the fixes, and what the to-do clock does with no open time left."
+  "note": "Audit run 3: a long toast held on screen, and what the to-do clock says with no open time left."
  },
  {
   "js": "localStorage.clear();sessionStorage.clear();location.reload();return 1",
   "wait": 3
  },
  {
-  "tap": "#next",
-  "wait": 1,
-  "shot": "v01-tomorrow-header"
+  "js": "window.__tl=[];new MutationObserver(()=>{const t=document.getElementById('toast');if(t.classList.contains('is-on'))__tl.push(t.querySelector('.toast__t').textContent)}).observe(document.getElementById('toast'),{attributes:true,subtree:true,childList:true,characterData:true});return 1",
+  "wait": 0.3
  },
  {
-  "tap": "#next",
-  "wait": 1,
-  "shot": "v02-in-2-days-header"
- },
- {
-  "tap": "#tdy",
-  "wait": 1
- },
- {
-  "js": "DP.ui.toast('No open time left today. Drag it onto a block to make room, or pick another day.');return 1",
+  "js": "DP.ui.toast('No open time left today. Drag it onto a block to make room, or pick another day.',{ms:20000});return 1",
   "wait": 0.8,
-  "shot": "v03-long-toast"
+  "shot": "w01-long-toast"
  },
  {
-  "js": "return {dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.getAttribute('aria-label')),toast:document.querySelector('#toast.is-on .toast__t')?.textContent||'',toastBox:(r=>[r.left,r.top,r.right,r.bottom].map(Math.round))(document.getElementById('toast').getBoundingClientRect()),pill:(r=>[r.left,r.top,r.right,r.bottom].map(Math.round))(document.getElementById('tdP').getBoundingClientRect())}"
+  "js": "return {log:window.__tl,dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.getAttribute('aria-label')),toastBox:(r=>[r.left,r.top,r.right,r.bottom].map(Math.round))(document.getElementById('toast').getBoundingClientRect()),pill:(r=>[r.left,r.top,r.right,r.bottom].map(Math.round))(document.getElementById('tdP').getBoundingClientRect())}"
+ },
+ {
+  "js": "scrollTo(0,500);return 1",
+  "wait": 0.8,
+  "shot": "w02-long-toast-scrolled"
  },
  {
   "js": "DP.ui.hideToast();scrollTo(0,0);return 1",
@@ -42,43 +37,15 @@
   "wait": 1.2
  },
  {
-  "js": "document.activeElement.blur();return 1",
+  "js": "document.activeElement.blur();window.__tl=[];return 1",
   "wait": 1.2
  },
  {
   "tap": "#tdL [data-tg]",
-  "wait": 0.3,
-  "shot": "v04-clock-tapped"
+  "wait": 1,
+  "shot": "w03-clock-tapped"
  },
  {
-  "js": "return {dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.getAttribute('aria-label')),toast:document.querySelector('#toast.is-on .toast__t')?.textContent||'',toastBox:(r=>[r.left,r.top,r.right,r.bottom].map(Math.round))(document.getElementById('toast').getBoundingClientRect()),pill:(r=>[r.left,r.top,r.right,r.bottom].map(Math.round))(document.getElementById('tdP').getBoundingClientRect())}"
- },
- {
-  "wait": 1.5,
-  "shot": "v05-clock-later"
- },
- {
-  "js": "return {dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.getAttribute('aria-label')),toast:document.querySelector('#toast.is-on .toast__t')?.textContent||'',toastBox:(r=>[r.left,r.top,r.right,r.bottom].map(Math.round))(document.getElementById('toast').getBoundingClientRect()),pill:(r=>[r.left,r.top,r.right,r.bottom].map(Math.round))(document.getElementById('tdP').getBoundingClientRect())}"
- },
- {
-  "js": "document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.body.classList.remove('td-open');document.activeElement.blur();return true",
-  "wait": 0.5
- },
- {
-  "js": "scrollTo(0,0);return 1",
-  "wait": 0.5
- },
- {
-  "tap": "#menuB",
-  "wait": 1.2
- },
- {
-  "tap": "#catM",
-  "wait": 1.5,
-  "shot": "v06-categories"
- },
- {
-  "js": "document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.body.classList.remove('td-open');document.activeElement.blur();return true",
-  "wait": 0.5
+  "js": "return {log:window.__tl,dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.getAttribute('aria-label')),toastBox:(r=>[r.left,r.top,r.right,r.bottom].map(Math.round))(document.getElementById('toast').getBoundingClientRect()),pill:(r=>[r.left,r.top,r.right,r.bottom].map(Math.round))(document.getElementById('tdP').getBoundingClientRect())}"
  }
 ]
