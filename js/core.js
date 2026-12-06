@@ -171,11 +171,14 @@ function load(raw){
     if(x&&typeof x==="object"){const col={};Object.entries(x.col||{}).forEach(([n,c])=>{if(names.has(n)&&/^#[0-9a-f]{3,8}$/i.test(c))col[n]=c});
       if(Object.keys(col).length)o.col=col;const hide=Array.isArray(x.hide)?x.hide.filter(n=>names.has(n)&&n!==DEF):[];if(hide.length)o.hide=hide}
     if(Object.keys(o).length)s.catx=o;else delete s.catx}
-  // to-do list: {id, t: text, len: minutes it takes, d: done, at: {k: date, id: block} once it has a time}. An entry with
+  // to-do list: {id, t: text, len: minutes it takes, lenSet: you picked len, pl: {l, lp} where it's done, d: done,
+  // at: {k: date, id: block, legs: [commute there, commute back], tr: {go, back, mode}} once it has a time}. An entry with
   // src belongs to a connected task app (js/tasks.js): it only holds what the planner adds to that app's task (len, at).
   if("tasks" in s){s.tasks=Array.isArray(s.tasks)?s.tasks.filter(x=>x&&typeof x==="object"&&x.id&&typeof x.t==="string"&&x.t.trim()).map(x=>{
     const o={id:String(x.id),t:x.t.trim().slice(0,120),len:Number.isFinite(x.len)&&x.len>=5&&x.len<=720?Math.round(x.len):30};if(x.d)o.d=true;if(typeof x.src==="string"&&x.src)o.src=x.src;
-    if(x.at&&typeof x.at==="object"&&/^\d{4}-\d\d-\d\d$/.test(x.at.k)&&x.at.id)o.at={k:x.at.k,id:String(x.at.id)};return o}):[];if(!s.tasks.length)delete s.tasks}
+    if(x.lenSet)o.lenSet=true;if(x.pl&&typeof x.pl==="object"&&typeof x.pl.lp==="string"&&x.pl.lp)o.pl={l:String(x.pl.l||"Place").slice(0,80),lp:x.pl.lp.slice(0,300)};
+    if(x.at&&typeof x.at==="object"&&/^\d{4}-\d\d-\d\d$/.test(x.at.k)&&x.at.id){o.at={k:x.at.k,id:String(x.at.id)};
+      const t=x.at.tr;if(Array.isArray(x.at.legs)&&x.at.legs.length===2&&t&&Number.isFinite(t.go)&&Number.isFinite(t.back)){o.at.legs=x.at.legs.map(String);o.at.tr={go:t.go,back:t.back,mode:String(t.mode||"")}}}return o}):[];if(!s.tasks.length)delete s.tasks}
   return s;
 }
 // Make a stored day safe to use, filling in anything missing.

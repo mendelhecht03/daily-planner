@@ -774,10 +774,12 @@ $("sug").addEventListener("click",ev=>{
 const TK=window.DP.tasks;
 const tasks=()=>st.tasks||(st.tasks=[]);
 const LENS=[15,30,45,60,90,120,180];
-// Every to-do the panel shows, one shape for all: {id, t, len, at, d, src, srcName, list, due}
+// Every to-do the panel shows, one shape for all: {id, t, len, lenSet, pl, at, d, src, srcName, list, due}.
+// pl is where it has to be done ({l, lp}, a Google place), if anywhere: slotting it in then leaves time to get
+// there and back (see Travel below). lenSet is true once you've picked its length rather than the 30 min default.
 function todoItems(){
   const own=tasks().filter(x=>!x.src).map(x=>({...x,meta:x}));
-  const ext=TK.items().map(i=>{const m=tasks().find(x=>x.id===i.key);return {id:i.key,t:i.t,len:m?m.len:30,at:m&&m.at,d:!!i.d,src:i.src,srcName:i.srcName,list:i.list,due:i.due,meta:m}});
+  const ext=TK.items().map(i=>{const m=tasks().find(x=>x.id===i.key);return {id:i.key,t:i.t,len:m?m.len:30,lenSet:!!(m&&m.lenSet),pl:m&&m.pl,at:m&&m.at,d:!!i.d,src:i.src,srcName:i.srcName,list:i.list,due:i.due,meta:m}});
   return [...own,...ext];
 }
 const itemById=id=>todoItems().find(x=>x.id===id);
@@ -811,7 +813,7 @@ function drawTodo(){
     const due=x.due?(x.due<today?`<span class="td__due is-late">Overdue</span>`:`<span class="td__due">Due ${esc(whenLabel(x.due))}</span>`):"";
     return `<li class="td__i${dn?" is-done":""}${b?" is-set":""}" data-tk="${id}">
       <button type="button" class="check" data-tc="${id}" aria-pressed="${dn}" aria-label="Done: ${esc(x.t)}"><span class="check__box">${icon("check")}</span></button>
-      <span class="td__t"><span class="td__n">${esc(x.t)}</span><small>${b?`<span class="td__at">${icon("clock","i-sm")}${esc(whenLabel(x.at.k))} · ${fmt(b.s)}</span>`:""}<button type="button" class="td__len" data-tl="${id}" aria-label="Takes ${fh(x.len)}. Change">${fh(x.len)}</button>${due}${x.src?`<span class="td__from" title="${esc(x.srcName)}">${icon(TK.byId(x.src).icon,"i-sm")}${esc(x.list||"")}</span>`:""}</small></span>
+      <span class="td__t"><span class="td__n">${esc(x.t)}</span><small>${b?`<span class="td__at">${icon("clock","i-sm")}${esc(whenLabel(x.at.k))} · ${fmt(b.s)}</span>`:""}<button type="button" class="td__len" data-tl="${id}" aria-label="Takes ${fh(x.len)}. Change">${fh(x.len)}</button>${CM.on||x.pl?`<button type="button" class="td__len td__pl${x.pl?" is-set":""}" data-tpl="${id}" aria-haspopup="dialog" aria-label="${x.pl?`At ${esc(x.pl.l)}. Change`:"Add where it's done"}">${icon("pin","i-sm")}${x.pl?`<span>${esc(x.pl.l)}</span>`:""}</button>`:""}${due}${x.src?`<span class="td__from" title="${esc(x.srcName)}">${icon(TK.byId(x.src).icon,"i-sm")}${esc(x.list||"")}</span>`:""}</small></span>
       ${dn?(x.src?"":`<button type="button" class="btn btn--sm btn--icon btn--ghost td__x" data-tx="${id}" aria-label="Remove ${esc(x.t)}">${icon("x")}</button>`)
         :`<button type="button" class="btn btn--sm btn--icon btn--ghost td__go" data-tg="${id}" aria-haspopup="dialog" aria-label="${b?"Move":"Give a time to"}: ${esc(x.t)}">${icon("clock")}</button>`}
 </li>`};
@@ -879,27 +881,74 @@ const todoBlocks=()=>new Map(tasks().filter(m=>m.at&&m.at.k===cur&&taskBlock(m))
 // lights out goes back to the list without a time. Returns what moved, for the message.
 function makeWay(s,e){
   const bs=blocks().filter(z=>!z.skip),mine=todoBlocks(),out={moved:[],off:[]};
-  const hit=bs.filter(z=>mine.has(z.id)&&z.s<e&&z.e>s).sort((a,b)=>a.s-b.s);if(!hit.length)return out;
-  const ids=new Set(hit.map(z=>z.id)),busy=bs.filter(z=>!flex(z)&&!ids.has(z.id)).map(z=>[z.s,z.e]);busy.push([s,e]);
+  // a to-do with travel moves with its Commute blocks, as one stretch from leaving to getting home
+  const legs=new Set();mine.forEach(m=>(m.at.legs||[]).forEach(id=>legs.add(id)));
+  const pad=m=>{const live=(m.at.legs||[]).filter(id=>bs.some(z=>z.id===id)),t=m.at.tr;return live.length===2&&t?t:{go:0,back:0}};
+  const hit=bs.filter(z=>mine.has(z.id)&&z.s-pad(mine.get(z.id)).go<e&&z.e+pad(mine.get(z.id)).back>s).sort((a,b)=>a.s-b.s);if(!hit.length)return out;
+  const ids=new Set(hit.map(z=>z.id));hit.forEach(z=>{const m=mine.get(z.id);if(pad(m).go)(m.at.legs||[]).forEach(id=>ids.add(id))});
+  const busy=bs.filter(z=>!flex(z)&&!ids.has(z.id)).map(z=>[z.s,z.e]);busy.push([s,e]);
   const bed=Math.min(bedOf(st,D(),true),1440),from=cur===today?Math.ceil(nowMin()/5)*5:0,o=ops("t");
-  hit.forEach(z=>{const len=z.e-z.s;let t=Math.max(e,from),c;
-    while((c=busy.find(([a,b])=>a<t+len&&b>t)))t=c[1];
-    if(t+len>bed){o.remove(z.id);delete mine.get(z.id).at;out.off.push(z.a);return}
-    o.update(z.id,{s:t,e:t+len});o.carve(t,t+len,z.id);busy.push([t,t+len]);out.moved.push({a:z.a,s:t})});
+  hit.forEach(z=>{const m=mine.get(z.id),p=pad(m),len=z.e-z.s,all=p.go+len+p.back;let t=Math.max(e,from),c;
+    while((c=busy.find(([a,b])=>a<t+all&&b>t)))t=c[1];
+    if(t+all>bed){if(p.go)m.at.legs.forEach(id=>o.remove(id));o.remove(z.id);delete m.at;out.off.push(z.a);return}
+    const ts=t+p.go;o.update(z.id,{s:ts,e:ts+len});
+    if(p.go){o.update(m.at.legs[0],{s:t,e:ts});o.update(m.at.legs[1],{s:ts+len,e:ts+len+p.back})}
+    if(p.go){o.carve(t,ts,m.at.legs[0]);o.carve(ts+len,ts+len+p.back,m.at.legs[1])}o.carve(ts,ts+len,z.id);
+    busy.push([t,t+all]);out.moved.push({a:z.a,s:ts})});
   return out;
 }
 const wayTxt=w=>[w.moved.length===1?`moved “${w.moved[0].a}” to ${fmt(w.moved[0].s)}`:w.moved.length?`moved ${w.moved.length} to-dos later`:"",
   w.off.length===1?`“${w.off[0]}” didn't fit and is back on your list`:w.off.length?`${w.off.length} didn't fit and are back on your list`:""].filter(Boolean).join(", ");
+/* Travel. A to-do with a place (pl) is done there, so slotting it in also needs the way there before it and the
+   way back after it: from and to Home, by the mode Trips use (st.trip.m, else the last one picked), with travel
+   times from Google (js/commute.js, cached per hour). The legs go in as Commute blocks either side of the to-do,
+   and the to-do remembers them (at.legs) so moving it or taking it out moves or removes them too. */
+const tripMode=()=>st.trip&&CM.modeOf(st.trip.m)?st.trip.m:CM.lastMode();
+const up5=m=>Math.ceil(m/5)*5;
+// Resolves {go, back, mode} (minutes, rounded up to 5), null when no travel is needed or known, or {err} saying why.
+function travelOf(x,leave){
+  const p=x.pl;if(!p||!p.lp||!CM.on)return Promise.resolve(null);
+  if(!st.home||!st.home.lp)return Promise.resolve({err:"Set your home address to count travel"});
+  if(p.lp===st.home.lp)return Promise.resolve(null);
+  const mode=tripMode(),from=st.home.lp,day0=cur,t0=Date.now();
+  return new Promise(res=>{const look=()=>{
+    const a=CM.minutes(from,p.lp,mode,day0,leave),b=a>0?CM.minutes(p.lp,from,mode,day0,leave+a+x.len):a;
+    if(a!==null&&b!==null){res(a>0&&b>0?{go:up5(a),back:up5(b),mode}:{err:a===-1||b===-1?`No ${CM.modeOf(mode).verb} route to ${p.l}`:"Couldn't get travel times"});return}
+    if(Date.now()-t0>10e3){res({err:"Travel times are taking too long"});return}
+    setTimeout(look,250)};look()});
+}
+const travelTxt=tr=>tr&&tr.go?`${fh(tr.go)}${tr.back!==tr.go?`/${fh(tr.back)}`:""} ${CM.modeOf(tr.mode).verb} each way`:"";
+// Where in a stretch of open time a to-do (and its travel) goes: the to-do's own s..e, or null if it doesn't fit.
+const fitIn=(z,len,tr)=>{const go=tr&&tr.go||0,back=tr&&tr.back||0;return z.e-z.s>=go+len+back?{s:z.s+go,e:z.s+go+len}:null};
+// The Commute blocks around a to-do at s..e.
+function legsFor(x,s,e,tr){
+  if(!tr||!tr.go)return [];const p=x.pl,h=st.home,out=[];
+  if(s-tr.go>=0)out.push({s:s-tr.go,e:s,a:`Commute to ${p.l}`,c:DEF,k:"commute",l:p.l,lp:p.lp,f:"",fl:"",flp:"",m:tr.mode});
+  if(e+tr.back<=1440)out.push({s:e,e:e+tr.back,a:"Commute home",c:DEF,k:"commute",l:"Home",lp:h.lp,f:"place",fl:p.l,flp:p.lp,m:tr.mode});
+  return out;
+}
+// Take a to-do's block (and its travel) out of the day it's on.
+function unplace(x){const b=taskBlock(x);if(!b)return;const k=x.at.k,o=makeOps(st,day(k),true,onDate(k));
+  (x.at.legs||[]).forEach(id=>{if((day(k).add||[]).some(z=>z&&z.id===id))o.remove(id)});o.remove(b.id)}
+// Put a to-do in at s..e with its travel, on the ops given. Returns the to-do block's id.
+function putTask(o,x,s,e,tr){
+  const legs=legsFor(x,s,e,tr),lo=legs.length?Math.min(s,...legs.map(l=>l.s)):s,hi=legs.length?Math.max(e,...legs.map(l=>l.e)):e;
+  o.carve(lo,hi,null);const id=o.add({s,e,a:x.t,c:DEF}),ids=legs.map(l=>o.add(l));
+  const m=metaOf(x);m.at={k:cur,id};if(ids.length){m.at.legs=ids;m.at.tr={go:tr.go,back:tr.back,mode:tr.mode}}delete m.d;return id;
+}
 // Put a to-do into the day being shown, s to e. A to-do that already has a time moves (its old block goes).
 // Other to-dos in the way move later (see makeWay) unless keep is set (Shift held while dropping).
-function placeTask(x,s,e,keep){
+// One with a place gets its travel either side; tr is that travel if the caller already worked it out.
+async function placeTask(x,s,e,keep,tr){
+  if(tr===undefined&&x.pl){tr=await travelOf(x,s-30);if(tr&&tr.err){toast(`${tr.err}. Added “${x.t}” without travel time.`,false);tr=null}}
   const b=taskBlock(x);push();
-  if(b){const k=x.at.k;makeOps(st,day(k),true,onDate(k)).remove(b.id)}
-  const w=keep?{moved:[],off:[]}:makeWay(s,e);
-  const o=ops("t");o.carve(s,e,null);const id=o.add({s,e,a:x.t,c:DEF});const m=metaOf(x);m.at={k:cur,id};delete m.d;
+  if(b)unplace(x);
+  const go=tr&&tr.go||0,back=tr&&tr.back||0;
+  const w=keep?{moved:[],off:[]}:makeWay(s-go,e+back);
+  const id=putTask(ops("t"),x,s,e,tr);
   tidyPins(D());st.seen=true;save();render();
   const more=wayTxt(w);
-  toast(`${b?"Moved":"Added"} “${x.t}” ${cur===today?"":"on "+whenLabel(cur)+" "}at ${fmt(s)}${e-s<x.len?`, ${fh(e-s)} (that's the time free)`:""}${more?`. Also ${more}`:""}`);
+  toast(`${b?"Moved":"Added"} “${x.t}” ${cur===today?"":"on "+whenLabel(cur)+" "}at ${fmt(s)}${go?`, leaving at ${fmt(s-go)}`:""}${e-s<x.len?`, ${fh(e-s)} (that's the time free)`:""}${more?`. Also ${more}`:""}`);
   const el=document.querySelector(`.body[data-id="${id}"]`);if(el)el.classList.add("is-landed");
 }
 // "What should I do?" (js/ai.js): Claude picks to-dos for the open time of the day being shown. Only to-dos that are
@@ -907,18 +956,24 @@ function placeTask(x,s,e,keep){
 const unplanned=()=>todoItems().filter(x=>!taskDone(x)&&!taskBlock(x));
 const nextOn=()=>AI.on&&isT()&&cur>=today&&unplanned().length>0;
 const aiNext={
-  gather(){
+  // Travel for to-dos with a place is worked out first (one lookup each way, cached), so Claude plans around it.
+  async gather(){
     const list=unplanned().sort((a,b)=>(a.due||"9")<(b.due||"9")?-1:(a.due||"9")>(b.due||"9")?1:0).slice(0,100);
+    const slots=freeSlots(),leave=slots.length?slots[0].s:nowMin();
+    const trs=await Promise.all(list.map(x=>x.pl?travelOf(x,leave):null));
     return {date:cur,when:cur===today?"Today":whenLabel(cur),now:cur===today?nowMin():null,bed:bedOf(st,D(),true),
-      plan:blocks().filter(b=>!b.skip).map(b=>({s:b.s,e:Math.min(b.e,1440),t:b.a,c:b.c||""})),
-      slots:freeSlots().map(z=>({s:z.s,e:Math.min(z.e,1440)})),
-      tasks:list.map((x,i)=>({id:String(i+1),key:x.id,t:x.t,len:x.len,due:x.due||"",list:x.list||"",
-        dueTxt:x.due?(x.due<today?"Overdue":`Due ${whenLabel(x.due)}`):""}))};
+      plan:blocks().filter(b=>!b.skip).map(b=>({s:b.s,e:Math.min(b.e,1440),t:b.a,c:b.c||"",pl:b.k==="commute"?b.l||"":""})),
+      slots:slots.map(z=>({s:z.s,e:Math.min(z.e,1440)})),home:!!(st.home&&st.home.lp),
+      tasks:list.map((x,i)=>{const tr=trs[i]&&!trs[i].err?trs[i]:null;
+        return {id:String(i+1),key:x.id,t:x.t,len:x.len,est:!x.lenSet,due:x.due||"",list:x.list||"",
+          pl:x.pl?x.pl.l:"",go:tr?tr.go:0,back:tr?tr.back:0,mode:tr?CM.modeOf(tr.mode).verb:"",tr,
+          dueTxt:x.due?(x.due<today?"Overdue":`Due ${whenLabel(x.due)}`):"",
+          wayTxt:x.pl?(tr?`At ${x.pl.l} · ${travelTxt(tr)}`:`At ${x.pl.l}${trs[i]&&trs[i].err?` · ${trs[i].err.toLowerCase()}`:""}`):""}})};
   },
   place(picks){
-    const list=picks.map(p=>({x:itemById(p.key),s:p.s,e:p.e})).filter(p=>p.x&&!taskBlock(p.x));if(!list.length)return;
+    const list=picks.map(p=>({x:itemById(p.key),s:p.s,e:p.e,tr:p.tr||null})).filter(p=>p.x&&!taskBlock(p.x));if(!list.length)return;
     push();const o=ops("t"),ids=[];
-    list.forEach(({x,s,e})=>{o.carve(s,e,null);const id=o.add({s,e,a:x.t,c:DEF});metaOf(x).at={k:cur,id};delete metaOf(x).d;ids.push(id)});
+    list.forEach(({x,s,e,tr})=>ids.push(putTask(o,x,s,e,tr)));
     tidyPins(D());st.seen=true;save();render();
     toast(list.length===1?`Added “${list[0].x.t}” at ${fmt(list[0].s)}`:`Added ${list.length} to-dos ${cur===today?"today":"on "+whenLabel(cur)}`);
     ids.forEach(id=>{const el=document.querySelector(`.body[data-id="${id}"]`);if(el)el.classList.add("is-landed")});
@@ -927,18 +982,26 @@ const aiNext={
 // Open time from now (today) or the start of the day, the same as Ideas uses.
 function freeSlots(){const bs=blocks(),live=bs.filter(b=>!b.skip),nm=nowMin(),first=live.length?Math.min(...live.map(b=>b.s)):DAY0;
   const from=cur===today?Math.max(first,Math.ceil((nm+5)/5)*5):first;return openSlots(bs,from,bedOf(st,D(),true))}
-async function pickTaskTime(x,back){
+async function pickTaskTime(x,back,tr){
+  if(tr===undefined&&x.pl)tr=await travelOf(x,nowMin());
+  const err=tr&&tr.err;if(err)tr=null;
   const slots=freeSlots(),opts=[];
-  slots.forEach(z=>{const len=Math.min(x.len,z.e-z.s);opts.push({value:`${z.s}-${z.s+len}`,label:`${fmt(z.s)} to ${fmt(z.s+len)}`,sub:`${fh(z.e-z.s)} free${len<x.len?`, shorter than the ${fh(x.len)} it takes`:""}`})});
+  if(tr&&tr.go){
+    // with travel: only stretches that fit the way there, the to-do and the way back
+    slots.forEach(z=>{const f=fitIn(z,x.len,tr);if(f)opts.push({value:`${f.s}-${f.e}`,label:`${fmt(f.s)} to ${fmt(f.e)}`,sub:`Leave ${fmt(f.s-tr.go)}, home ${fmt(f.e+tr.back)} · ${travelTxt(tr)}`})});
+  }else{
+    slots.forEach(z=>{const len=Math.min(x.len,z.e-z.s);opts.push({value:`${z.s}-${z.s+len}`,label:`${fmt(z.s)} to ${fmt(z.s+len)}`,sub:`${fh(z.e-z.s)} free${len<x.len?`, shorter than the ${fh(x.len)} it takes`:""}`})});
+  }
   if(opts.length)opts[0].sub=`First free time · ${opts[0].sub}`;
   // any time at all, on the time wheel: whatever it lands on makes room for it, the same way the editor does
-  opts.push({value:"pick",label:opts.length?"Another time…":"Choose a time…",icon:"clock",sub:opts.length?"":`No open time left ${whenTxt()}`});
+  opts.push({value:"pick",label:opts.length?"Another time…":"Choose a time…",icon:"clock",sub:opts.length?"":tr&&tr.go?`Nothing open ${whenTxt()} fits it with the travel`:`No open time left ${whenTxt()}`});
   const v=await ui.pick({title:`When to do “${x.t}”`,options:opts,back});
   if(!v)return;
   if(v==="pick"){const b=taskBlock(x),nm=nowMin(),at=b?b.s:cur===today?Math.ceil(nm/15)*15:9*60;
     const m=await ui.time({title:`Start “${x.t}” at`,sub:fh(x.len),value:Math.min(at,1440-15),back});
-    if(m===undefined)return;placeTask(x,m,Math.min(m+x.len,1440));return}
-  const[s,e]=v.split("-").map(Number);placeTask(x,s,e);
+    if(m===undefined)return;placeTask(x,m,Math.min(m+x.len,1440),false,tr||null)}
+  else{const[s,e]=v.split("-").map(Number);placeTask(x,s,e,false,tr||null)}
+  if(err)toast(`${err}, so “${x.t}” went in without travel time.`,false);
 }
 $("pK").addEventListener("click",async ev=>{
   if(performance.now()<suppressClick)return;
@@ -946,8 +1009,11 @@ $("pK").addEventListener("click",async ev=>{
   if(ev.target.closest("#tdAI")){AI.next(aiNext,$("tdAI"));return}
   const sr=ev.target.closest("[data-tsrc]");if(sr){const s=TK.byId(sr.dataset.tsrc);if(s)(TK.status(s.id).need?connectSource(s,sr):TK.refresh(true));return}
   if(ev.target.closest("#tdClr")){push();st.tasks=tasks().filter(x=>x.src||!taskDone(x));TK.clearDone();tidyTasks();save();render();toast("Cleared done to-dos");return}
-  const c=ev.target.closest("[data-tc]"),g=ev.target.closest("[data-tg]"),l=ev.target.closest("[data-tl]"),r=ev.target.closest("[data-tx]");
-  const el=c||g||l||r;if(!el)return;const x=itemById(el.dataset.tc||el.dataset.tg||el.dataset.tl||el.dataset.tx);if(!x)return;
+  const c=ev.target.closest("[data-tc]"),g=ev.target.closest("[data-tg]"),l=ev.target.closest("[data-tl]"),r=ev.target.closest("[data-tx]"),pl=ev.target.closest("[data-tpl]");
+  const el=c||g||l||r||pl;if(!el)return;const x=itemById(el.dataset.tc||el.dataset.tg||el.dataset.tl||el.dataset.tx||el.dataset.tpl);if(!x)return;
+  if(pl){if(!CM.on)return;const v=await CM.placeSheet({title:`Where “${x.t}” is done`,value:x.pl||null,recent:recentPlaces(),back:pl});
+    if(v===undefined)return;push();const m=metaOf(x);if(v)m.pl={l:v.l,lp:v.lp};else delete m.pl;save();render();
+    if(v&&!(st.home&&st.home.lp))toast("Set your home address (⋯ menu) so travel there is counted",false);return}
   if(c){const was=taskDone(x),b=taskBlock(x);push();
     if(b){if(was)delete st.days[x.at.k].done[b.id];else day(x.at.k).done[b.id]=true}
     if(!x.src){if(was)delete x.meta.d;else x.meta.d=true}
@@ -956,7 +1022,7 @@ $("pK").addEventListener("click",async ev=>{
   else if(r){push();st.tasks=tasks().filter(z=>z.id!==x.id);tidyTasks();save();render()}
   else if(g)pickTaskTime(x,g);
   else if(l){const v=await ui.pick({title:`How long “${x.t}” takes`,value:x.len,back:l,options:LENS.map(m=>({value:m,label:fh(m)}))});
-    if(v===undefined||v===x.len)return;push();metaOf(x).len=v;save();render()}
+    if(v===undefined)return;push();const m=metaOf(x);m.len=v;m.lenSet=true;save();render()}
 });
 const isToday=()=>isT()&&cur===today;
 // X on a focused to-do (keyboard): pick a time for it.
