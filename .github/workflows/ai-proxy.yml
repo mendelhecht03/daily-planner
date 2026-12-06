@@ -57,6 +57,10 @@ jobs:
             [ "$clean" = "$raw" ] || echo "::notice::Removed stray spaces or line breaks from $name."
             echo "$name=$clean" >> "$GITHUB_ENV"
           done
+          t=$(tidy "${RAW_TOKEN:-}")
+          if [ -n "$t" ] && ! printf '%s' "$t" | grep -qE '^[A-Za-z0-9_-]{30,}$'; then
+            echo "::warning::CLOUDFLARE_API_TOKEN doesn't look like a Cloudflare token (${#t} characters, should be letters, digits, - and _ only). Copy just the token value and save it again."
+          fi
 
       - name: Which secrets are set
         env:
