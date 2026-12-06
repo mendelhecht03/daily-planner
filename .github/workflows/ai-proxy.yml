@@ -42,6 +42,20 @@ jobs:
       - run: npm ci
       - run: npm test
 
+      - name: Which secrets are set
+        env:
+          A: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+          T: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+          I: ${{ secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+          E: ${{ secrets.AI_ALLOWED_EMAILS != '' }}
+          ID_OK: ${{ secrets.CLOUDFLARE_ACCOUNT_ID != '' && length(secrets.CLOUDFLARE_ACCOUNT_ID) == 32 }}
+          KEY_OK: ${{ startsWith(secrets.ANTHROPIC_API_KEY, 'sk-ant-') }}
+        run: |
+          echo "::notice::Secrets set: ANTHROPIC_API_KEY=$A, CLOUDFLARE_API_TOKEN=$T, CLOUDFLARE_ACCOUNT_ID=$I, AI_ALLOWED_EMAILS=$E"
+          if [ "$I" = true ] && [ "$ID_OK" != true ]; then echo "::warning::CLOUDFLARE_ACCOUNT_ID should be 32 characters (the code in the dashboard's address bar)."; fi
+          if [ "$A" = true ] && [ "$KEY_OK" != true ]; then echo "::warning::ANTHROPIC_API_KEY should start with sk-ant-."; fi
+          if [ "$E" != true ]; then echo "::warning::AI_ALLOWED_EMAILS isn't set, so anyone signed in to the planner can use the AI helper (5 times a day each)."; fi
+
       - name: Waiting for secrets
         if: env.HAS_SECRETS != 'true'
         run: |
