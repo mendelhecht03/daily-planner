@@ -1,7 +1,7 @@
 /* The planner: state, rendering and event wiring. Builds on DP (core.js) and DP.ui (ui.js). */
 (function(){
 "use strict";
-const {CATS,CATS0,DEF,setCats,nextCatCol,CATS_ON,col,colB,emo,pat,DAY0,DAY1,esc,fmt,short,fh,hhmm,todayK,plusDays,nowMin,dayName,relName,
+const {CATS,CATS0,DEF,HIDE,CAT_COLS,setCats,nextCatCol,CATS_ON,col,colB,emo,pat,DAY0,DAY1,esc,fmt,short,fh,hhmm,todayK,plusDays,nowMin,dayName,relName,
   blank,seed,normBed,routineBed,bedOf,eff,onDate,onWeekday,daysOf,setDays,shareDay,weekInfo,wdName,daysLabel,weekStart,parse,migrate,load,repairDay,isEmptyDay,makeOps,own,store,ui}=window.DP;
 const {icon}=ui,CM=window.DP.commute,CAL=window.DP.cal,AI=window.DP.ai;
 const $=id=>document.getElementById(id);
@@ -45,6 +45,11 @@ $("fP").insertAdjacentHTML("beforeend",icon("chevD"));$("fO").insertAdjacentHTML
 $("fK").lastElementChild.insertAdjacentHTML("afterbegin",icon("transit"));
 $("fM").innerHTML=CM.MODES.map(m=>`<button type="button" data-m="${m.id}" aria-pressed="false">${icon(m.icon)}<span>${m.label}</span></button>`).join("");
 
+/* ---------- first-days helpers ---------- */
+// seenOn(key,n): true on the first n different days this has been shown (counted per device), then false for good.
+const seenOn=(key,n)=>{const K="planner-seen-"+key;let a=[];try{a=JSON.parse(store.get(K))||[]}catch(e){}
+  if(!Array.isArray(a))a=[];if(a.includes(today))return true;if(a.length>=n)return false;a.push(today);try{store.set(K,JSON.stringify(a))}catch(e){}return true};
+
 /* ---------- render ---------- */
 // Re-rendering replaces most of the page, so put keyboard focus (and the caret) back where it was.
 function render(){
@@ -53,8 +58,10 @@ function render(){
   if(fk){const n=document.querySelector(`[data-fk="${fk}"]`);if(n&&n!==a){n.focus({preventScroll:true});if(sel&&n.setSelectionRange)n.setSelectionRange(...sel)}}
 }
 function draw(){
-  setCats(st.cats);
+  setCats(st.cats,st.catx);
   const d=D(),bs=blocks(),t=isT(),isToday=t&&cur===today,nm=nowMin();
+  // Only tasks get a tick: to-dos given a time, and blocks switched to "Track as a task". The rest of the day just happens.
+  const tb=t?todoBlocks():new Map(),isTask=b=>!!b.tk||tb.has(b.id);
   // header
   $("mT").setAttribute("aria-pressed",t);$("mD").setAttribute("aria-pressed",!t);
   $("step").classList.toggle("is-off",!t);
@@ -67,16 +74,25 @@ function draw(){
   const anyDays=st.base.some(b=>b.dw||b.wk);
   $("h").textContent=t?dayName(cur):anyDays?`${wdName(rw,"long")}s`:"Your default day";
   $("wdays").hidden=t;
+  // My day: the week around the day shown, to jump straight to any day in it
+  $("wk").hidden=!t;
+  if(t){const ws=weekStart(cur);
+    $("wk").innerHTML=Array.from({length:7},(_,i)=>{const k=plusDays(ws,i),dt=parse(k),w=dt.getDay();
+      return `<button type="button" data-k="${k}" data-fk="wk-${i}" aria-pressed="${k===cur}" class="${k===today?"is-today":""}" aria-label="${dayName(k)}${k===today?", today":""}"><small>${wdName(w).slice(0,2)}</small><b>${dt.getDate()}</b></button>`}).join("")}
   if(!t){const tw=parse(today).getDay();
     $("wdays").innerHTML=weekInfo.order.map(w=>`<button type="button" data-w="${w}" data-fk="wd-${w}" aria-pressed="${w===rw}" class="${w===tw?"is-today":""}" aria-label="${wdName(w,"long")}${w===tw?", today":""}">${wdName(w)}</button>`).join("")}
   $("rst").innerHTML=icon("reset")+`<span>${t?(cur===today?"Reset today":"Reset this day"):"Reset to starter routine"}</span>`;
   $("undoM").disabled=!hist.length;
-  $("aiCard").hidden=!AI.offer(st);
+  // the calendar card shows on today only, on at most three days; after that it lives in the menu (Build my routine with AI)
+  $("aiCard").hidden=!(isToday&&AI.offer(st)&&seenOn("ai",3));
   $("homeM").hidden=!CM.on;$("homeM").innerHTML=icon("home")+`<span>${st.home?`Home · ${esc(st.home.l)}`:"Set home address"}</span>`;
-  $("addB").lastChild.textContent=t?"Add a block":"Add to routine";$("addB").setAttribute("aria-label",t?"Add a block":"Add to routine");$("addB").title=t?"Add a block":"Add to routine";
+  $("addB").lastChild.textContent=t?"Add a block":"Add to routine";$("addB").setAttribute("aria-label",narrowNow()&&t?"To-do and add a block":t?"Add a block":"Add to routine");$("addB").title=t?"Add a block":"Add to routine";
   const nCh=bs.filter(b=>b.ed).length+Object.values(d.ov).filter(o=>o.hide).length;
-  $("hint").textContent=st.seen&&t?(nCh?`${nCh} block${nCh>1?"s":""} changed from your routine.`:"")
-    :t?(nCh?`${nCh} block${nCh>1?"s":""} changed from your routine. A dot on the ribbon marks each one.`:`Tap a block to change it for this day only. ${matchMedia("(pointer:fine)").matches?"Right-click":"Press and hold"} for more, like Skip or Delete.`)
+  // the how-to line is for the first three days you use the planner; after that only changes are mentioned
+  const howTo=!st.seen&&seenOn("hint",3);
+  $("hint").textContent=(st.seen||!howTo)&&t?(nCh?`${nCh} block${nCh>1?"s":""} changed from your routine.`:"")
+    :t?(nCh?`${nCh} block${nCh>1?"s":""} changed from your routine. A dot on the ribbon marks each one.`:matchMedia("(pointer:fine)").matches?"Tap a block to change it for this day only. Right-click for more, like Skip or Delete.":"Tap a block to change it for this day only. Swipe it left to skip it, or press and hold for more.")
+    :!howTo?""
     :anyDays?`What a ${wdName(rw,"long")} starts from. Blocks with days on them only happen on those days.`
     :"The routine every new day starts from. To have a block only on some days, tap it and pick its days.";
 
@@ -96,7 +112,7 @@ function draw(){
   if(lo<0){hi-=lo;lo=0}if(hi>1440){lo=Math.max(0,lo-(hi-1440));hi=1440}
   const span=hi-lo,pos=m=>(m-lo)/span*100;
   $("rib").innerHTML=bs.map(b=>{const dn=d.done[b.id];
-    const c=b.skip?"is-skip":t&&dn?"is-done":t?"is-todo":"";
+    const c=b.skip?"is-skip":t&&dn&&isTask(b)?"is-done":t?"is-todo":"";
     return `<div class="rs ${c}${b.ed?" is-ed":""}" data-id="${b.id}" style="left:${pos(b.s)}%;width:${(b.e-b.s)/span*100}%;--rs:${colB(b)}" title="${esc(fmt(b.s)+" to "+fmt(b.e)+" · "+b.a)}"></div>`}).join("")+
     tev.map(e=>`<div class="rev" style="left:${pos(e.s)}%;width:max(4px,${(e.e-e.s)/span*100}%);--ev:${esc(e.col)}"></div>`).join("")+
     (isToday?`<div class="ribbon__past" style="width:${pos(nm)}%"></div>`:"");
@@ -109,12 +125,14 @@ function draw(){
     p.style.left=Math.max(pw/2,Math.min(w-pw/2,x))+"px";
   }
   const narrow=$("rib").offsetWidth<560,stepH=60*Math.ceil(span/60/(narrow?5:8)),tk=[];
-  for(let x=lo;x<=hi;x+=stepH)tk.push(x);if(hi-tk[tk.length-1]>=stepH/2)tk.push(hi);else tk[tk.length-1]=hi;
+  for(let x=lo;x<=hi;x+=stepH)tk.push(x);
+  // the end label goes in its own spot only with room for it (about 40px), otherwise it takes the last spot, so "9p" and "11p" never run together on a small phone
+  if((hi-tk[tk.length-1])/span*$("rib").offsetWidth>=40)tk.push(hi);else tk[tk.length-1]=hi;
   $("tk").innerHTML=tk.map(x=>`<span style="left:${pos(x)}%">${short(x)}</span>`).join("");
 
   // progress numbers (shared by the strip and the panel)
-  const mins=own(bs),live=bs.filter(b=>!b.skip),doneB=live.filter(b=>d.done[b.id]);
-  const tm=live.reduce((a,b)=>a+mins[b.id],0),dm=doneB.reduce((a,b)=>a+mins[b.id],0),f=tm?dm/tm:0;
+  const mins=own(bs),live=bs.filter(b=>!b.skip),taskL=live.filter(isTask),doneB=taskL.filter(b=>d.done[b.id]);
+  const planned=live.reduce((a,b)=>a+mins[b.id],0),tm=taskL.reduce((a,b)=>a+mins[b.id],0),dm=doneB.reduce((a,b)=>a+mins[b.id],0),f=tm?dm/tm:0;
   const pct=f>=1?100:Math.min(99,Math.round(f*100)); // never round up to 100% while something is still open
 
   // strip: where you are in the day, and how far through it
@@ -132,14 +150,17 @@ function draw(){
     else if(next)where=`<b>Open time</b> · ${esc(next.a)} at ${fmt(next.s)}`;
     else if(nm<bed)where=`<b>Open time</b> · lights out at ${fmt(bed)} · in ${fh(bed-nm)}`;
     else where=`<b>Lights out</b> · ${fmt(bed)}`;
-  }else if(!t)where=`${fh(tm)} planned · ${live.length} blocks`;
-  $("strip").innerHTML=(where?`<span class="strip__now">${where}</span>`:"<span></span>")+(t?`<span class="strip__pct"><b>${pct}%</b> done</span>`:"");
+  }else if(!t)where=`${fh(planned)} planned · ${live.length} blocks`;
+  // tasks ticked off, when the day has any; a day still ahead shows what's planned instead
+  const tasksTxt=taskL.length?`${taskL.length} task${taskL.length===1?"":"s"}`:"";
+  const right=!t?"":cur>today?`${tasksTxt?tasksTxt+" · ":""}<b>${fh(planned)}</b> planned`:taskL.length?`<b>${doneB.length} of ${taskL.length}</b> tasks done`:`<b>${fh(planned)}</b> planned`;
+  $("strip").innerHTML=(where?`<span class="strip__now">${where}</span>`:"<span></span>")+(right?`<span class="strip__pct">${right}</span>`:"");
 
   // schedule
   const past=b=>isToday&&b.e<=nm,pastLive=bs.filter(b=>past(b)&&!b.skip);
   let rows="",reach=null;
-  if(isToday&&bs.some(past)){const k=pastLive.filter(b=>d.done[b.id]).length;
-    rows+=`<li class="fold"><button type="button" class="fold__b" data-fk="fold" aria-expanded="${earlier}"><span>Earlier today · ${pastLive.length} block${pastLive.length===1?"":"s"}, ${k} done</span>${icon("chevD")}</button></li>`}
+  if(isToday&&bs.some(past)){const pt=pastLive.filter(isTask),k=pt.filter(b=>d.done[b.id]).length;
+    rows+=`<li class="fold"><button type="button" class="fold__b" data-fk="fold" aria-expanded="${earlier}"><span>Earlier today · ${pastLive.length} block${pastLive.length===1?"":"s"}${pt.length?`, ${k} of ${pt.length} tasks done`:""}</span>${icon("chevD")}</button></li>`}
   const tmHtml=m=>`<div class="tm">${fmt(m).replace(/ (AM|PM)/,"")}<small>${fmt(m).slice(-2)}</small></div>`;
   // calendar events sit in the list by their start time, between the blocks
   let ei=0;const evUntil=ok=>{while(ei<tev.length&&ok(tev[ei].s))rows+=evRow(tev[ei++],bs,isToday,nm,tmHtml)};
@@ -161,12 +182,12 @@ function draw(){
     if(reach!==null)evUntil(x=>x<reach);
     if(reach!==null&&b.s-reach>=5)rows+=`<li class="gap${isToday&&b.s<=nm?" past":""}" data-m="${b.s-reach}"><button type="button" class="row gap__b" data-s="${reach}" data-e="${b.s}" data-fk="gap-${reach}" aria-label="Open time, ${fmt(reach)} to ${fmt(b.s)}, ${fh(b.s-reach)}. Add a block">${tmHtml(reach).replace('class="tm"','class="tm" style="color:var(--c-ink-3)"')}<span class="gap__rail"></span><span class="gap__t"><b>${fh(b.s-reach)}</b> open</span><span class="gap__plus">${icon("plus")}</span></button></li>`;
     const over=bs.filter(x=>x!==b&&x.s<b.e&&x.e>b.s&&!x.skip&&!b.skip&&(t||shareDay(x,b)));
-    const dn=!!d.done[b.id],isNow=b===nowB;
+    const tk=t&&isTask(b),dn=tk&&!!d.done[b.id],isNow=b===nowB;
     const tags=(isNow?`<span class="tag tag--now">Now</span>`:"")+
       (!t&&(b.dw||b.wk)?`<span class="tag tag--days">${esc(daysLabel(b))}</span>`:"")+(b.skip?`<span class="tag">Skipped</span>`:b.ev?`<span class="tag">From calendar</span>`:b.added?`<span class="tag">Added</span>`:b.ed?`<span class="tag">Changed</span>`:"");
     const moved=b.was&&(b.was.s!==b.s||b.was.e!==b.e);
     const usual=b.was&&!b.skip&&(b.was.a!==b.a||moved)?`<div class="meta">${b.was.a!==b.a?`Usually ${esc(b.was.a)}${moved?`, ${fmt(b.was.s)} to ${fmt(b.was.e)}`:""}`:`Usually ${fmt(b.was.s)} to ${fmt(b.was.e)}`}</div>`:"";
-    const cls=[b.skip?"is-skip":t&&dn?"is-done":t?"is-todo":"",past(b)?"past":"",isNow?"is-now":"",b.e-b.s<30&&b.k!=="commute"?"is-brief":""].join(" ");
+    const cls=[b.skip?"is-skip":dn?"is-done":t?"is-todo":"",tk?"is-task":"",past(b)?"past":"",isNow?"is-now":"",b.e-b.s<30&&b.k!=="commute"?"is-brief":""].join(" ");
     // data-m (minutes) sets the row's height in sizeRows(), so a block's size on screen matches its share of the day.
     // A commute has none: it keeps a standard size, just tall enough for its route and travel time.
     evUntil(x=>x<=b.s);
@@ -178,7 +199,7 @@ function draw(){
         <div class="meta"><span><span class="vh">${fmt(b.s)} </span>until ${fmt(b.e)} · ${fh(b.e-b.s)}<span class="catn">&nbsp;· <span>${esc(b.c)}</span></span></span>${tags}</div>${trips[b.id]?tripMeta(b,trips[b.id]):""}
         ${over.length?`<div class="meta warn">Overlaps ${over.map(x=>esc(x.a)).join(", ")}</div>`:""}${usual}${b.n?`<div class="note">${esc(b.n)}</div>`:""}</div>
       <div class="ra">${t?(b.skip?`<button type="button" class="btn btn--sm" data-un="${b.id}" data-fk="un-${b.id}" aria-label="Unskip ${esc(b.a)}">Unskip</button>`
-        :`<button type="button" class="check" data-ck="${b.id}" data-fk="ck-${b.id}" aria-pressed="${dn}" aria-label="Done: ${esc(b.a)}, ${fmt(b.s)}"><span class="check__box">${icon("check")}</span></button>`):""}</div></li>`;
+        :!tk?"":`<button type="button" class="check" data-ck="${b.id}" data-fk="ck-${b.id}" aria-pressed="${dn}" aria-label="Done: ${esc(b.a)}, ${fmt(b.s)}"><span class="check__box">${icon("check")}</span></button>`):""}</div></li>`;
     reach=reach===null?b.e:Math.max(reach,b.e);
   });
   // no block starts after lights out: it goes last
@@ -190,11 +211,12 @@ function draw(){
   $("allday").innerHTML=aev.length?`<span class="allday__l">All day</span>${aev.map(e=>`<span class="allday__e" style="--ev:${esc(e.col)}" title="${esc(e.cal)}">${esc(e.t)}</span>`).join("")}`:"";
   drawSug(d,bs,tev,bed,isToday,nm);
   sizeRows();
+  requestAnimationFrame(()=>{paintNow();paintMini()});
 
   // progress panel
   const C=2*Math.PI*38;
   $("prog").innerHTML=`<svg viewBox="0 0 88 88" role="img" aria-label="${pct}% done"><circle cx="44" cy="44" r="38" fill="none" stroke="var(--c-line)" stroke-width="8"/>${f>0?`<circle cx="44" cy="44" r="38" fill="none" stroke="var(--c-accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C*f} ${C}" transform="rotate(-90 44 44)"/>`:""}</svg>
-    <div><div class="prog__pct">${pct}%</div><div class="prog__sub">${fh(dm)} of ${fh(tm)} done</div><div class="meta">${doneB.length} of ${live.length} blocks${bs.length-live.length?` · ${bs.length-live.length} skipped`:""}</div></div>`;
+    <div><div class="prog__pct">${pct}%</div><div class="prog__sub">${taskL.length?`${fh(dm)} of ${fh(tm)} done`:"No tasks yet"}</div><div class="meta">${doneB.length} of ${taskL.length} tasks${bs.length-live.length?` · ${bs.length-live.length} skipped`:""}</div></div>`;
   drawTodo();
 
   // hours by category (only when categories are on)
@@ -222,7 +244,9 @@ function sizeRows(){
   // off the screen; its label still says how long it is
   rows.filter(r=>r.offsetParent&&r.classList.contains("gap")).forEach(r=>r.style.minHeight=Math.max(r.offsetHeight,Math.round(Math.min(+r.dataset.m,GAP_MAX)*PPM))+"px");
   // blocks and events: to scale up to four hours (576px), never shorter than their details, and longer is never shorter
-  const it=rows.filter(r=>r.offsetParent&&!r.classList.contains("gap")).map(r=>({r,m:Math.min(+r.dataset.m,LONG_MAX)}))
+  // phones cap it at an hour and a half (216px): a long block is still the tallest, without a screen of blank panel
+  const cap=matchMedia("(max-width:860px)").matches?90:LONG_MAX;
+  const it=rows.filter(r=>r.offsetParent&&!r.classList.contains("gap")).map(r=>({r,m:Math.min(+r.dataset.m,cap)}))
     .map(x=>({...x,h:Math.max(x.r.offsetHeight,Math.round(x.m*PPM))})).sort((a,b)=>a.m-b.m);
   let below=0;
   for(let i=0;i<it.length;){let j=i,top=below;
@@ -334,7 +358,16 @@ function openEd(id,gap){
   const t=isT();ed={id:b?b.id:null,b};
   if(b){tv.s=b.s;tv.e=b.e}
   else if(gap&&gap.s!=null){tv.s=gap.s;tv.e=gap.e}
-  else{const bs=blocks();tv.s=bs.length?Math.min(Math.max(...bs.map(x=>x.e)),1410):DAY0;tv.e=Math.min(tv.s+30,1440)}
+  else{
+    // a new block starts in the first open half hour before lights out (from now, today); with none, right after
+    // the block that's on now (it makes room), so it never lands past bedtime by default
+    const bs=blocks(),live=bs.filter(x=>!x.skip).sort((x,y)=>x.s-y.s),bed=Math.min(bedOf(st,D(),t),1440);
+    const from=t&&cur===today?Math.ceil(nowMin()/15)*15:live.length?live[0].s:DAY0;
+    let at=from,s0=null;
+    for(const x of live){if(x.e<=at)continue;if(x.s-at>=30){s0=at;break}at=Math.max(at,x.e)}
+    if(s0===null&&bed-at>=30)s0=at;
+    if(s0===null)s0=Math.min(from,bed-30,1410);
+    tv.s=Math.max(0,s0);tv.e=Math.min(tv.s+30,1440)}
   const when=cur===today?"today":"on "+dayName(cur);
   $("dH").textContent=b?(t?"Change this block":"Change a routine block"):(t?"Add a block":"Add to your routine");
   $("dS").textContent=b?`${fmt(b.s)} to ${fmt(b.e)}${t?", "+when:""}`:t?`Just for ${when}, unless you switch on the option below`:"Every day you haven't changed";
@@ -351,6 +384,8 @@ function openEd(id,gap){
   paintTimes();["fF","fU"].forEach(k=>$(k).removeAttribute("aria-invalid"));$("fErr").textContent="";
   // which days (Routine only): a block's own days, or every day for a new one
   $("fRL").hidden=t;ed.dw=b&&b.kind==="base"?[...daysOf(b)]:[0,1,2,3,4,5,6];ed.wk=b&&b.kind==="base"?b.wk||"":"";paintRep();
+  // a to-do's block is always a task; any other block can be made one
+  $("fTkL").hidden=!!(b&&t&&todoBlocks().has(b.id));$("fTk").checked=!!(b&&b.tk);
   $("fBothL").hidden=!t;$("fBoth").checked=false;$("fBothT").textContent=b?"Also change my routine":"Also add to my routine";
   const ovd=b&&t&&b.kind==="base"&&D().ov[b.id];
   const sb=(x,label,cls="")=>`<button type="button" class="btn btn--ghost ${cls}" data-x="${x}">${label}</button>`;
@@ -367,7 +402,7 @@ const workdays=()=>weekInfo.order.filter(w=>!weekInfo.weekend.includes(w));
 const QUICK=[["Every day",()=>[0,1,2,3,4,5,6]],["Weekdays",workdays],["Weekends",()=>weekInfo.order.filter(w=>weekInfo.weekend.includes(w))]];
 const sameSet=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
 function paintRep(){
-  $("fR").innerHTML=weekInfo.order.map(w=>`<button type="button" data-w="${w}" aria-pressed="${ed.dw.includes(w)}" aria-label="${wdName(w,"long")}">${wdName(w,"narrow")}</button>`).join("");
+  $("fR").innerHTML=weekInfo.order.map(w=>`<button type="button" data-w="${w}" aria-pressed="${ed.dw.includes(w)}" aria-label="${wdName(w,"long")}">${wdName(w).slice(0,2)}</button>`).join("");
   $("fRQ").innerHTML=QUICK.map(([l,f],i)=>`<button type="button" data-q="${i}" aria-pressed="${sameSet(ed.dw,f())}">${l}</button>`).join("");
   $("fW").checked=!!ed.wk;$("fWS").hidden=!ed.wk;
   // the "this week" choice is whichever of this week and next the block is on
@@ -403,8 +438,8 @@ $("fU").addEventListener("click",()=>pickTime("e"));
 const paintCat=()=>{$("fC").firstChild.innerHTML=`<i class="dot" style="background:${col(ed.c)}" aria-hidden="true"></i><span class="emo-i" aria-hidden="true">${esc(emo(ed.c))}</span>${esc(ed.c)}`};
 const NEWCAT="\u0000new";
 $("fC").addEventListener("click",async()=>{
-  setCats(st.cats);
-  const opts=CATS.map(([c])=>({value:c,label:c,dot:col(c),emo:emo(c)}));
+  setCats(st.cats,st.catx);
+  const opts=CATS.filter(([c])=>!HIDE.has(c)||c===ed.c).map(([c])=>({value:c,label:c,dot:col(c),emo:emo(c)}));
   // a block can be in a category you've since removed: keep it listed so it still shows as chosen
   if(!CATS.some(x=>x[0]===ed.c))opts.push({value:ed.c,label:ed.c,dot:col(ed.c),sub:"Removed"});
   opts.push({value:NEWCAT,label:"New category…",icon:"plus"});
@@ -417,7 +452,7 @@ async function newCat(back){
   const n=await ui.ask({title:"New category",label:"Name",placeholder:"For example, Side project",ok:"Add category",back,
     check:v=>CATS.some(([c])=>c.toLowerCase()===v.toLowerCase())?"You already have a category with that name.":""});
   if(!n)return;
-  const list=st.cats||[];push();st.cats=[...list,{n,col:nextCatCol(list)}];setCats(st.cats);save();render();
+  const list=st.cats||[];push();st.cats=[...list,{n,col:nextCatCol(list)}];setCats(st.cats,st.catx);save();render();
   toast(`Added the “${n}” category`);
   return n;
 }
@@ -426,7 +461,7 @@ function removeCat(n){
   push();st.cats=(st.cats||[]).filter(c=>c.n!==n);if(!st.cats.length)delete st.cats;
   const fix=b=>{if(b&&b.c===n)b.c=DEF};
   st.base.forEach(fix);Object.values(st.days).forEach(d=>{if(!d)return;(d.add||[]).forEach(fix);Object.values(d.ov||{}).forEach(fix)});
-  setCats(st.cats);save();render();toast(`Removed “${n}”. Its blocks are now in ${DEF}`);
+  setCats(st.cats,st.catx);save();render();toast(`Removed “${n}”. Its blocks are now in ${DEF}`);
 }
 // Pick the emoji for one of your own categories (until you do, it shows one guessed from its name).
 async function catEmoji(n,back){
@@ -434,14 +469,47 @@ async function catEmoji(n,back){
     check:v=>[...v.trim()].length>8?"Use a single emoji.":""});
   if(!v)return;
   push();st.cats=(st.cats||[]).map(c=>{if(c.n!==n)return c;return {...c,em:v.trim()}});
-  setCats(st.cats);save();render();toast(`“${n}” now shows ${emo(n)}`);
+  setCats(st.cats,st.catx);save();render();toast(`“${n}” now shows ${emo(n)}`);
 }
-function catsMenu(back){
-  const mine=st.cats||[];
-  ui.menu({title:mine.length?"Your categories":"Categories",back,items:[
-    {label:"New category…",icon:"plus",noReturn:true,run:()=>newCat(back)},
-    ...(mine.length?["sep",...mine.map(c=>({label:`Change “${c.n}” emoji…`,emo:emo(c.n),noReturn:true,run:()=>catEmoji(c.n,back)}))]:[]),
-    ...(mine.length?["sep",...mine.map(c=>({label:`Remove “${c.n}”`,icon:"x",danger:true,run:()=>removeCat(c.n)}))]:[])]});
+// Menu > Categories: every category with its colour. Tap one to rename it, give it another colour, or hide it
+// (built-in ones) or remove it (your own). Built-in names can't change in place, so renaming one makes it your
+// own category under the new name, moves its blocks across and hides the old one. Undo puts any of it back.
+const hexOf=n=>{const v=(CATS.find(x=>x[0]===n)||[])[1]||"";const h=v.startsWith("--")?getComputedStyle(document.documentElement).getPropertyValue(v).trim():v;return /^#[0-9a-f]{3,8}$/i.test(h)?h:""};
+const isOwn=n=>(st.cats||[]).some(c=>c.n===n);
+const catx=()=>st.catx||(st.catx={});
+const tidyCatx=()=>{const x=st.catx;if(!x)return;if(x.col&&!Object.keys(x.col).length)delete x.col;if(x.hide&&!x.hide.length)delete x.hide;if(!Object.keys(x).length)delete st.catx};
+function moveCat(from,to){const fix=b=>{if(b&&b.c===from)b.c=to};
+  st.base.forEach(fix);Object.values(st.days).forEach(d=>{if(!d)return;(d.add||[]).forEach(fix);Object.values(d.ov||{}).forEach(fix)})}
+async function catsMenu(back){
+  setCats(st.cats,st.catx);
+  const opts=CATS.map(([n])=>({value:n,label:n,dot:col(n),emo:emo(n),sub:HIDE.has(n)?"Hidden":isOwn(n)?"Yours":n===DEF?"Where blocks go by default":""}));
+  opts.push({value:NEWCAT,label:"New category…",icon:"plus"});
+  const n=await ui.pick({title:"Categories",options:opts,back});
+  if(n===undefined)return;
+  if(n===NEWCAT){newCat(back);return}
+  const own=isOwn(n),hid=HIDE.has(n),items=[
+    {label:"Rename…",icon:"edit",noReturn:true,run:()=>renameCat(n,back)},
+    {label:"Change colour…",icon:"tag",noReturn:true,run:()=>recolourCat(n,back)}];
+  if(own)items.push({label:"Change emoji…",emo:emo(n),noReturn:true,run:()=>catEmoji(n,back)});
+  if(own)items.push("sep",{label:"Remove",icon:"x",danger:true,run:()=>removeCat(n)});
+  else if(n!==DEF)items.push({label:hid?"Show in lists again":"Hide from lists",icon:hid?"eye":"eyeOff",run:()=>{
+    push();const x=catx(),h=new Set(x.hide||[]);hid?h.delete(n):h.add(n);x.hide=[...h];tidyCatx();setCats(st.cats,st.catx);save();render();
+    toast(hid?`“${n}” is back in the lists`:`“${n}” is hidden. Blocks already in it keep it.`)}});
+  ui.menu({title:n,items,back});
+}
+async function renameCat(n,back){
+  const v=await ui.ask({title:`Rename “${n}”`,label:"Name",value:n,ok:"Rename",back,
+    check:v=>v.toLowerCase()!==n.toLowerCase()&&CATS.some(([c])=>c.toLowerCase()===v.toLowerCase())?"You already have a category with that name.":""});
+  if(!v||v===n)return;push();
+  if(isOwn(n))st.cats=st.cats.map(c=>c.n===n?{...c,n:v}:c);
+  else{st.cats=[...(st.cats||[]),{n:v,col:hexOf(n)||nextCatCol(st.cats)}];if(n!==DEF){const x=catx();x.hide=[...new Set([...(x.hide||[]),n])]}}
+  if(n!==DEF||isOwn(n))moveCat(n,v);setCats(st.cats,st.catx);save();render();toast(`Renamed to “${v}”`);
+}
+async function recolourCat(n,back){
+  const c=await ui.pick({title:`Colour for “${n}”`,value:col(n),back,options:CAT_COLS.map((h,i)=>({value:h,label:["Rose","Green","Blue","Orange","Teal","Purple","Red","Lime","Periwinkle","Brown"][i]||h,dot:h}))});
+  if(!c)return;push();
+  if(isOwn(n))st.cats=st.cats.map(x=>x.n===n?{...x,col:c}:x);else{const x=catx();x.col={...(x.col||{}),[n]:c}}
+  setCats(st.cats,st.catx);save();render();toast(`New colour for “${n}”`);
 }
 // Delete straight away and offer Undo, rather than asking first. From a day it only leaves that day; in Routine it leaves the routine.
 function delBlock(id){
@@ -468,7 +536,7 @@ function apply(x){
     const name=$("fA").value.trim()||(!id&&ed.pc)||"";
     if(!name){err("Give the block a name.",$("fA"));return}
     if(e<=s){err("The end time has to be after the start time.",$("fU"));return}
-    const v={s,e,a:name,c:CATS_ON?ed.c:(ed.b?ed.b.c:DEF),n:$("fN").value.trim()};
+    const v={s,e,a:name,c:CATS_ON?ed.c:(ed.b?ed.b.c:DEF),n:$("fN").value.trim(),tk:$("fTk").checked&&!$("fTkL").hidden?true:""};
     const cm=CM.on&&ed.k==="commute";
     if(cm&&!ed.lp){err("Pick where you're going.",$("fP"));return}
     if(CM.on)Object.assign(v,cm?{k:"commute",l:ed.l,lp:ed.lp,f:ed.f,fl:ed.f==="place"?ed.fl:"",flp:ed.f==="place"?ed.flp:"",m:ed.m}:{k:"",l:"",lp:"",f:"",fl:"",flp:"",m:""});
@@ -593,6 +661,8 @@ $("aiM").onclick=()=>{$("menu")._noReturn=true;closeMenu();AI.open(menuAt())};
 $("homeM").onclick=()=>{$("menu")._noReturn=true;closeMenu();setHome(menuAt())};
 
 /* ---------- block actions ---------- */
+function toggleTask(id){const b=blocks().find(z=>z.id===id);if(!b)return;push();ops(mode).update(id,{tk:b.tk?"":true});if(b.tk)delete D().done[id];save();render();
+  toast(b.tk?`“${b.a}” is no longer a task`:`“${b.a}” is now a task you can tick off`)}
 function toggleDone(id){push();const d=D();if(d.done[id])delete d.done[id];else d.done[id]=true;save();render()}
 function toggleSkip(id){const b=blocks().find(z=>z.id===id);if(!b)return;push();ops("t").update(id,{skip:!b.skip});tidyPins(D());st.seen=true;save();render();toast(b.skip?"Unskipped":`Skipped for ${whenTxt()}`)}
 // Press and hold a block (or right-click it, or press the menu key) for Edit, Done, Skip and Delete.
@@ -601,7 +671,9 @@ function blockMenu(id,anchor){
   const b=blocks().find(z=>z.id===id);if(!b)return;
   const t=isT(),dn=!!D().done[id],back=document.querySelector(`.body[data-id="${id}"]`);
   const items=[{label:"Edit",icon:"edit",run:()=>openEd(id),noReturn:true}];
-  if(t&&!b.skip)items.push({label:dn?"Mark not done":"Mark done",icon:"done",run:()=>toggleDone(id)});
+  const viaTodo=t&&todoBlocks().has(id),task=viaTodo||!!b.tk;
+  if(t&&!b.skip&&task)items.push({label:dn?"Mark not done":"Mark done",icon:"done",run:()=>toggleDone(id)});
+  if(!viaTodo)items.push({label:task?"Stop tracking as a task":"Track as a task",icon:"check",run:()=>toggleTask(id)});
   if(t&&!b.added)items.push({label:b.skip?"Unskip":`Skip ${whenTxt()}`,icon:"skip",run:()=>toggleSkip(id)});
   items.push("sep",{label:`Delete${t?` from ${whenTxt()}`:" from routine"}`,icon:"trash",danger:true,run:()=>delBlock(id),noReturn:true});
   ui.menu({title:`${b.a} · ${fmt(b.s)}`,items,anchor,back});
@@ -643,18 +715,26 @@ $("rib").addEventListener("click",ev=>{if(performance.now()<suppressClick)return
 /* ---------- Add menu ---------- */
 // Add fans out into your categories, the ones you use most nearest the button, then Commute (when travel times
 // are set up) and "Something else" for a blank block. Picking one opens the editor already in that category.
-function addMenu(){
+// Only the three categories you use most show at first; "More categories" opens the rest in place.
+function addMenu(all){
   const dlg=$("addM"),use={};
   [...st.base,...blocks()].forEach(b=>{if(b&&b.k!=="commute"&&b.c)use[b.c]=(use[b.c]||0)+1});
-  const cats=CATS_ON?CATS.map((c,i)=>({n:c[0],i,u:use[c[0]]||0})).sort((x,y)=>y.u-x.u||x.i-y.i):[];
+  const cats=CATS_ON?CATS.map((c,i)=>({n:c[0],i,u:use[c[0]]||0})).filter(c=>!HIDE.has(c.n)).sort((x,y)=>y.u-x.u||x.i-y.i):[];
   const item=(attrs,inner,cls="")=>`<button type="button" class="addm__i ${cls}" ${attrs}>${inner}</button>`;
-  $("addML").innerHTML=cats.map(c=>item(`data-c="${esc(c.n)}" aria-label="Add a ${esc(c.n)} block"`,`<span class="addm__dot" style="--cc:${col(c.n)}"></span>${esc(c.n)}`)).join("")
+  const many=!all&&cats.length>4,shown=many?cats.slice(0,3):cats;
+  // Phones: the round button is To-do and Add in one. To-do sits nearest the thumb, set apart from the add options,
+  // with "Back to now" above it while the block that's on now is off screen.
+  const ph=narrowNow()&&isT(),nOpen=ph?todoItems().filter(x=>!taskDone(x)).length:0;
+  const head=ph?item(`data-todo aria-label="To-do${nOpen?`, ${nOpen} open`:""}"`,icon("todo")+`To-do${nOpen?`<span class="addm__n">${nOpen}</span>`:""}`,"addm__i--todo")
+    +(nowAway&&isToday()?item(`data-now aria-label="Back to now"`,icon(nowAway<0?"chevU":"chevD")+"Back to now","addm__i--todo"):"")+`<span class="addm__gap" aria-hidden="true"></span>`:"";
+  $("addML").innerHTML=head+shown.map(c=>item(`data-c="${esc(c.n)}" aria-label="Add a ${esc(c.n)} block"`,`<span class="addm__dot" style="--cc:${col(c.n)}"></span>${esc(c.n)}`)).join("")+(many?item(`data-more aria-label="Show all categories"`,icon("more")+`More categories`,"addm__i--soft"):"")
     +(CM.on?item(`data-k="commute" aria-label="Add a commute"`,icon("car")+"Commute"):"")
     +(CM.on&&isT()?item(`data-k="trip" aria-label="Plan a trip: travel there and back, fitted into the day"`,icon("route")+"Trip"):"")
     +item(`data-c="" aria-label="Add something else"`,icon("plus")+"Something else","addm__i--soft");
   $("addML").querySelectorAll(".addm__i").forEach((x,i)=>x.style.setProperty("--n",i));
   // the × takes the Add button's current shape and label, then turns into a round ×
-  const fab=$("addB");$("addMX").classList.toggle("from-wide",!fab.classList.contains("is-mini"));$("addMX").lastChild.textContent=fab.lastChild.textContent;
+  const fab=$("addB");$("addMX").classList.toggle("from-wide",!fab.classList.contains("is-mini")&&!narrowNow());$("addMX").lastChild.textContent=fab.lastChild.textContent;
+  if(all){$("addML").querySelector("[data-c]").focus({preventScroll:true});return}
   dlg.classList.remove("is-closing");dlg.showModal();$("addML").scrollTop=$("addML").scrollHeight;
   const first=$("addML").firstElementChild;first.focus({preventScroll:true});
 }
@@ -662,13 +742,16 @@ function closeAddMenu(then){const dlg=$("addM");if(!dlg.open)return;
   const fin=()=>{dlg.close();dlg.classList.remove("is-closing");if(then)then()};
   if(then||reduced())fin();else{dlg.classList.add("is-closing");setTimeout(fin,220)}}
 $("addMX").innerHTML=icon("plus")+"<span></span>";
-$("addB").onclick=addMenu;
+$("addB").onclick=()=>addMenu();
 $("addMX").onclick=()=>closeAddMenu();
 $("addM").addEventListener("cancel",ev=>{ev.preventDefault();closeAddMenu()});
 // a tap on the dimmed page (not a button) closes it
 $("addM").addEventListener("click",ev=>{
   const it=ev.target.closest(".addm__i");
   if(!it){if(!ev.target.closest(".addm__x"))closeAddMenu();return}
+  if("more" in it.dataset){addMenu(true);return}
+  if("todo" in it.dataset){closeAddMenu(()=>drawer(true));return}
+  if("now" in it.dataset){closeAddMenu(goNow);return}
   if(it.dataset.k==="trip"){closeAddMenu(()=>openTrip());return}
   const g=it.dataset.k==="commute"?{k:"commute"}:it.dataset.c?{c:it.dataset.c}:null;
   closeAddMenu(()=>openEd(null,g));
@@ -688,7 +771,7 @@ $("addM").addEventListener("touchmove",ev=>{if(!ev.target.closest(".addm__list")
 // On wide screens it is always the round +: there the side panels reach the bottom right, and the wide label
 // sat over the side panels. Its name shows as a tooltip (set in render).
 {const fab=$("addB"),wide=matchMedia("(min-width:861px)"),set=()=>{if(document.body.style.position==="fixed")return;
-    fab.classList.toggle("is-mini",wide.matches||scrollY>48);$("tdP").classList.toggle("is-mini",scrollY>48)};
+    fab.classList.add("is-mini")};
   addEventListener("scroll",set,{passive:true});addEventListener("pageshow",set);wide.addEventListener("change",set);set()}
 // calendar events in the list: + adds one as it is; tapping it opens the editor filled in, to change it first
 $("list").addEventListener("click",ev=>{
@@ -712,7 +795,6 @@ $("sug").addEventListener("click",ev=>{
 // its time, ticks off with the block, and moves if you drag it again. For an app's task, st.tasks holds only that
 // (and how long it takes), keyed "<app>:<its id>"; the task itself stays in the app.
 const TK=window.DP.tasks;
-let drag=null; // a to-do being dragged (see Dragging below)
 let picked=null; // desktop: the to-do you clicked, waiting for a click on open time (see Desktop below)
 const tasks=()=>st.tasks||(st.tasks=[]);
 const LENS=[15,30,45,60,90,120,180];
@@ -750,7 +832,7 @@ function drawTodo(){
   // a connected app that needs signing in again, or that failed, says so above the list
   const warn=TK.active().map(s=>{const z=TK.status(s.id);return z.need?`<button type="button" class="td__src" data-tsrc="${s.id}">${icon(s.icon)}<span>${esc(s.name)} · reconnect to refresh</span></button>`
     :z.err?`<button type="button" class="td__src is-err" data-tsrc="${s.id}">${icon(s.icon)}<span>${esc(s.name)}: ${esc(z.err)}</span></button>`:""}).join("");
-  $("tdHint").innerHTML=warn+(!open.length?"":open.some(x=>!taskBlock(x))?`<span>${desk()?(picked?"Now click open time (or a block, to take its time) to put it there, or press Enter for the next free time. Esc to cancel.":"Click a to-do, then click open time to put it there. Enter puts it in the next free time."):fine?"Drag one onto open time, use its clock, or point at it and press X for the next free time.":"Tap a clock to give one a time, or drag it by its handle."}</span>`:"");
+  $("tdHint").innerHTML=warn+(!open.length?"":open.some(x=>!taskBlock(x))?`<span>${desk()?(picked?"Now click open time (or a block, to take its time) to put it there, or press Enter for the next free time. Esc to cancel.":"Click a to-do, then click open time to put it there. Enter puts it in the next free time."):`Tap a to-do's clock to give it a time${fine?" (or press X)":""}.`}</span>`:"");
   const row=x=>{const b=taskBlock(x),dn=taskDone(x),id=esc(x.id);
     const due=x.due?(x.due<today?`<span class="td__due is-late">Overdue</span>`:`<span class="td__due">Due ${esc(whenLabel(x.due))}</span>`):"";
     return `<li class="td__i${dn?" is-done":""}${b?" is-set":""}${x.id===picked&&!dn?" is-picked":""}" data-tk="${id}" data-fk="td-${id}" tabindex="-1">
@@ -758,12 +840,16 @@ function drawTodo(){
       <span class="td__t"><span class="td__n">${esc(x.t)}</span><small>${b?`<span class="td__at">${icon("clock","i-sm")}${esc(whenLabel(x.at.k))} · ${fmt(b.s)}</span>`:""}<button type="button" class="td__len" data-tl="${id}" aria-label="Takes ${fh(x.len)}. Change">${fh(x.len)}</button>${CM.on||x.pl?`<button type="button" class="td__len td__pl${x.pl?" is-set":""}" data-tpl="${id}" aria-haspopup="dialog" aria-label="${x.pl?`At ${esc(x.pl.l)}. Change`:"Add where it's done"}">${icon("pin","i-sm")}${x.pl?`<span>${esc(x.pl.l)}</span>`:""}</button>`:""}${due}${x.src?`<span class="td__from" title="${esc(x.srcName)}">${icon(TK.byId(x.src).icon,"i-sm")}${esc(x.list||"")}</span>`:""}</small></span>
       ${dn?(x.src?"":`<button type="button" class="btn btn--sm btn--icon btn--ghost td__x" data-tx="${id}" aria-label="Remove ${esc(x.t)}">${icon("x")}</button>`)
         :`<button type="button" class="btn btn--sm btn--icon btn--ghost td__go" data-tg="${id}" aria-haspopup="dialog" aria-label="${b?"Move":"Give a time to"}: ${esc(x.t)}">${icon("clock")}</button>`}
-      ${dn?"":`<span class="td__grip" data-tdrag aria-hidden="true">${icon("grip")}</span>`}</li>`};
+</li>`};
   $("tdL").innerHTML=open.map(row).join("")+done.map(row).join("");
   $("tdAI").hidden=!nextOn();
   $("tdClr").hidden=!done.length;$("tdClr").textContent=`Clear ${done.length} done`;
   $("tdP").innerHTML=icon("todo")+`<span class="td__pill-l">To-do</span>`+(open.length?`<span class="td__pill-n">${open.length}</span>`:"");
   $("tdP").setAttribute("aria-label",`To-do${open.length?`, ${open.length} open`:""}`);
+  // phones: the one round button carries the open to-do count, since To-do opens from it
+  if(narrowNow()&&t&&open.length)$("addB").dataset.n=open.length>99?"99+":open.length;else delete $("addB").dataset.n;
+  // the app's icon on the Home Screen shows how many to-dos are open (iOS 16.4 and later, once installed)
+  try{if(navigator.setAppBadge){const n=list.filter(x=>!taskDone(x)).length;(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}}catch(e){}
 }
 $("tdB").innerHTML=icon("plus");$("tdAI").innerHTML=icon("spark")+"<span>What should I do?</span>";$("tdS").innerHTML=icon("link");
 let addAndPlace=false;
@@ -779,22 +865,22 @@ $("tdF").addEventListener("submit",async ev=>{ev.preventDefault();const v=$("tdI
   save();render();$("tdI").focus();
   if(place){const x=itemById(id);if(x)autoPlace(x,$("tdI"))}});
 // On a phone the panel is a drawer that pulls up over the bottom of the day, so the schedule stays in view above
-// it: open it from the To-do button, drag a to-do up onto the day by its handle (the drawer drops out of the way
-// while you drag), and close it with the grab bar, Escape, or a swipe down on the bar.
+// it: open it from the To-do button, tap a to-do's clock to give it a time, and close it with the grab bar, Escape,
+// or a swipe down on the bar.
 const narrowNow=()=>matchMedia("(max-width:860px)").matches;
 function drawer(on){document.body.classList.toggle("td-open",on);$("tdP").setAttribute("aria-expanded",on);
   if(on&&narrowNow())$("pK").focus({preventScroll:true})}
 $("pK").tabIndex=-1;
 $("tdP").onclick=()=>drawer(true);
-$("tdX").onclick=()=>{drawer(false);$("tdP").focus({preventScroll:true})};
-document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&document.body.classList.contains("td-open")&&!sheetOpen()&&!(drag&&drag.on))drawer(false)});
+$("tdX").onclick=()=>{drawer(false);(narrowNow()?$("addB"):$("tdP")).focus({preventScroll:true})};
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&document.body.classList.contains("td-open")&&!sheetOpen())drawer(false)});
 // Swipe down to close: from the grab bar or the header anywhere, or from the list once it's scrolled to its top.
 // The drawer follows the finger and closes past 70px (or on a quick flick); otherwise it springs back.
 {let sw=null;const pk=$("pK");
-  pk.addEventListener("touchstart",ev=>{if(!narrowNow()||ev.touches.length>1||ev.target.closest("input,[data-tdrag]")){sw=null;return}
+  pk.addEventListener("touchstart",ev=>{if(!narrowNow()||ev.touches.length>1||ev.target.closest("input")){sw=null;return}
     const t=ev.touches[0],top=!!ev.target.closest(".td__grab,.panel__hd,.td__add");
     sw={y0:t.clientY,x0:t.clientX,t0:performance.now(),top,on:false,dy:0};if(top)ev.stopPropagation()},{passive:true});
-  pk.addEventListener("touchmove",ev=>{if(!sw||(drag&&drag.on))return;const t=ev.touches[0],dy=t.clientY-sw.y0;
+  pk.addEventListener("touchmove",ev=>{if(!sw)return;const t=ev.touches[0],dy=t.clientY-sw.y0;
     if(!sw.on){if(Math.abs(dy)<8)return;
       if(dy<0||Math.abs(t.clientX-sw.x0)>Math.abs(dy)||(!sw.top&&$("tdL").scrollTop>0)){sw=null;return}
       sw.on=true;sw.y0=t.clientY;pk.style.transition="none"}
@@ -818,7 +904,7 @@ async function connectSource(s,back){
   catch(e){const c=e&&e.code;if(c==="auth/popup-closed-by-user"||c==="auth/cancelled-popup-request")return;console.error(e);toast(`${s.name}: ${e.message||"couldn't connect"}`,false)}
 }
 // When an app's list changes: drop entries for tasks that are gone, then redraw (later, if you're typing).
-const tasksLanded=()=>{if(typing(document.activeElement)||(drag&&drag.on)){setTimeout(tasksLanded,800);return}
+const tasksLanded=()=>{if(typing(document.activeElement)){setTimeout(tasksLanded,800);return}
   const was=JSON.stringify(st.tasks||null);tidyTasks();if(JSON.stringify(st.tasks||null)!==was)save();draw()};
 TK.onChange(tasksLanded);
 // Blocks on the day being shown that hold a to-do, by block id.
@@ -899,14 +985,6 @@ async function placeTask(x,s,e,keep,tr){
   const el=document.querySelector(`.body[data-id="${id}"]`);if(el)el.classList.add("is-landed");
   growIn(id,gh);
 }
-// The first open time that fits the whole to-do and its travel (from now, today), no questions asked. If nothing
-// fits, the clock's list of open times comes up instead, so a shorter slot can still be picked.
-async function autoPlace(x,back){
-  let tr=x.pl?await travelOf(x,nowMin()):null;if(tr&&tr.err)tr=null;
-  const f=freeSlots().map(z=>fitIn(z,x.len,tr)).find(Boolean);
-  if(!f){pickTaskTime(x,back,tr);return}
-  placeTask(x,f.s,f.e,false,tr);
-}
 // "What should I do?" (js/ai.js): Claude picks to-dos for the open time of the day being shown. Only to-dos that are
 // open and don't have a time yet are offered; its picks go in the same way a drag does, all as one Undo step.
 const unplanned=()=>todoItems().filter(x=>!taskDone(x)&&!taskBlock(x));
@@ -939,6 +1017,14 @@ const aiNext={
 // Open time from now (today) or the start of the day, the same as Ideas uses.
 function freeSlots(){const bs=blocks(),live=bs.filter(b=>!b.skip),nm=nowMin(),first=live.length?Math.min(...live.map(b=>b.s)):DAY0;
   const from=cur===today?Math.max(first,Math.ceil((nm+5)/5)*5):first;return openSlots(bs,from,bedOf(st,D(),true))}
+// The first open time that fits the whole to-do and its travel (from now, today), no questions asked. If nothing
+// fits, the clock's list of open times comes up instead, so a shorter slot or any time can still be picked.
+async function autoPlace(x,back){
+  let tr=x.pl?await travelOf(x,nowMin()):null;if(tr&&tr.err)tr=null;
+  const f=freeSlots().map(z=>fitIn(z,x.len,tr)).find(Boolean);
+  if(!f){pickTaskTime(x,back,tr);return}
+  placeTask(x,f.s,f.e,false,tr);
+}
 async function pickTaskTime(x,back,tr){
   if(tr===undefined&&x.pl)tr=await travelOf(x,nowMin());
   const err=tr&&tr.err;if(err)tr=null;
@@ -946,14 +1032,18 @@ async function pickTaskTime(x,back,tr){
   if(tr&&tr.go){
     // with travel: only stretches that fit the way there, the to-do and the way back
     slots.forEach(z=>{const f=fitIn(z,x.len,tr);if(f)opts.push({value:`${f.s}-${f.e}`,label:`${fmt(f.s)} to ${fmt(f.e)}`,sub:`Leave ${fmt(f.s-tr.go)}, home ${fmt(f.e+tr.back)} · ${travelTxt(tr)}`})});
-    if(!opts.length){toast(`No open time ${whenTxt()} fits “${x.t}” with the travel (${fh(tr.go+x.len+tr.back)} in all). Drag it onto a block to make room.`,false);return}
   }else{
     slots.forEach(z=>{const len=Math.min(x.len,z.e-z.s);opts.push({value:`${z.s}-${z.s+len}`,label:`${fmt(z.s)} to ${fmt(z.s+len)}`,sub:`${fh(z.e-z.s)} free${len<x.len?`, shorter than the ${fh(x.len)} it takes`:""}`})});
-    if(!opts.length){toast(`No open time left ${whenTxt()}. Drag it onto a block to make room.`,false);return}
   }
-  opts[0].sub=`First free time · ${opts[0].sub}`;
+  if(opts.length)opts[0].sub=`First free time · ${opts[0].sub}`;
+  // any time at all, on the time wheel: whatever it lands on makes room for it, the same way the editor does
+  opts.push({value:"pick",label:opts.length?"Another time…":"Choose a time…",icon:"clock",sub:opts.length?"":tr&&tr.go?`Nothing open ${whenTxt()} fits it with the travel`:`No open time left ${whenTxt()}`});
   const v=await ui.pick({title:`When to do “${x.t}”`,options:opts,back});
-  if(!v)return;const[s,e]=v.split("-").map(Number);placeTask(x,s,e,false,tr||null);
+  if(!v)return;
+  if(v==="pick"){const b=taskBlock(x),nm=nowMin(),at=b?b.s:cur===today?Math.ceil(nm/15)*15:9*60;
+    const m=await ui.time({title:`Start “${x.t}” at`,sub:fh(x.len),value:Math.min(at,1440-15),back});
+    if(m===undefined)return;placeTask(x,m,Math.min(m+x.len,1440),false,tr||null)}
+  else{const[s,e]=v.split("-").map(Number);placeTask(x,s,e,false,tr||null)}
   if(err)toast(`${err}, so “${x.t}” went in without travel time.`,false);
 }
 $("pK").addEventListener("click",async ev=>{
@@ -977,107 +1067,12 @@ $("pK").addEventListener("click",async ev=>{
   else if(l){const v=await ui.pick({title:`How long “${x.t}” takes`,value:x.len,back:l,options:LENS.map(m=>({value:m,label:fh(m)}))});
     if(v===undefined)return;push();const m=metaOf(x);m.len=v;m.lenSet=true;save();render()}
 });
-// Dragging. One pointer-based version for mouse, pen and touch (HTML drag and drop does nothing on iPhone).
-// A mouse drags a to-do from anywhere on it; a finger drags it by its handle, so scrolling the list still works.
-// Over open time (or a Buffer/Open/Free block) that row opens up to scale and the to-do becomes a slot of its own
-// length inside it, which slides with the pointer in 15-minute steps and clings to the edges of the blocks around it.
-// So it fills only its own time, not the whole gap. Over any other block it says which block it would cut into.
-// The slot sits where the floating card's top is (above the finger on a phone), so what you see is where it lands.
-const SNAP=15,MAGNET=10;
-function zoneOpen(r,lo,hi){
-  if(drag.zone&&drag.zone.r===r)return drag.zone;zoneClose();
-  // to scale where it fits: at most about half the screen tall, never less than it already is
-  const was=r.offsetHeight,m=hi-lo,ppm=Math.max(was/m,Math.min(PPM,innerHeight*.5/m));
-  const sl=document.createElement("div");sl.className="slot";sl.innerHTML=`<b>${esc(drag.x.t)}</b><small></small>`;
-  const tx=r.querySelector(".gap__t,.ttl");sl.style.left=(tx?tx.getBoundingClientRect().left-r.getBoundingClientRect().left:72)+"px";
-  r.classList.add("is-slotting");r.dataset.was=r.style.minHeight;r.style.minHeight=Math.round(m*ppm)+"px";r.appendChild(sl);
-  // faint half-hour lines, with the hour beside them, so the time under the slot reads at a glance
-  for(let t=Math.ceil((lo+1)/30)*30;t<hi;t+=30){const k=document.createElement("div");k.className="slot__tick"+(t%60?"":" is-hr");k.style.top=Math.round((t-lo)*ppm)+"px";
-    if(!(t%60))k.innerHTML=`<span>${fmt(t)}</span>`;r.appendChild(k)}
-  return drag.zone={r,lo,hi,ppm,sl}}
-function zoneClose(){const z=drag&&drag.zone;if(!z)return;drag.zone=null;z.sl.remove();z.r.querySelectorAll(".slot__tick").forEach(n=>n.remove());z.r.classList.remove("is-slotting");z.r.style.minHeight=z.r.dataset.was||""}
-function dropAt(px,py){
-  const top=py-drag.oy,zr=drag.zone&&drag.zone.r.getBoundingClientRect();
-  // the opened row stays the target a little past its top edge, so the slot can be pushed right up against it
-  const y=top+16,el=zr&&y>=zr.top-28&&y<=zr.bottom&&px>=zr.left&&px<=zr.right?drag.zone.r:document.elementFromPoint(px,Math.max(1,y)),r=el&&el.closest("#list>li");
-  if(!r||r.classList.contains("fold")||r.classList.contains("end")){zoneClose();return null}
-  const nm=nowMin(),bed=Math.min(bedOf(st,D(),true),1440),len=drag.x.len,bs=blocks(),from=cur===today?Math.ceil(nm/5)*5:0;
-  const gb=r.querySelector(".gap__b"),bd=r.querySelector(".body[data-id]"),b=bd&&bs.find(z=>z.id===bd.dataset.id);
-  if(gb||(b&&flex(b))){
-    const z=zoneOpen(r,gb?+gb.dataset.s:b.s,gb?+gb.dataset.e:b.e),lo=Math.max(z.lo,from),hi=z.hi,l=Math.min(len,hi-lo);
-    if(l<5){zoneClose();return null}
-    let s=z.lo+(top-r.getBoundingClientRect().top)/z.ppm;
-    s=Math.round(s/SNAP)*SNAP;
-    if(s-lo<MAGNET)s=lo;if(hi-(s+l)<MAGNET)s=hi-l; // cling to the block before or after
-    s=Math.max(lo,Math.min(s,hi-l));const e=s+l;
-    z.sl.style.top=Math.round((s-z.lo)*z.ppm)+"px";z.sl.style.height=Math.max(22,Math.round(l*z.ppm))+"px";
-    z.sl.classList.toggle("is-tight",l*z.ppm<44);
-    z.sl.lastChild.textContent=`${fmt(s)} to ${fmt(e)}${l<len?` · ${fh(l)} free`:""}`;
-    return {r,s,e,hit:[],slot:true};
-  }
-  zoneClose();if(!b)return null;
-  let s=Math.max(b.s,from);s=Math.round(s/5)*5;const e=Math.min(s+len,bed);if(e-s<5)return null;
-  const hit=bs.filter(z=>!z.skip&&!flex(z)&&z.s<e&&z.e>s&&!(drag.from&&z.id===drag.from));
-  return {r,s,e,hit};
-}
-function track(){
-  const t=dropAt(drag.px,drag.py);drag.t=t;
-  document.querySelectorAll("#list>li.is-drop").forEach(n=>{if(!t||t.slot||n!==t.r)n.classList.remove("is-drop")});
-  drag.gh.classList.toggle("is-hid",!!(t&&t.slot));
-  if(t&&!t.slot){t.r.classList.add("is-drop");drag.gh.classList.add("is-ok");
-    const mine=drag.shift?new Map():todoBlocks(),mv=t.hit.filter(z=>mine.has(z.id)),cut=t.hit.filter(z=>!mine.has(z.id));
-    drag.gh.lastChild.textContent=`${fmt(t.s)} to ${fmt(t.e)}${mv.length?` · moves ${mv.map(z=>z.a).join(", ")} later`:""}${cut.length?` · cuts into ${cut.map(z=>z.a).join(", ")}`:""}`}
-  else if(!t){drag.gh.classList.remove("is-ok");drag.gh.lastChild.textContent=`${fh(drag.x.len)} · drop it on open time`}
-}
-function dragMove(ev){
-  if(!drag||ev.pointerId!==drag.pid)return;
-  const dx=ev.clientX-drag.x0,dy=ev.clientY-drag.y0;
-  if(!drag.on){if(Math.hypot(dx,dy)<6)return;
-    drag.on=true;const src=drag.el,rc=src.getBoundingClientRect();
-    drag.gh=document.createElement("div");drag.gh.className="td__ghost";drag.gh.style.width=Math.min(rc.width,320)+"px";
-    drag.gh.innerHTML=`<b>${esc(drag.x.t)}</b><small>${fh(drag.x.len)}</small>`;document.body.appendChild(drag.gh);
-    src.classList.add("is-lifted");document.body.classList.add("is-dragging");drag.ox=Math.min(ev.clientX-rc.left,300);drag.oy=ev.pointerType==="mouse"?Math.min(ev.clientY-rc.top,24):drag.gh.offsetHeight+28; // a finger would hide it: float it above
-    navigator.vibrate&&navigator.vibrate(6)}
-  ev.preventDefault();drag.px=ev.clientX;drag.py=ev.clientY;drag.shift=ev.shiftKey;
-  const gw=drag.gh.offsetWidth;drag.gh.style.transform=`translate(${Math.max(8,Math.min(innerWidth-gw-8,ev.clientX-drag.ox))}px,${ev.clientY-drag.oy}px)`;
-  track();
-  // scroll the page when held near the top or bottom
-  const edge=70;drag.vy=ev.clientY<edge?-(edge-ev.clientY)/4:ev.clientY>innerHeight-edge?(ev.clientY-(innerHeight-edge))/4:0;
-  if(drag.vy&&!drag.raf){const step=()=>{if(!drag||!drag.vy){if(drag)drag.raf=0;return}scrollBy(0,drag.vy);track();drag.raf=requestAnimationFrame(step)};drag.raf=requestAnimationFrame(step)}
-}
-function dragEnd(ev){
-  if(!drag||(ev&&ev.pointerId!==drag.pid))return;zoneClose();const d0=drag;drag=null;
-  removeEventListener("pointermove",dragMove,true);removeEventListener("pointerup",dragEnd,true);removeEventListener("pointercancel",dragEnd,true);
-  if(d0.raf)cancelAnimationFrame(d0.raf);
-  if(!d0.on)return;
-  suppressClick=performance.now()+350;
-  d0.gh.remove();d0.el.classList.remove("is-lifted");document.body.classList.remove("is-dragging");
-  document.querySelectorAll("#list>li.is-drop").forEach(n=>n.classList.remove("is-drop"));
-  // on a phone the drawer stays out of the way once it has landed, so the new block is in view; a cancelled drag brings it back
-  if(ev&&ev.type==="pointerup"&&d0.t){if(narrowNow())drawer(false);placeTask(d0.x,d0.t.s,d0.t.e,!!(ev.shiftKey||d0.shift))}
-}
 const isToday=()=>isT()&&cur===today;
-$("tdL").addEventListener("pointerdown",ev=>{
-  if(ev.button!==0||drag)return;const li=ev.target.closest(".td__i");if(!li||li.classList.contains("is-done"))return;
-  const onGrip=!!ev.target.closest("[data-tdrag]");
-  if(ev.pointerType!=="mouse"&&!onGrip)return;
-  if(!onGrip&&ev.target.closest("button,input"))return;
-  const x=itemById(li.dataset.tk);if(!x)return;const b=taskBlock(x);
-  drag={x,el:li,pid:ev.pointerId,x0:ev.clientX,y0:ev.clientY,on:false,from:b&&x.at.k===cur?b.id:null};
-  if(onGrip)ev.preventDefault();
-  addEventListener("pointermove",dragMove,{capture:true,passive:false});addEventListener("pointerup",dragEnd,true);addEventListener("pointercancel",dragEnd,true);
-});
-// the handle owns its touches: no page scroll or swipe between views starts from it
-$("tdL").addEventListener("touchstart",ev=>{if(ev.target.closest("[data-tdrag]"))ev.stopPropagation()},{passive:true});
-$("tdL").addEventListener("touchmove",ev=>{if(drag&&drag.on&&ev.cancelable)ev.preventDefault()},{passive:false});
-document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&drag&&drag.on){drag.t=null;dragEnd(null)}
-  // Shift while dragging over a to-do: show that it will be cut, not moved
-  if(ev.key==="Shift"&&drag&&drag.on&&!drag.shift){drag.shift=true;track()}
-  // X on a to-do (pointed at, or focused from the keyboard): put it in the next free time
-  if(ev.key.toLowerCase()==="x"&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&!ev.repeat&&!(drag&&drag.on)&&!sheetOpen()&&!typing(ev.target)&&isT()){
-    const li=(document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".td__i"))||$("tdL").querySelector(".td__i:hover");
-    const x=li&&!li.classList.contains("is-done")&&itemById(li.dataset.tk);if(x){ev.preventDefault();autoPlace(x,li.querySelector("[data-tg]")||li)}}});
-document.addEventListener("keyup",ev=>{if(ev.key==="Shift"&&drag&&drag.on&&drag.shift){drag.shift=false;track()}});
+// X on a focused to-do (keyboard): pick a time for it.
+document.addEventListener("keydown",ev=>{
+  if(ev.key.toLowerCase()==="x"&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&!ev.repeat&&!sheetOpen()&&!typing(ev.target)&&isT()){
+    const li=document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".td__i");
+    const x=li&&!li.classList.contains("is-done")&&itemById(li.dataset.tk);if(x){ev.preventDefault();pickTaskTime(x,li.querySelector("[data-tg]")||li)}}});
 
 /* ---------- desktop: quick add and place ---------- */
 // With a mouse on a wide screen the To-do list sits beside the day and everything works from it or the keyboard:
@@ -1095,7 +1090,7 @@ function parseTodo(v){
   return {t:v,len:30,set:false};
 }
 function newTodo(q){const id="t"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-  tasks().unshift({id,t:q.t,len:q.len,...(q.set?{lenSet:true}:{})});return id}
+  tasks().push({id,t:q.t,len:q.len,...(q.set?{lenSet:true}:{})});return id}
 // The height of the open time a new block is about to go into, so the block can grow out of it.
 function gapHeightAt(s){const g=[...document.querySelectorAll("#list .gap__b")].find(b=>+b.dataset.s<=s&&s<+b.dataset.e);return g?g.closest("li").offsetHeight:0}
 // The new block grows from nothing to its size while the open time it came out of shrinks to what's left,
@@ -1207,6 +1202,26 @@ const go=k=>{cur=k;earlier=false;render()};
 $("prev").onclick=()=>go(plusDays(cur,-1));
 $("next").onclick=()=>go(plusDays(cur,1));
 $("tdy").onclick=()=>go(today);
+$("wk").addEventListener("click",ev=>{const b=ev.target.closest("[data-k]");if(b&&b.dataset.k!==cur)go(b.dataset.k)});
+/* ---------- phones: Now button and the slim header ---------- */
+// Phones: whether the block that's on now is off screen (-1 above, 1 below, 0 in view). While it is, the round
+// button's menu offers "Back to now", which brings that block (or, between blocks, the next one) to the middle.
+let nowAway=0;
+const nowEl=()=>document.querySelector("#list .bl.is-now .body")||document.querySelector("#list .bl:not(.past) .body");
+function paintNow(){
+  const el=isToday()&&narrowNow()?nowEl():null;if(!el){nowAway=0;return}
+  const r=el.getBoundingClientRect();nowAway=r.bottom<60?-1:r.top>innerHeight-90?1:0}
+function goNow(){const el=nowEl();if(!el)return;el.scrollIntoView({block:"center",behavior:reduced()?"auto":"smooth"});el.focus({preventScroll:true})}
+// The slim header: the day's name under the status bar once the big one has scrolled away. Tap it to go back up.
+function paintMini(){
+  const on=narrowNow()&&$("h").getBoundingClientRect().bottom<8&&document.body.style.position!=="fixed";
+  document.body.classList.toggle("is-scrolled",narrowNow()&&scrollY>4);
+  $("mini").classList.toggle("is-on",on);
+  const t=isT()?(cur===today?"Today · ":"")+dayName(cur):$("h").textContent;if($("miniT").textContent!==t)$("miniT").textContent=t;
+}
+$("mini").onclick=()=>scrollTo({top:0,behavior:reduced()?"auto":"smooth"});
+{let q=0;const both=()=>{q=0;paintNow();paintMini()};
+  addEventListener("scroll",()=>{if(!q)q=requestAnimationFrame(both)},{passive:true});addEventListener("resize",both)}
 $("mT").onclick=()=>{mode="t";render()};
 $("wdays").addEventListener("click",ev=>{const b=ev.target.closest("[data-w]");if(!b)return;rw=+b.dataset.w;render()});$("mD").onclick=()=>{mode="d";render()};
 /* ---------- swipe between My day and Routine ---------- */
@@ -1223,6 +1238,7 @@ $("wdays").addEventListener("click",ev=>{const b=ev.target.closest("[data-w]");i
   document.addEventListener("touchstart",ev=>{g=null;
     if(ev.touches.length!==1||sheetOpen())return;const t=ev.touches[0],w=innerWidth;
     if(t.clientX<EDGE||t.clientX>w-EDGE||(typing(ev.target)&&ev.target===document.activeElement)||!ev.target.closest||!ev.target.closest(".wrap")||(ev.target.closest("#pK")&&narrowNow()))return;
+    if(isT()&&ev.target.closest("#list .bl .body[data-id]"))return; // a block's own swipe (below) wins there
     g={x:t.clientX,y:t.clientY,t:ev.timeStamp,dx:0,axis:null}},{passive:true});
   document.addEventListener("touchmove",ev=>{if(!g)return;
     if(sheetOpen()){g=null;reset(0);return}
@@ -1244,6 +1260,32 @@ $("wdays").addEventListener("click",ev=>{const b=ev.target.closest("[data-w]");i
       slide(-Math.sign(s.dx)*40,0);main.offsetWidth;slide(0,180);setTimeout(()=>{if(!g)main.style.transition=""},200)
     }else reset(180)};
   document.addEventListener("touchend",end);document.addEventListener("touchcancel",end)})();
+/* ---------- swipe a block: right to tick a task off, left to skip ----------
+   Like Mail and Reminders: the row slides with the finger, the action shows underneath, and past 80px (or a quick
+   flick) it happens when you let go. A block that isn't a task only skips; a one-off block you added only ticks.
+   Swipes starting at the screen edges are left to Safari. */
+(()=>{const EDGE=24,LOCK=10,GO=80;let r=null;
+  const clear=(li,ms)=>{if(!li)return;li.style.setProperty("--sx","0px");li.classList.remove("sw-r","sw-l","sw-ok");
+    setTimeout(()=>{li.classList.remove("is-swiping");const a=li.querySelector(".swa");if(a)a.remove()},ms)};
+  $("list").addEventListener("touchstart",ev=>{r=null;
+    if(!isT()||ev.touches.length!==1||sheetOpen())return;const body=ev.target.closest(".bl .body[data-id]");if(!body)return;
+    const t=ev.touches[0];if(t.clientX<EDGE||t.clientX>innerWidth-EDGE)return;
+    const id=body.dataset.id,b=blocks().find(z=>z.id===id);if(!b)return;
+    const task=!!b.tk||todoBlocks().has(id);
+    r={x:t.clientX,y:t.clientY,t0:ev.timeStamp,li:body.closest("li"),id,b,canR:task&&!b.skip,canL:!b.added,axis:null,dx:0}},{passive:true});
+  $("list").addEventListener("touchmove",ev=>{if(!r)return;const t=ev.touches[0],dx=t.clientX-r.x,dy=t.clientY-r.y;
+    if(!r.axis){if(Math.hypot(dx,dy)<LOCK)return;r.axis=Math.abs(dx)>Math.abs(dy)?"x":"y";if(r.axis==="y"){r=null;return}
+      r.x+=Math.sign(dx)*LOCK;r.li.classList.add("is-swiping");
+      r.li.insertAdjacentHTML("beforeend",`<span class="swa" aria-hidden="true"><span class="swa__r">${icon("check")}${D().done[r.id]?"Not done":"Done"}</span><span class="swa__l">${r.b.skip?"Unskip":"Skip"}${icon("skip")}</span></span>`)}
+    if(ev.cancelable)ev.preventDefault();
+    r.dx=t.clientX-r.x;const ok=r.dx>0?r.canR:r.canL,x=ok?r.dx:r.dx*.15;
+    r.li.style.setProperty("--sx",x+"px");r.li.classList.toggle("sw-r",r.dx>0&&ok);r.li.classList.toggle("sw-l",r.dx<0&&ok);
+    r.li.classList.toggle("sw-ok",ok&&Math.abs(r.dx)>GO)},{passive:false});
+  const end=ev=>{const z=r;r=null;if(!z||z.axis!=="x")return;suppressClick=performance.now()+350;
+    const v=Math.abs(z.dx)/Math.max(1,ev.timeStamp-z.t0),ok=z.dx>0?z.canR:z.canL,go=ev.type==="touchend"&&ok&&(Math.abs(z.dx)>GO||(Math.abs(z.dx)>40&&v>.6));
+    clear(z.li,200);if(!go)return;navigator.vibrate&&navigator.vibrate(6);
+    if(z.dx>0)toggleDone(z.id);else toggleSkip(z.id)};
+  $("list").addEventListener("touchend",end);$("list").addEventListener("touchcancel",end)})();
 /* ---------- light / dark ---------- */
 // Appearance in the ⋯ menu: Auto follows the system, Light or Dark is remembered on this device (not synced:
 // each device has its own screen and system setting). index.html's head script does the applying.

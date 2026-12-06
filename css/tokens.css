@@ -44,7 +44,9 @@
   /* type */
   --f-sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-display:"Space Grotesk",Inter,system-ui,sans-serif;
-  --t-xs:max(11px,calc(12*var(--u)));--t-sm:calc(13*var(--u));--t-md:calc(15*var(--u));--t-base:calc(16*var(--u));--t-lg:calc(17*var(--u));--t-xl:calc(20*var(--u));--t-2xl:calc(28*var(--u));--t-3xl:clamp(calc(28*var(--u)),6vw,calc(40*var(--u)));
+  --fs:calc(16*var(--u));   /* 16px, or on iPhone the size picked under Settings > Display & Text Size (see components.css) */
+  --t-xs:max(11px,calc(var(--fs) * .75));--t-sm:calc(var(--fs) * .8125);--t-md:calc(var(--fs) * .9375);--t-base:var(--fs);--t-lg:calc(var(--fs) * 1.0625);
+  --t-xl:calc(var(--fs) * 1.25);--t-2xl:calc(var(--fs) * 1.75);--t-3xl:clamp(calc(var(--fs) * 1.75),6vw,calc(var(--fs) * 2.5));
   --lh:1.45;--lh-tight:1.2;
 
   /* space: a 4px scale */

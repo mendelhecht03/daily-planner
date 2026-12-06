@@ -21,6 +21,11 @@ main{position:relative;left:0}
 .hd__top{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-height:var(--ctl)}
 .hd__eyebrow{display:flex;align-items:center;gap:var(--s-2);font-size:var(--t-sm);font-weight:600;color:var(--c-brand);text-transform:uppercase;letter-spacing:.06em}
 .hd__eyebrow .btn{text-transform:none;letter-spacing:0;color:var(--c-ink)}
+/* "Tomorrow" plus "Back to today" plus four icons don't fit on a phone: the label gives way (the date says the day anyway) */
+.hd__eyebrow{min-width:0}
+.hd__eyebrow .btn{flex:none}
+#rel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:430px){.hd__eyebrow:has(#tdy:not([hidden])) #rel{display:none}}
 .hd__acts{display:flex;align-items:center;gap:var(--s-2)}
 .hd h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--t-3xl);font-weight:700;letter-spacing:-.02em;line-height:1.05}
 .hd__bar{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3)}
@@ -36,7 +41,8 @@ main{position:relative;left:0}
 /* blocks run edge to edge, full height, with a thin line of the page colour at each block's left edge between neighbours */
 .rs{position:absolute;top:0;bottom:0;min-width:2px;padding:0;border:0;border-radius:0;cursor:pointer;background:var(--rs);
   box-shadow:inset 1.5px 0 0 var(--c-bg);transition:background var(--m-base),opacity var(--m-base)}
-.rs.is-todo{background:color-mix(in srgb,var(--rs) 42%,var(--c-bg))}
+/* one look in both views: a planned block is the softened colour (My day and Routine alike); done is solid */
+.rs:not(.is-done):not(.is-skip){background:color-mix(in srgb,var(--rs) 55%,var(--c-bg))}
 .rs.is-done{background:var(--c-accent)}
 .rs.is-skip{background:var(--c-bg) repeating-linear-gradient(135deg,transparent 0 calc(3*var(--u)),var(--c-line-2) calc(3*var(--u)) calc(4*var(--u)));box-shadow:inset 1.5px 0 0 var(--c-bg),inset 0 0 0 1px var(--c-line-2)}
 .rs.is-ed::after{content:"";position:absolute;top:calc(6*var(--u));left:50%;width:calc(6*var(--u));height:calc(6*var(--u));margin-left:-3px;border-radius:50%;background:var(--c-ink);box-shadow:0 0 0 2px var(--c-bg)}
@@ -81,7 +87,7 @@ aside{display:grid;gap:var(--s-5)}
 .tm{font:500 var(--t-xl)/1.1 var(--f-display);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;padding-top:1px}
 .tm small{display:block;margin-top:2px;font:500 var(--t-xs)/1 var(--f-sans);color:var(--c-ink-2);letter-spacing:.04em}
 .bar{align-self:stretch;border-radius:2px;background:var(--rs,var(--c-block))}
-.bl.is-todo .bar{background:color-mix(in srgb,var(--rs) 42%,var(--c-bg))}
+.bl.is-todo .bar{background:color-mix(in srgb,var(--rs) 55%,var(--c-bg))}
 .bl.is-done .bar{background:var(--c-accent)}
 .bl.is-skip .bar{background:repeating-linear-gradient(180deg,var(--c-line-2) 0 calc(3*var(--u)),transparent calc(3*var(--u)) calc(6*var(--u)))}
 /* category touches: an emoji badge before the title, a soft tint from the category colour, and a bar pattern per category */
@@ -492,6 +498,13 @@ body.is-placing #list>li.gap:not(.past) .gap__plus{display:none}
   color:var(--c-ink-2);font:inherit;font-size:var(--t-sm);font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;position:relative}
 .wdays>button[aria-pressed=true]{background:var(--c-brand);border-color:var(--c-brand);color:var(--c-on-brand,#fff)}
 .wdays>button.is-today::after{content:"";position:absolute;left:50%;bottom:calc(3*var(--u));width:calc(4*var(--u));height:calc(4*var(--u));margin-left:-2px;border-radius:50%;background:currentColor;opacity:.6}
+.wdays>button{min-height:44px}
+/* My day's week strip: the same pills as Routine's weekdays, with the date under each day */
+.wk{margin-bottom:var(--s-3)}
+.wk>button{display:grid;place-content:center;gap:1px;height:48px;line-height:1}
+.wk>button small{font-size:var(--t-xs);font-weight:500;opacity:.8}
+.wk>button b{font-size:var(--t-md);font-weight:600;font-variant-numeric:tabular-nums}
+.wk>button.is-today:not([aria-pressed=true]){color:var(--c-brand);border-color:var(--c-brand)}
 /* block editor: Repeats on */
 .ed__rep[hidden]{display:none}
 .wchips{display:flex;justify-content:space-between;gap:calc(4*var(--u))}
@@ -527,12 +540,10 @@ body.is-placing #list>li.gap:not(.past) .gap__plus{display:none}
 .td__hint:empty{display:none}
 .td__l{list-style:none;margin:var(--s-3) 0 0;padding:0;display:grid;gap:var(--s-2);align-content:start}
 .td__l:empty{display:none}
-.td__i{display:grid;grid-template-columns:var(--tap) minmax(0,1fr) auto calc(20*var(--u));align-items:center;column-gap:var(--s-1);padding:2px var(--s-1) 2px 0;
+.td__i{display:grid;grid-template-columns:var(--tap) minmax(0,1fr) auto;align-items:center;column-gap:var(--s-1);padding:2px var(--s-1) 2px 0;
   border-radius:var(--r-md);background:var(--c-bg);user-select:none;-webkit-user-select:none;touch-action:pan-y}
-@media (pointer:fine){.td__i:not(.is-done){cursor:grab}}
 .td__i.is-done{grid-template-columns:var(--tap) minmax(0,1fr) auto}
 .td__i.is-done .td__n{text-decoration:line-through;text-decoration-color:var(--c-ink-3);color:var(--c-ink-2)}
-.td__i.is-lifted{opacity:.4}
 .td__t{display:grid;gap:1px;min-width:0;padding:var(--s-1) 0}
 .td__n{font-size:var(--t-md);font-weight:500;overflow-wrap:anywhere}
 .td__t small{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2);font-size:var(--t-xs);color:var(--c-ink-2)}
@@ -543,39 +554,11 @@ body.is-placing #list>li.gap:not(.past) .gap__plus{display:none}
 .td__pl{display:inline-flex;align-items:center;gap:calc(3*var(--u));max-width:14em;color:var(--c-ink-3)}
 .td__pl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .td__pl.is-set{color:var(--c-ink-2)}
-.td__go,.td__x{width:calc(36*var(--u));color:var(--c-ink-2)}
+.td__go,.td__x{width:44px;min-height:44px;color:var(--c-ink-2)}
 .td__i.is-set .td__go{color:var(--c-brand)}
 .td__x{color:var(--c-ink-3)}
-.td__go .i,.td__x .i{--icon:calc(18*var(--u))}
-.td__grip{display:grid;place-items:center;align-self:stretch;color:var(--c-ink-3);cursor:grab;touch-action:none}
-.td__grip .i{--icon:calc(16*var(--u))}
+.td__go .i,.td__x .i{--icon:18px}
 .td__clr{margin-top:var(--s-2);justify-self:start}
-.td__ghost{position:fixed;left:0;top:0;z-index:60;pointer-events:none;display:grid;gap:2px;padding:var(--s-2) var(--s-3);border-radius:var(--r-md);
-  background:var(--c-raised);box-shadow:var(--e-3);border-left:calc(4*var(--u)) solid var(--c-ink-3);font-size:var(--t-md)}
-.td__ghost b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.td__ghost small{font-size:var(--t-xs);color:var(--c-ink-2)}
-.td__ghost.is-ok{border-left-color:var(--c-brand)}
-.td__ghost.is-ok small{color:var(--c-brand);font-weight:600}
-body.is-dragging,body.is-dragging *{cursor:grabbing!important}
-body.is-dragging{user-select:none;-webkit-user-select:none}
-/* while dragging, open time invites the drop; the row under the pointer is marked */
-body.is-dragging #list>li.gap .gap__b{outline:1.5px dashed var(--c-line-2);outline-offset:-3px;border-radius:var(--r-md)}
-#list>li.is-drop .gap__b,#list>li.is-drop .body{background:var(--c-brand-soft);outline:2px solid var(--c-brand);outline-offset:-2px;border-radius:var(--r-md)}
-/* the row under a dragged to-do opens up to scale, and the to-do shows as a slot of its own length inside it */
-#list>li.is-slotting{position:relative;transition:min-height var(--m-base) var(--ease-out)}
-#list>li.is-slotting .gap__b{background:var(--c-brand-tint);border-radius:var(--r-md)}
-#list>li.is-slotting .gap__plus{opacity:0}
-.slot{position:absolute;right:var(--s-2);z-index:2;pointer-events:none;display:flex;flex-direction:column;justify-content:center;gap:1px;min-height:calc(22*var(--u));
-  padding:calc(4*var(--u)) var(--s-3);border-radius:var(--r-sm);background:var(--c-raised);border:2px solid var(--c-brand);box-shadow:var(--e-2);overflow:hidden;
-  transition:top 90ms var(--ease-out),height 90ms var(--ease-out)}
-.slot b{font-weight:600;font-size:var(--t-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.slot small{font-size:var(--t-xs);color:var(--c-brand);font-weight:600;white-space:nowrap}
-.slot.is-tight{flex-direction:row;align-items:center;gap:var(--s-2);padding-block:0}
-.slot__tick{position:absolute;left:calc(calc(56*var(--u)) + var(--s-3));right:var(--s-2);height:0;border-top:1px dashed var(--c-line-2);pointer-events:none}
-.slot__tick.is-hr{border-top-style:solid}
-.slot__tick span{position:absolute;right:calc(100% + var(--s-3) + calc(3*var(--u)));top:-.7em;font-size:var(--t-xs);color:var(--c-ink-3);white-space:nowrap;background:var(--c-brand-tint)}
-.td__ghost.is-hid{opacity:0}
-@media (prefers-reduced-motion:reduce){#list>li.is-slotting,.slot{transition:none}}
 .body.is-landed{animation:landed 1.2s var(--ease-out)}
 @keyframes landed{from{background:var(--c-brand-soft)}to{background:transparent}}
 @media (prefers-reduced-motion:reduce){.body.is-landed{animation:none}}
@@ -601,8 +584,6 @@ body.is-dragging #list>li.gap .gap__b{outline:1.5px dashed var(--c-line-2);outli
     box-shadow:0 -10px calc(40*var(--u)) rgb(0 0 0/.18),inset 0 1px 0 var(--c-line);display:flex;flex-direction:column;overflow:hidden;padding:0 var(--s-4) calc(var(--s-4) + var(--safe-b));
     transform:translateY(105%);visibility:hidden;transition:transform var(--m-slow) var(--ease-out),opacity var(--m-base),visibility 0s linear var(--m-slow)}
   body.td-open #pK{transform:none;visibility:visible;transition:transform var(--m-slow) var(--ease-out),opacity var(--m-base)}
-  /* once a to-do is picked up the drawer fades away, leaving the day right where it was underneath, to drop it on */
-  body.td-open.is-dragging #pK{opacity:0;pointer-events:none}
   #pK:focus{outline:none}
   /* the bar, header and add box stay put; only the list scrolls */
   #pK>*{flex:none}
@@ -611,25 +592,53 @@ body.is-dragging #list>li.gap .gap__b{outline:1.5px dashed var(--c-line-2);outli
   #pK .td__i,#pK .td__add .input,#pK .td__add .btn,#pK .td__src{background:color-mix(in srgb,var(--c-surface) 82%,transparent)}
   .td__grab{display:block;width:calc(100% + 2 * var(--s-4));height:calc(28*var(--u));margin:0 calc(-1 * var(--s-4));border:0;background:transparent;cursor:pointer;touch-action:none}
   .td__grab::before{content:"";display:block;width:calc(36*var(--u));height:calc(5*var(--u));border-radius:calc(3*var(--u));background:var(--c-line-2);margin:calc(10*var(--u)) auto 0}
-  /* The Add button's companion, stacked right above it: same height, shape, shadow and type, white instead of blue,
-     and it shrinks to its icon (and count) on scroll just as Add shrinks to its +. */
-  .td__pill{position:fixed;z-index:var(--z-sticky);right:calc(var(--gutter) + var(--safe-r));bottom:calc(var(--s-5) + var(--safe-b) + calc(56*var(--u)) + var(--s-3));display:inline-flex;align-items:center;
-    height:calc(56*var(--u));padding:0 calc(18*var(--u)) 0 calc(17*var(--u));border:0;border-radius:calc(28*var(--u));background:var(--c-raised);color:var(--c-ink);box-shadow:var(--e-2),inset 0 0 0 1px var(--c-line);
-    font:inherit;font-size:var(--t-md);font-weight:600;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;
-    transition:padding var(--m-base) var(--ease),opacity var(--m-fast)}
-  .td__pill[hidden]{display:none}
-  /* room to scroll the end of the day clear of both stacked buttons */
-  .wrap:has(.td__pill:not([hidden])){padding-bottom:calc(var(--s-10) + calc(56*var(--u)) + var(--s-3) + calc(64*var(--u)) + var(--safe-b))}
-  .td__pill .i{--icon:calc(22*var(--u));color:var(--c-brand)}
-  .td__pill-l{display:inline-block;max-width:6em;margin-left:var(--s-2);overflow:hidden;white-space:nowrap;
-    transition:max-width var(--m-base) var(--ease),margin var(--m-base) var(--ease),opacity var(--m-fast)}
-  .td__pill-n{display:inline-grid;place-items:center;min-width:calc(22*var(--u));height:calc(22*var(--u));margin-left:var(--s-2);padding:0 calc(6*var(--u));border-radius:calc(11*var(--u));
-    background:var(--c-brand-soft);color:var(--c-brand);font-size:var(--t-sm);font-variant-numeric:tabular-nums}
-  .td__pill.is-mini{padding:0 calc(17*var(--u))}
-  .td__pill.is-mini .td__pill-l{max-width:0;margin-left:0;opacity:0}
-  .td__pill.is-mini .td__pill-n{margin-left:calc(6*var(--u))}
-  .td__pill:active{transform:scale(.97)}
-  body.td-open .td__pill,body.td-open .addb{opacity:0;pointer-events:none}
-  .td__grip{width:calc(36*var(--u));margin-right:calc(-1 * var(--s-1))}
+  /* ---------- the round button: To-do and Add in one ----------
+     Tapping it fans out upward (the Add menu): To-do nearest the thumb, then the add options. It carries a small
+     count of open to-dos. The old stacked To-do pill is gone; #tdP stays only as the drawer's control. */
+  .td__pill{display:none!important}
+  .addb[data-n]::after{content:attr(data-n);position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;
+    display:grid;place-items:center;background:var(--c-raised);color:var(--c-brand);box-shadow:0 0 0 2px var(--c-brand),var(--e-1);
+    font:700 var(--t-xs)/1 var(--f-sans);font-variant-numeric:tabular-nums}
+  .addb{position:fixed}
+  body.td-open .addb{opacity:0;pointer-events:none}
+  .addm__i--todo{background:var(--c-brand-soft);color:var(--c-brand);box-shadow:var(--e-2)}
+  .addm__i--todo .i{color:var(--c-brand)}
+  .addm__n{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:2px;padding:0 5px;border-radius:10px;background:var(--c-brand);color:var(--c-on-brand);font-size:var(--t-xs);font-variant-numeric:tabular-nums}
+  .addm__gap{flex:none;height:var(--s-2);width:60%;margin:var(--s-1) 0;border-top:1px solid color-mix(in srgb,var(--c-on-brand) 35%,transparent)}
+  @media (max-width:374px){.addm__i{height:44px}}
+
+  /* ---------- the slim header ----------
+     iOS Safari lets the page run under the status bar; a frosted strip there keeps scrolled text off the clock,
+     and once the big header is gone the day's name shows in it. Tap it to go back to the top. */
+  body::before{content:"";position:fixed;left:0;right:0;top:0;z-index:var(--z-sticky);height:var(--safe-t);pointer-events:none;
+    background:color-mix(in srgb,var(--c-bg) 82%,transparent);-webkit-backdrop-filter:saturate(1.8) blur(20px);backdrop-filter:saturate(1.8) blur(20px);
+    opacity:0;transition:opacity var(--m-fast)}
+  body.is-scrolled::before{opacity:1}
+  .mini{position:fixed;left:0;right:0;top:0;z-index:calc(var(--z-sticky) + 1);display:flex;align-items:flex-end;justify-content:center;
+    height:calc(var(--safe-t) + 40px);padding:0 var(--gutter) 10px;border:0;margin:0;background:color-mix(in srgb,var(--c-bg) 82%,transparent);
+    -webkit-backdrop-filter:saturate(1.8) blur(20px);backdrop-filter:saturate(1.8) blur(20px);box-shadow:inset 0 -1px 0 var(--c-line);
+    color:var(--c-ink);font:600 var(--t-md)/1.2 var(--f-sans);cursor:pointer;-webkit-tap-highlight-color:transparent;
+    transform:translateY(-100%);visibility:hidden;transition:transform var(--m-base) var(--ease-out),visibility 0s linear var(--m-base)}
+  .mini.is-on{transform:none;visibility:visible;transition:transform var(--m-base) var(--ease-out)}
+  .mini span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body.td-open .mini{visibility:hidden}
 }
-@media (max-width:860px) and (prefers-reduced-motion:reduce){#pK,body.td-open #pK,.td__pill,.td__pill-l{transition:none}}
+/* the wrapper around the round button never affects layout */
+.dock{display:contents}
+/* the week strip and slim header are phone furniture; the desktop layout has its own */
+@media (min-width:861px){.mini,.wk{display:none!important}}
+@media (max-width:860px) and (prefers-reduced-motion:reduce){#pK,body.td-open #pK,.mini,body::before{transition:none}}
+
+/* swiping a block (js/app.js): the row's content slides by --sx over the action underneath */
+.bl.is-swiping{overflow:hidden}
+.bl.is-swiping>:not(.swa){transform:translateX(var(--sx,0px));transition:transform 0s}
+.bl:not(.is-swiping)>*{transition:transform var(--m-base) var(--ease-out)}
+.swa{position:absolute;inset:0;z-index:-1;display:flex;align-items:center;justify-content:space-between;padding:0 var(--s-4);
+  font-weight:600;font-size:var(--t-sm);color:var(--c-ink-2);background:var(--c-surface);pointer-events:none}
+.bl.is-swiping{z-index:0}
+.swa>span{display:inline-flex;align-items:center;gap:6px;opacity:0;transition:opacity var(--m-fast)}
+.swa .i{--icon:18px}
+.sw-r .swa__r,.sw-l .swa__l{opacity:1}
+.sw-r.sw-ok .swa{background:var(--c-accent-strong);color:#fff}
+.sw-l.sw-ok .swa{background:var(--c-ink-2);color:var(--c-bg)}
+@media (prefers-reduced-motion:reduce){.bl>*{transition:none}}

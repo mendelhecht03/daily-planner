@@ -40,7 +40,7 @@ function digest(st,on){
     .map(g=>({t:g.t,cal:g.cal,cid:g.cid,n:g.n,w:g.weeks.size,days:[...g.days].sort(),s:round5(median(g.ss)),e:round5(median(g.es))}));
 }
 const payload=(st,groups,note)=>({tz:Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC",weeks:WEEKS,
-  cats:(setCats(st.cats),CATS.map(c=>c[0])),note:note.slice(0,500),bed:Number.isFinite(st.bed)?st.bed:null,
+  cats:(setCats(st.cats,st.catx),CATS.map(c=>c[0])),note:note.slice(0,500),bed:Number.isFinite(st.bed)?st.bed:null,
   events:groups.map(({t,cal,n,w,days,s,e})=>({t,cal,n,w,days,s,e}))});
 const dayList=ds=>ds.length===7?"every day":ds.join()==="1,2,3,4,5"?"weekdays":ds.map(d=>DAYS[d]).join(" ");
 const line=g=>`${g.t} · ${dayList(g.days)} · ${fmt(g.s)} to ${fmt(g.e%1440)} · ${g.n}×`;
@@ -164,7 +164,7 @@ function open(back){
     host.edit(s=>{
       const tail=Math.random().toString(36).slice(2,6);
       s.base=chosen.map((b,i)=>({id:`ai${i}-${tail}`,s:b.s,e:b.e,a:b.a,c:b.c,n:b.n||""}));
-      if(used.length){const list=[...(s.cats||[])];used.forEach(n=>{if(!list.some(c=>c.n===n))list.push({n,col:nextCatCol(list)})});s.cats=list;setCats(list)}
+      if(used.length){const list=[...(s.cats||[])];used.forEach(n=>{if(!list.some(c=>c.n===n))list.push({n,col:nextCatCol(list)})});s.cats=list;setCats(list,s.catx)}
       if(Number.isFinite(res.bed))s.bed=res.bed;
       s.seen=true;
     },`Routine updated · ${chosen.length} blocks`);
