@@ -85,6 +85,8 @@ jobs:
         if: env.HAS_SECRETS == 'true'
         run: |
           # Optional: without it the Worker runs with no daily limit (the spend cap and ALLOWED_EMAILS still apply).
+          # Already bound in wrangler.toml (committed once it was made): adding it again makes wrangler refuse to deploy.
+          if grep -q '^binding = "USAGE"' wrangler.toml; then echo "USAGE is already in wrangler.toml"; exit 0; fi
           fail(){ echo "::warning::No daily limit: $1 Give the Cloudflare token 'Workers KV Storage: Edit' to turn it on. $(tail -c 300 "$2" 2>/dev/null | tr '\n' ' ' | grep -oE 'Authentication error[^.]*|code: [0-9]+' | head -2 | tr '\n' ' ')"; exit 0; }
           npx wrangler kv namespace list > kvlist.txt 2>&1 || fail "couldn't list KV namespaces (check the Cloudflare token's permissions)." kvlist.txt
           id=$(node -e 'const s=require("fs").readFileSync("kvlist.txt","utf8");const j=JSON.parse(s.slice(s.indexOf("[")));const n=j.find(x=>String(x.title).endsWith("planner-ai-usage"));console.log(n?n.id:"")') || fail "couldn't read the KV list." kvlist.txt
