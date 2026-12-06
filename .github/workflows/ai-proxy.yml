@@ -48,11 +48,11 @@ jobs:
           T: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
           I: ${{ secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
           E: ${{ secrets.AI_ALLOWED_EMAILS != '' }}
-          ID_OK: ${{ secrets.CLOUDFLARE_ACCOUNT_ID != '' && length(secrets.CLOUDFLARE_ACCOUNT_ID) == 32 }}
+          ACCT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           KEY_OK: ${{ startsWith(secrets.ANTHROPIC_API_KEY, 'sk-ant-') }}
         run: |
           echo "::notice::Secrets set: ANTHROPIC_API_KEY=$A, CLOUDFLARE_API_TOKEN=$T, CLOUDFLARE_ACCOUNT_ID=$I, AI_ALLOWED_EMAILS=$E"
-          if [ "$I" = true ] && [ "$ID_OK" != true ]; then echo "::warning::CLOUDFLARE_ACCOUNT_ID should be 32 characters (the code in the dashboard's address bar)."; fi
+          if [ "$I" = true ] && ! printf '%s' "$ACCT" | grep -qE '^[0-9a-f]{32}$'; then echo "::warning::CLOUDFLARE_ACCOUNT_ID should be the 32-character code from the dashboard's address bar, with no spaces or slashes."; fi
           if [ "$A" = true ] && [ "$KEY_OK" != true ]; then echo "::warning::ANTHROPIC_API_KEY should start with sk-ant-."; fi
           if [ "$E" != true ]; then echo "::warning::AI_ALLOWED_EMAILS isn't set, so anyone signed in to the planner can use the AI helper (5 times a day each)."; fi
 
