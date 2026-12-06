@@ -55,6 +55,7 @@ if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m
     <div class="seg" role="group" aria-label="View"><button type="button" id="mT" aria-pressed="true">My day</button><button type="button" id="mD" aria-pressed="false">Routine</button></div>
     <div class="seg seg--icons step" id="step" role="group" aria-label="Change day"><button type="button" id="prev" aria-label="Previous day"></button><button type="button" id="next" aria-label="Next day"></button></div>
   </div>
+  <div class="wdays" id="wdays" role="group" aria-label="Which day's routine to show" hidden></div>
 </header>
 <main>
   <div class="rib" id="ribBox">
@@ -112,6 +113,14 @@ if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m
       <div class="field"><span class="field__label" id="fUl">Until</span><button type="button" class="pick" id="fU" aria-labelledby="fUl fU" aria-haspopup="dialog"><span></span></button></div>
     </div>
     <div class="ed__dur" id="fDur" aria-live="polite"></div>
+    <div class="field ed__rep" id="fRL" hidden>
+      <span class="field__label" id="fRl">Repeats on</span>
+      <div class="wchips" id="fR" role="group" aria-labelledby="fRl"></div>
+      <div class="wquick" id="fRQ"></div>
+      <label class="switch"><span>Every other week</span><input type="checkbox" role="switch" id="fW"></label>
+      <div class="seg seg--wk" id="fWS" role="group" aria-label="Which weeks" hidden><button type="button" data-wk="0" aria-pressed="true">This week</button><button type="button" data-wk="1" aria-pressed="false">Next week</button></div>
+      <div class="ed__dur" id="fWN" aria-live="polite"></div>
+    </div>
     <p class="ed__err" id="fErr" role="alert"></p>
     <div class="field" id="fCL"><span class="field__label" id="fCl">Category</span><button type="button" class="pick" id="fC" aria-labelledby="fCl fC" aria-haspopup="dialog"><span></span></button></div>
     <label class="field"><span class="field__label">Note</span><input class="input" id="fN" type="text" placeholder="Optional" autocomplete="off" enterkeyhint="done"></label>

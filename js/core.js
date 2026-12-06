@@ -59,9 +59,52 @@ function mergeSlots(rows){
   return out;
 }
 const seed=()=>({v:2,nid:1,base:mergeSlots(R.map(r=>({a:r[0],c:R_CATS[r[1]],n:r[2]||""}))).map((b,i)=>({id:"r"+i,...b})),days:{}});
+/* ---------- which days a routine block happens on ---------- */
+// dw: the weekdays it happens on (0 Sunday to 6 Saturday). Missing means every day.
+// wk: every other week. It holds the first day of a week the block happens in (YYYY-MM-DD); the week after is off,
+// the one after that on again, and so on. Weeks are counted in 7-day steps from that date, so it doesn't matter
+// which day a week starts on where you live, or on another device.
+const ALLW=[0,1,2,3,4,5,6];
+const dayNo=k=>Math.round(Date.UTC(...k.split("-").map((x,i)=>i===1?x-1:+x))/864e5);
+const weekOn=(b,k)=>!b.wk||((Math.floor((dayNo(k)-dayNo(b.wk))/7)%2)+2)%2===0;
+const daysOf=b=>Array.isArray(b.dw)&&b.dw.length?b.dw:ALLW;
+// On a date: the weekday has to match, and for every other week, so does the week.
+const onDate=k=>{const w=parse(k).getDay();return b=>daysOf(b).includes(w)&&weekOn(b,k)};
+// On a weekday in general (the Routine view): every other week blocks count, whichever week it is.
+const onWeekday=w=>b=>daysOf(b).includes(w);
+// Could two routine blocks ever land on the same day? Only then does one make room for the other.
+const shareDay=(x,y)=>{if(!daysOf(x).some(w=>daysOf(y).includes(w)))return false;
+  if(x.wk&&y.wk&&Math.abs(Math.floor((dayNo(x.wk)-dayNo(y.wk))/7))%2===1)return false;return true};
+// Where you live decides which day a week starts on and which days are the weekend. Browsers that can't say
+// fall back to Sunday first for US English and Monday first elsewhere, with a Saturday and Sunday weekend.
+const weekInfo=(()=>{let wi=null;
+  try{const l=new Intl.Locale(navigator.language||"en-US");wi=typeof l.getWeekInfo==="function"?l.getWeekInfo():l.weekInfo}catch(e){}
+  const first=wi&&Number.isInteger(wi.firstDay)?wi.firstDay%7:/^en-US$/i.test(navigator.language||"en-US")?0:1;
+  const weekend=wi&&Array.isArray(wi.weekend)&&wi.weekend.length?wi.weekend.map(x=>x%7):[6,0];
+  return {first,weekend,order:ALLW.map(i=>(first+i)%7)}})();
+const wdName=(w,style="short")=>new Date(2026,0,4+w).toLocaleDateString("en-US",{weekday:style}); // Jan 4, 2026 was a Sunday
+// "Every day", "Mon – Fri", "Tue, Thu", in the order your week runs, and "every other week" when it is.
+function daysLabel(b){
+  const set=daysOf(b),ord=weekInfo.order,on=ord.map(w=>set.includes(w));let txt;
+  if(set.length===7)txt="Every day";
+  else{const runs=[];ord.forEach((w,i)=>{if(!on[i])return;const r=runs[runs.length-1];if(r&&r.end===i-1)r.end=i;else runs.push({start:i,end:i})});
+    // the week wraps around: Sat and Sun in a week that starts on Sunday read as "Sat, Sun"
+    if(runs.length>1&&on[0]&&on[6]){const a=runs.shift(),z=runs[runs.length-1];z.end=a.end+7}
+    const at=i=>ord[i%7];
+    txt=runs.map(r=>r.end-r.start>=2?`${wdName(at(r.start))} – ${wdName(at(r.end))}`:r.end>r.start?`${wdName(at(r.start))}, ${wdName(at(r.end))}`:wdName(at(r.start))).join(", ")}
+  return b.wk?(set.length===7?"Every other week":`${txt}, every other week`):txt;
+}
+// The first day of the week holding date k, by where you live.
+const weekStart=k=>{const w=parse(k).getDay();return plusDays(k,-((w-weekInfo.first+7)%7))};
+// Tidy a block's days: every day is stored as nothing at all.
+const setDays=(b,dw,wk)=>{const d=[...new Set((dw||[]).filter(w=>ALLW.includes(w)))].sort();
+  if(d.length&&d.length<7)b.dw=d;else delete b.dw;if(wk)b.wk=wk;else delete b.wk;return b};
+
 // The blocks a day actually shows: the routine with the day's changes laid over it, plus blocks added just for that day.
-function eff(base,d,withDay){
+// on, if given, picks the routine blocks that happen that day (onDate or onWeekday).
+function eff(base,d,withDay,on){
   const out=[];
+  if(on)base=base.filter(on);
   base.forEach(b=>{const o=withDay&&d.ov[b.id];
     if(!o){out.push({...b,kind:"base"});return}
     if(o.hide)return;
@@ -100,7 +143,8 @@ function migrate(old){
 function load(raw){
   let s=null;try{s=JSON.parse(raw)}catch(e){}
   if(!s||typeof s!=="object"||!Array.isArray(s.base))return null;
-  s.base=s.base.filter(b=>b&&typeof b==="object"&&b.id&&Number.isFinite(b.s)&&Number.isFinite(b.e)).map(b=>({...b,a:String(b.a??""),c:String(b.c??DEF),n:String(b.n??"")}));
+  s.base=s.base.filter(b=>b&&typeof b==="object"&&b.id&&Number.isFinite(b.s)&&Number.isFinite(b.e)).map(b=>setDays({...b,a:String(b.a??""),c:String(b.c??DEF),n:String(b.n??"")},
+    Array.isArray(b.dw)?b.dw.filter(Number.isInteger):null,typeof b.wk==="string"&&/^\d{4}-\d\d-\d\d$/.test(b.wk)?b.wk:""));
   if(!s.days||typeof s.days!=="object"||Array.isArray(s.days))s.days={};
   if(s.home&&!(typeof s.home==="object"&&s.home.lp))delete s.home;
   let max=0;const seen=id=>{const m=/^b(\d+)/.exec(id||"");if(m)max=Math.max(max,+m[1])};
@@ -125,10 +169,11 @@ function repairDay(d){
 const isEmptyDay=d=>!d||(!Number.isFinite(d.bed)&&!Object.keys(d.ov||{}).length&&!(d.add||[]).length&&!Object.keys(d.done||{}).length&&!(d.pri||[]).some(p=>p&&(p.t||p.d)));
 
 // Edits go through one small set of operations, aimed at a day's changes (inDay) or at the routine itself.
-function makeOps(st,d,inDay){
+// on picks the routine blocks that happen on the day being changed (see eff).
+function makeOps(st,d,inDay,on){
   // Block ids carry a random tail so two synced devices never mint the same id.
   const nid=()=>"b"+(st.nid++)+"-"+Math.random().toString(36).slice(2,6);
-  const list=()=>eff(st.base,d,inDay);
+  const list=()=>eff(st.base,d,inDay,inDay?on:null);
   const baseOf=id=>st.base.find(b=>b.id===id);
   function update(id,f){
     if(!inDay){Object.assign(baseOf(id),f);return}
@@ -143,10 +188,12 @@ function makeOps(st,d,inDay){
     if(d.add.some(b=>b.id===id))d.add=d.add.filter(b=>b.id!==id);else d.ov[id]={hide:true};
     delete d.done[id];
   }
-  function add(f){const b={id:nid(),s:f.s,e:f.e,a:f.a,c:f.c,n:f.n||""};CF.forEach(k=>{if(f[k])b[k]=f[k]});if(f.skip)b.skip=true;if(inDay&&f.of)b.of=f.of;if(inDay&&f.ev)b.ev=f.ev;(inDay?d.add:st.base).push(b);return b.id}
+  function add(f){const b={id:nid(),s:f.s,e:f.e,a:f.a,c:f.c,n:f.n||""};CF.forEach(k=>{if(f[k])b[k]=f[k]});if(f.skip)b.skip=true;if(inDay&&f.of)b.of=f.of;if(inDay&&f.ev)b.ev=f.ev;if(!inDay)setDays(b,f.dw,f.wk);(inDay?d.add:st.base).push(b);return b.id}
   // Make room for s..e: blocks it fully covers go, blocks it cuts into are shortened, a block it lands inside is split in two.
-  function carve(s,e,keep){
+  // In the routine, like gives the days the new time is for ({dw, wk}; none means every day): blocks on other days stay.
+  function carve(s,e,keep,like){
     list().forEach(y=>{if(y.id===keep||y.s>=e||y.e<=s)return;
+      if(!inDay&&!shareDay(y,like||{}))return;
       if(y.s>=s&&y.e<=e)remove(y.id);
       else if(y.s<s&&y.e>e){update(y.id,{e:s});const nb=add({...y,s:e,of:y.kind==="base"?y.id:y.of});if(inDay&&d.done[y.id])d.done[nb]=true}
       else if(y.s<s)update(y.id,{e:s});
@@ -186,5 +233,5 @@ const store={
 };
 
 Object.assign(DP,{CATS,CATS0,DEF,setCats,nextCatCol,CATS_ON,col,colB,DAY0,DAY1,F,esc,fmt,short,fh,hhmm,toMin,key,parse,todayK,plusDays,nowMin,dayName,relName,
-  blank,blankPri,seed,normBed,routineBed,bedOf,eff,migrate,load,repairDay,isEmptyDay,makeOps,own,store});
+  blank,blankPri,seed,normBed,routineBed,bedOf,eff,onDate,onWeekday,daysOf,setDays,shareDay,weekInfo,wdName,daysLabel,weekStart,migrate,load,repairDay,isEmptyDay,makeOps,own,store});
 })();

@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const {CATS,CATS0,DEF,setCats,nextCatCol,CATS_ON,col,colB,DAY0,DAY1,esc,fmt,short,fh,hhmm,todayK,plusDays,nowMin,dayName,relName,
-  blank,seed,normBed,routineBed,bedOf,eff,migrate,load,repairDay,isEmptyDay,makeOps,own,store,ui}=window.DP;
+  blank,seed,normBed,routineBed,bedOf,eff,onDate,onWeekday,daysOf,setDays,shareDay,weekInfo,wdName,daysLabel,weekStart,parse,migrate,load,repairDay,isEmptyDay,makeOps,own,store,ui}=window.DP;
 const {icon}=ui,CM=window.DP.commute,CAL=window.DP.cal;
 const $=id=>document.getElementById(id);
 const LS=store.keys.state,LS1=store.keys.legacy,LSH=store.keys.undo,HMAX=20;
@@ -12,6 +12,8 @@ let st=load(store.get(LS));
 if(!st){let old=null;try{old=JSON.parse(store.get(LS1))}catch(e){}
   try{st=old&&Array.isArray(old.base)&&old.base.length?migrate(old):seed()}catch(e){st=seed()}}
 let mode="t",cur=todayK(),today=cur,hist=[],earlier=false;
+// The weekday the Routine view shows (0 Sunday to 6 Saturday). Switching to Routine starts on the day you were looking at.
+let rw=parse(cur).getDay(),drawnMode=mode;
 const save=()=>{for(const k in st.days)if(isEmptyDay(st.days[k]))delete st.days[k];try{store.set(LS,JSON.stringify(st))}catch(e){}};
 save();
 // Undo history is kept in storage too, so a reload or the phone closing the app doesn't make a reset permanent.
@@ -21,8 +23,10 @@ const push=()=>{hist.push(JSON.stringify(st));if(hist.length>HMAX)hist.shift();s
 const day=k=>{let d=st.days[k];if(!d||typeof d!=="object")d=st.days[k]=blank();return repairDay(d)};
 const D=()=>day(cur);
 const isT=()=>mode==="t";
-const blocks=()=>eff(st.base,D(),isT());
-const ops=t=>makeOps(st,D(),t==="t");
+// Only the routine blocks that happen on this day: by date in My day, by weekday in Routine.
+const onNow=()=>isT()?onDate(cur):onWeekday(rw);
+const blocks=()=>eff(st.base,D(),isT(),onNow());
+const ops=t=>makeOps(st,D(),t==="t",onDate(cur));
 const whenTxt=()=>cur===today?"today":"this day";
 const typing=t=>t&&t.matches&&t.matches("input,textarea");
 const sheetOpen=()=>!!document.querySelector("dialog[open]");
@@ -56,7 +60,12 @@ function draw(){
   document.querySelector(".grid").classList.toggle("is-solo",!t&&!CATS_ON);
   $("tdy").hidden=!t||cur===today;
   $("rel").textContent=t?relName(cur,today):"Routine";
-  $("h").textContent=t?dayName(cur):"Your default day";
+  if(!t&&drawnMode==="t")rw=parse(cur).getDay();drawnMode=mode;
+  const anyDays=st.base.some(b=>b.dw||b.wk);
+  $("h").textContent=t?dayName(cur):anyDays?`${wdName(rw,"long")}s`:"Your default day";
+  $("wdays").hidden=t;
+  if(!t){const tw=parse(today).getDay();
+    $("wdays").innerHTML=weekInfo.order.map(w=>`<button type="button" data-w="${w}" data-fk="wd-${w}" aria-pressed="${w===rw}" class="${w===tw?"is-today":""}" aria-label="${wdName(w,"long")}${w===tw?", today":""}">${wdName(w)}</button>`).join("")}
   $("rst").innerHTML=icon("reset")+`<span>${t?(cur===today?"Reset today":"Reset this day"):"Reset to starter routine"}</span>`;
   $("undoM").disabled=!hist.length;
   $("homeM").hidden=!CM.on;$("homeM").innerHTML=icon("home")+`<span>${st.home?`Home · ${esc(st.home.l)}`:"Set home address"}</span>`;
@@ -64,7 +73,8 @@ function draw(){
   const nCh=bs.filter(b=>b.ed).length+Object.values(d.ov).filter(o=>o.hide).length;
   $("hint").textContent=st.seen&&t?(nCh?`${nCh} block${nCh>1?"s":""} changed from your routine.`:"")
     :t?(nCh?`${nCh} block${nCh>1?"s":""} changed from your routine. A dot on the ribbon marks each one.`:`Tap a block to change it for this day only. ${matchMedia("(pointer:fine)").matches?"Right-click":"Press and hold"} for more, like Skip or Delete.`)
-    :"The routine every new day starts from. Changes apply to days you haven't changed.";
+    :anyDays?`What a ${wdName(rw,"long")} starts from. Blocks with days on them only happen on those days.`
+    :"The routine every new day starts from. To have a block only on some days, tap it and pick its days.";
 
   // ribbon: always 6 AM to 10 PM at least, wider for earlier or later blocks, and today it always includes now
   const pri=d.pri.map((p,i)=>({...p,n:i+1})).filter(p=>p.t&&p.at!=="");
@@ -128,10 +138,10 @@ function draw(){
   bs.forEach(b=>{
     if(reach!==null)evUntil(x=>x<reach);
     if(reach!==null&&b.s-reach>=5)rows+=`<li class="gap${isToday&&b.s<=nm?" past":""}" data-m="${b.s-reach}"><button type="button" class="row gap__b" data-s="${reach}" data-e="${b.s}" data-fk="gap-${reach}" aria-label="Open time, ${fmt(reach)} to ${fmt(b.s)}, ${fh(b.s-reach)}. Add a block">${tmHtml(reach).replace('class="tm"','class="tm" style="color:var(--c-ink-3)"')}<span class="gap__rail"></span><span class="gap__t"><b>${fh(b.s-reach)}</b> open</span><span class="gap__plus">${icon("plus")}</span></button></li>`;
-    const over=bs.filter(x=>x!==b&&x.s<b.e&&x.e>b.s&&!x.skip&&!b.skip);
+    const over=bs.filter(x=>x!==b&&x.s<b.e&&x.e>b.s&&!x.skip&&!b.skip&&(t||shareDay(x,b)));
     const dn=!!d.done[b.id],isNow=b===nowB;
     const tags=(isNow?`<span class="tag tag--now">Now</span>`:"")+pri.filter(p=>p.at===b.id).map(p=>`<span class="tag tag--ink">#${p.n}</span>`).join("")+
-      (b.skip?`<span class="tag">Skipped</span>`:b.ev?`<span class="tag">From calendar</span>`:b.added?`<span class="tag">Added</span>`:b.ed?`<span class="tag">Changed</span>`:"");
+      (!t&&(b.dw||b.wk)?`<span class="tag tag--days">${esc(daysLabel(b))}</span>`:"")+(b.skip?`<span class="tag">Skipped</span>`:b.ev?`<span class="tag">From calendar</span>`:b.added?`<span class="tag">Added</span>`:b.ed?`<span class="tag">Changed</span>`:"");
     const moved=b.was&&(b.was.s!==b.s||b.was.e!==b.e);
     const usual=b.was&&!b.skip&&(b.was.a!==b.a||moved)?`<div class="meta">${b.was.a!==b.a?`Usually ${esc(b.was.a)}${moved?`, ${fmt(b.was.s)} to ${fmt(b.was.e)}`:""}`:`Usually ${fmt(b.was.s)} to ${fmt(b.was.e)}`}</div>`:"";
     const cls=[b.skip?"is-skip":t&&dn?"is-done":t?"is-todo":"",past(b)?"past":"",isNow?"is-now":"",b.e-b.s<30&&b.k!=="commute"?"is-brief":""].join(" ");
@@ -172,7 +182,7 @@ function draw(){
   // hours by category (only when categories are on)
   if(CATS_ON){
     const sum=list=>{const o=own(list),m={};list.forEach(x=>{if(!x.skip)m[x.c]=(m[x.c]||0)+o[x.id]});return m};
-    const cm=sum(bs),bm=sum(eff(st.base,d,false)),tot=Object.values(cm).reduce((a,b)=>a+b,0);
+    const cm=sum(bs),bm=sum(eff(st.base,d,false,onNow())),tot=Object.values(cm).reduce((a,b)=>a+b,0);
     const first=live.length?Math.min(...live.map(b=>b.s)):DAY0,last=live.length?Math.max(...live.map(b=>b.e)):DAY1;
     $("balH").textContent=t?"Where this day's hours go":"Where a default day goes";
     // only the categories this day or the routine actually uses, so a long list of your own doesn't crowd the panel
@@ -354,6 +364,8 @@ function openEd(id,gap){
   // the Block/Commute switch shows when adding, and on a block that is (or is named like) a commute
   $("fK").hidden=!CM.on||!!b&&!ed.k&&!/commute/i.test(b.a);paintKind();
   paintTimes();["fF","fU"].forEach(k=>$(k).removeAttribute("aria-invalid"));$("fErr").textContent="";
+  // which days (Routine only): a block's own days, or every day for a new one
+  $("fRL").hidden=t;ed.dw=b&&b.kind==="base"?[...daysOf(b)]:[0,1,2,3,4,5,6];ed.wk=b&&b.kind==="base"?b.wk||"":"";paintRep();
   $("fBothL").hidden=!t;$("fBoth").checked=false;$("fBothT").textContent=b?"Also change my routine":"Also add to my routine";
   const ovd=b&&t&&b.kind==="base"&&D().ov[b.id];
   const sb=(x,label,cls="")=>`<button type="button" class="btn btn--ghost ${cls}" data-x="${x}">${label}</button>`;
@@ -362,6 +374,28 @@ function openEd(id,gap){
   ui.openSheet($("ov"),{focus:b||ed.k?null:"#fA"});
 }
 const closeEd=()=>ui.closeSheet($("ov"));
+/* ---------- which days a routine block happens on ---------- */
+// Seven day chips in the order your week runs, a few quick picks, and every other week.
+const workdays=()=>weekInfo.order.filter(w=>!weekInfo.weekend.includes(w));
+const QUICK=[["Every day",()=>[0,1,2,3,4,5,6]],["Weekdays",workdays],["Weekends",()=>weekInfo.order.filter(w=>weekInfo.weekend.includes(w))]];
+const sameSet=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
+function paintRep(){
+  $("fR").innerHTML=weekInfo.order.map(w=>`<button type="button" data-w="${w}" aria-pressed="${ed.dw.includes(w)}" aria-label="${wdName(w,"long")}">${wdName(w,"narrow")}</button>`).join("");
+  $("fRQ").innerHTML=QUICK.map(([l,f],i)=>`<button type="button" data-q="${i}" aria-pressed="${sameSet(ed.dw,f())}">${l}</button>`).join("");
+  $("fW").checked=!!ed.wk;$("fWS").hidden=!ed.wk;
+  // the "this week" choice is whichever of this week and next the block is on
+  if(ed.wk){const n=Math.round((Date.parse(weekStart(today))-Date.parse(ed.wk))/6048e5),on=n%2===0;
+    $("fWS").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String((x.dataset.wk==="0")===on)))}
+  // spell out the next two dates, so "this week" is never a guess
+  const nx=[],on=onDate,blk={dw:ed.dw,wk:ed.wk};
+  if(ed.wk&&ed.dw.length)for(let i=0;i<35&&nx.length<2;i++){const k=plusDays(today,i);if(on(k)(blk))nx.push(parse(k).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}))}
+  $("fWN").textContent=ed.wk&&nx.length?`Next on ${nx[0]}${nx[1]?`, then ${nx[1]}`:""}`:"";$("fWN").hidden=!ed.wk;
+}
+$("fR").addEventListener("click",ev=>{const c=ev.target.closest("[data-w]");if(!c)return;const w=+c.dataset.w;
+  ed.dw=ed.dw.includes(w)?ed.dw.filter(x=>x!==w):[...ed.dw,w];if(ed.dw.length&&$("fErr").textContent.startsWith("Pick"))$("fErr").textContent="";paintRep()});
+$("fRQ").addEventListener("click",ev=>{const q=ev.target.closest("[data-q]");if(!q)return;ed.dw=QUICK[+q.dataset.q][1]();$("fErr").textContent="";paintRep()});
+$("fW").addEventListener("change",()=>{ed.wk=$("fW").checked?weekStart(today):"";paintRep()});
+$("fWS").addEventListener("click",ev=>{const x=ev.target.closest("[data-wk]");if(!x)return;ed.wk=plusDays(weekStart(today),x.dataset.wk==="1"?7:0);paintRep()});
 $("ov").addEventListener("sheetclosed",()=>{
   const id=ed&&ed.id;ed=null;
   if(id&&!$("ov")._back?.isConnected){const n=document.querySelector(`.body[data-id="${id}"]`);n&&n.focus({preventScroll:true})}
@@ -422,7 +456,7 @@ function delBlock(id){
   toast(`Deleted “${b.a}”${isT()?` from ${whenTxt()}`:" from your routine"}`);
 }
 // Drop Top 3 pins whose block no longer exists on that day.
-const tidyPins=d=>{const ids=new Set(eff(st.base,d,true).filter(b=>!b.skip).map(b=>b.id));d.pri.forEach(p=>{if(p.at&&!ids.has(p.at))p.at=""})};
+const tidyPins=d=>{const ids=new Set(eff(st.base,d,true,onDate(cur)).filter(b=>!b.skip).map(b=>b.id));d.pri.forEach(p=>{if(p.at&&!ids.has(p.at))p.at=""})};
 function apply(x){
   const d=D(),id=ed.id;let msg;
   if(x==="del"){const i=id;closeEd();delBlock(i);return}
@@ -442,12 +476,19 @@ function apply(x){
     if(cm&&!ed.lp){err("Pick where you're going.",$("fP"));return}
     if(CM.on)Object.assign(v,cm?{k:"commute",l:ed.l,lp:ed.lp,f:ed.f,fl:ed.f==="place"?ed.fl:"",flp:ed.f==="place"?ed.flp:"",m:ed.m}:{k:"",l:"",lp:"",f:"",fl:"",flp:"",m:""});
     if(!id&&ed.ev)v.ev=ed.ev;
+    if(x==="base"&&!ed.dw.length){err("Pick at least one day.");return}
     push();
-    if(x==="base"){const o=ops("d");o.carve(s,e,id);if(id)o.update(id,v);else o.add(v);msg=id?"Routine updated":"Added to your routine"}
+    if(x==="base"){
+      const like=setDays({},ed.dw,ed.wk),o=ops("d");
+      o.carve(s,e,id,like);if(id){o.update(id,v);setDays(o.baseOf(id),ed.dw,ed.wk)}else o.add({...v,...like});
+      msg=id?"Routine updated":"Added to your routine";
+      // Show a day the block is on, so it doesn't seem to vanish.
+      if(!daysOf(like).includes(rw))rw=weekInfo.order.find(w=>daysOf(like).includes(w));
+    }
     else if(x==="today"){const o=ops("t");o.carve(s,e,id);if(id)o.update(id,v);else o.add(v);msg=id?`Saved for ${whenTxt()}`:"Added"}
     else if(x==="both"){
       const ob=ops("d"),ot=ops("t"),isBase=!!(id&&ob.baseOf(id));
-      ob.carve(s,e,isBase?id:null);
+      ob.carve(s,e,isBase?id:null,isBase?ob.baseOf(id):null);
       let keep=id;
       if(isBase){ob.update(id,v);delete d.ov[id]}
       else{keep=ob.add(v);
@@ -649,7 +690,8 @@ const go=k=>{cur=k;earlier=false;render()};
 $("prev").onclick=()=>go(plusDays(cur,-1));
 $("next").onclick=()=>go(plusDays(cur,1));
 $("tdy").onclick=()=>go(today);
-$("mT").onclick=()=>{mode="t";render()};$("mD").onclick=()=>{mode="d";render()};
+$("mT").onclick=()=>{mode="t";render()};
+$("wdays").addEventListener("click",ev=>{const b=ev.target.closest("[data-w]");if(!b)return;rw=+b.dataset.w;render()});$("mD").onclick=()=>{mode="d";render()};
 /* ---------- swipe between My day and Routine ---------- */
 // The buttons read "My day | Routine", so swipe left (finger moves right to left) for Routine and right for My day.
 // The axis is decided after the first 10px: anything more vertical than sideways is left to the page scroll
