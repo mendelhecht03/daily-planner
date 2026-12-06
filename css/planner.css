@@ -192,6 +192,34 @@ aside{display:grid;gap:var(--s-5)}
 body:has(.addm[open]) .addb{opacity:0}
 @media (prefers-reduced-motion:reduce){.addm,.addm::backdrop,.addm__i,.addm__x{transition:none}}
 
+/* Plan a trip: the stay stepper, the times that fit, and the three legs of the chosen one */
+.trip__stay{grid-template-columns:1fr auto;align-items:center}
+.stepper{display:flex;align-items:center;gap:var(--s-2)}
+.stepper output{min-width:6.5em;text-align:center;font-weight:600;font-variant-numeric:tabular-nums;font-size:var(--t-md)}
+.stepper .btn{border:1px solid var(--c-line)}
+.stepper .i{--icon:18px}
+.trip__opts{display:grid;gap:var(--s-2)}
+.trip__opt{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);width:100%;min-height:var(--tap);padding:var(--s-2) var(--s-3);
+  border:1px solid var(--c-line);border-radius:var(--r-md);background:var(--c-bg);color:var(--c-ink);font:inherit;text-align:left;cursor:pointer}
+.trip__opt>span{display:grid;gap:2px;min-width:0}
+.trip__opt b{font-weight:600}
+.trip__opt small{font-size:var(--t-sm);color:var(--c-ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trip__opt.is-free small{color:var(--c-ok,var(--c-ink-2))}
+.trip__opt>.i{--icon:18px;color:var(--c-brand);opacity:0;flex:none}
+.trip__opt[aria-checked=true]{border-color:var(--c-brand);background:var(--c-brand-soft)}
+.trip__opt[aria-checked=true]>.i{opacity:1}
+.trip__opt:active{transform:scale(.99)}
+.trip__opt--other{justify-content:flex-start;border-style:dashed;color:var(--c-ink-2)}
+.trip__opt--other>.i{opacity:1;order:-1;color:var(--c-ink-3)}
+.trip__opt--other b{font-weight:500}
+.trip__st{margin:0;font-size:var(--t-sm);color:var(--c-ink-2)}
+.trip__st:empty{display:none}
+.trip__legs{list-style:none;margin:var(--s-1) 0 0;padding:0;display:grid;gap:6px}
+.trip__legs li{display:grid;grid-template-columns:18px 5.2em 1fr;align-items:baseline;gap:var(--s-2)}
+.trip__legs .i{--icon:16px;color:var(--c-commute);align-self:center}
+.trip__legs li:nth-child(2) .i{color:var(--c-ink-3)}
+.trip__tm{font-variant-numeric:tabular-nums;color:var(--c-ink)}
+
 /* ---------- progress ---------- */
 .prog{display:flex;gap:var(--s-4);align-items:center}
 .prog svg{width:88px;height:88px;flex:none}
