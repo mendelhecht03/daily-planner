@@ -10,6 +10,11 @@ main{position:relative;left:0}
 .hd__top{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-height:var(--ctl)}
 .hd__eyebrow{display:flex;align-items:center;gap:var(--s-2);font-size:var(--t-sm);font-weight:600;color:var(--c-brand);text-transform:uppercase;letter-spacing:.06em}
 .hd__eyebrow .btn{text-transform:none;letter-spacing:0;color:var(--c-ink)}
+/* "Tomorrow" plus "Back to today" plus four icons don't fit on a phone: the label gives way (the date says the day anyway) */
+.hd__eyebrow{min-width:0}
+.hd__eyebrow .btn{flex:none}
+#rel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:430px){.hd__eyebrow:has(#tdy:not([hidden])) #rel{display:none}}
 .hd__acts{display:flex;align-items:center;gap:var(--s-2)}
 .hd h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--t-3xl);font-weight:700;letter-spacing:-.02em;line-height:1.05}
 .hd__bar{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3)}
@@ -543,6 +548,9 @@ body.is-dragging #list>li.gap .gap__b{outline:1.5px dashed var(--c-line-2);outli
     transition:padding var(--m-base) var(--ease),opacity var(--m-fast)}
   .td__pill[hidden]{display:none}
   /* room to scroll the end of the day clear of both stacked buttons */
+  /* a toast sits above both stacked buttons, not over the To-do one */
+  body:has(.td__pill:not([hidden])) .toast{bottom:calc(var(--s-5) + var(--safe-b) + 2 * (56px + var(--s-3)))}
+  body.td-open .toast{bottom:calc(var(--s-5) + 56px + var(--s-3) + var(--safe-b))}
   .wrap:has(.td__pill:not([hidden])){padding-bottom:calc(var(--s-10) + 56px + var(--s-3) + 64px + var(--safe-b))}
   .td__pill .i{--icon:22px;color:var(--c-brand)}
   .td__pill-l{display:inline-block;max-width:6em;margin-left:var(--s-2);overflow:hidden;white-space:nowrap;

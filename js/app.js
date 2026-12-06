@@ -108,7 +108,9 @@ function draw(){
     p.style.left=Math.max(pw/2,Math.min(w-pw/2,x))+"px";
   }
   const narrow=$("rib").offsetWidth<560,stepH=60*Math.ceil(span/60/(narrow?5:8)),tk=[];
-  for(let x=lo;x<=hi;x+=stepH)tk.push(x);if(hi-tk[tk.length-1]>=stepH/2)tk.push(hi);else tk[tk.length-1]=hi;
+  for(let x=lo;x<=hi;x+=stepH)tk.push(x);
+  // the end label goes in its own spot only with room for it (about 40px), otherwise it takes the last spot, so "9p" and "11p" never run together on a small phone
+  if((hi-tk[tk.length-1])/span*$("rib").offsetWidth>=40)tk.push(hi);else tk[tk.length-1]=hi;
   $("tk").innerHTML=tk.map(x=>`<span style="left:${pos(x)}%">${short(x)}</span>`).join("");
 
   // progress numbers (shared by the strip and the panel)

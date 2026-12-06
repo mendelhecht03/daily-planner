@@ -204,7 +204,8 @@ html,button,[role=button],.sheet,.lb,.wheel__col{touch-action:manipulation}
   opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,12px);
   transition:opacity var(--m-base),transform var(--m-base) var(--ease-out),visibility var(--m-base)}
 .toast.is-on{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0)}
-.toast__t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:var(--s-2) 0}
+/* long messages wrap (up to three lines) rather than being cut off mid-sentence */
+.toast__t{flex:1;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;line-height:1.35;padding:var(--s-2) 0}
 .toast__b{min-height:40px;padding:0 var(--s-3);border:0;border-radius:var(--r-sm);background:transparent;color:inherit;font-weight:600;cursor:pointer;flex:none}
 @media (hover:hover){.toast__b:hover{background:rgb(127 127 127/.22)}}
 .toast__b:focus-visible{outline-color:var(--c-on-ink);outline-offset:-2px}
