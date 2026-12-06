@@ -28,6 +28,7 @@ jobs:
     timeout-minutes: 30
     env:
       OUT_DIR: ios-results
+      STEPS_FILE: audit-steps.json
     steps:
       - uses: actions/checkout@v4
 
@@ -87,7 +88,7 @@ jobs:
           REC=$!
           sleep 2
           set +e
-          python3 tests/ios/run.py "$TEST_URL" tests/ios/steps.json "$SIM_UDID"
+          python3 tests/ios/run.py "$TEST_URL" "tests/ios/${STEPS_FILE:-steps.json}" "$SIM_UDID"
           STATUS=$?
           sleep 1
           kill -INT $REC; wait $REC
