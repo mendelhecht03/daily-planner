@@ -20,8 +20,8 @@ button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 html,button,[role=button],.sheet,.lb,.wheel__col{touch-action:manipulation}
 [hidden]{display:none!important}
 .vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-::-webkit-scrollbar{width:10px;height:10px}
-::-webkit-scrollbar-thumb{background:var(--c-line-2);border-radius:var(--r-pill);border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar{width:calc(10*var(--u));height:calc(10*var(--u))}
+::-webkit-scrollbar-thumb{background:var(--c-line-2);border-radius:var(--r-pill);border:calc(3*var(--u)) solid transparent;background-clip:padding-box}
 ::-webkit-scrollbar-track{background:transparent}
 ::selection{background:var(--c-accent-soft)}
 
@@ -33,7 +33,7 @@ html,button,[role=button],.sheet,.lb,.wheel__col{touch-action:manipulation}
 
 /* ---------- icon ---------- */
 .i{width:var(--icon);height:var(--icon);flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;display:block}
-.i-sm{--icon:16px}
+.i-sm{--icon:calc(16*var(--u))}
 
 /* ---------- button ---------- */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);min-height:var(--tap);padding:0 var(--s-4);
@@ -49,20 +49,20 @@ html,button,[role=button],.sheet,.lb,.wheel__col{touch-action:manipulation}
 .btn--ghost{border-color:transparent;background:transparent;color:var(--c-ink-2)}
 @media (hover:hover){.btn--ghost:hover{color:var(--c-ink)}}
 .btn--danger{color:var(--c-danger)}
-.btn--sm{min-height:32px;padding:0 var(--s-3);font-size:var(--t-sm);border-radius:var(--r-pill)}
+.btn--sm{min-height:calc(32*var(--u));padding:0 var(--s-3);font-size:var(--t-sm);border-radius:var(--r-pill)}
 .btn--block{width:100%}
 .btn--icon{width:var(--tap);padding:0}
 .btn--ctl{min-height:var(--ctl)}
 .btn--ctl.btn--icon{width:var(--ctl)}
 
 /* ---------- segmented control ---------- */
-.seg{display:inline-flex;padding:3px;gap:2px;background:var(--c-surface);border-radius:var(--r-md);flex:none}
-.seg>button{min-height:calc(var(--ctl) - 6px);padding:0 var(--s-4);border:0;border-radius:calc(var(--r-md) - 3px);background:transparent;
+.seg{display:inline-flex;padding:calc(3*var(--u));gap:2px;background:var(--c-surface);border-radius:var(--r-md);flex:none}
+.seg>button{min-height:calc(var(--ctl) - calc(6*var(--u)));padding:0 var(--s-4);border:0;border-radius:calc(var(--r-md) - calc(3*var(--u)));background:transparent;
   color:var(--c-ink-2);font-size:var(--t-md);font-weight:500;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;
   transition:background var(--m-fast),color var(--m-fast),box-shadow var(--m-fast)}
 .seg>button[aria-pressed=true]{background:var(--c-raised);color:var(--c-brand);box-shadow:var(--e-1)}
 .seg>button:focus-visible{outline-offset:-2px}
-.seg--icons>button{width:calc(var(--ctl) - 6px);padding:0}
+.seg--icons>button{width:calc(var(--ctl) - calc(6*var(--u)));padding:0}
 /* Touch screens: every control is at least 44pt to a finger (Apple's minimum), without looking any bigger.
    The header buttons grow to 44; the rest get an invisible margin that still takes the tap. */
 @media (pointer:coarse){
@@ -74,12 +74,12 @@ html,button,[role=button],.sheet,.lb,.wheel__col{touch-action:manipulation}
 }
 
 /* ---------- text field ---------- */
-.field{display:grid;gap:6px}
+.field{display:grid;gap:calc(6*var(--u))}
 .field__label{font-size:var(--t-sm);font-weight:500;color:var(--c-ink-2)}
 .input{width:100%;min-height:var(--tap);padding:0 var(--s-3);border:1px solid var(--c-line);border-radius:var(--r-md);background:var(--c-bg);
   font-size:var(--t-base);transition:border-color var(--m-fast),box-shadow var(--m-fast);-webkit-appearance:none;appearance:none}
 .input::placeholder{color:var(--c-ink-3)}
-.input:focus{border-color:var(--c-focus);box-shadow:0 0 0 3px color-mix(in srgb,var(--c-focus) 18%,transparent);outline:none}
+.input:focus{border-color:var(--c-focus);box-shadow:0 0 0 calc(3*var(--u)) color-mix(in srgb,var(--c-focus) 18%,transparent);outline:none}
 .input[aria-invalid=true]{border-color:var(--c-danger)}
 
 /* ---------- picker trigger (stands in for <select> and <input type=time>) ---------- */
@@ -95,19 +95,19 @@ html,button,[role=button],.sheet,.lb,.wheel__col{touch-action:manipulation}
 /* ---------- switch (a real checkbox, drawn as a toggle) ---------- */
 .switch__sub{display:block;margin-top:2px;font-size:var(--t-xs);color:var(--c-ink-2)}
 .switch{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-height:var(--tap);cursor:pointer;font-size:var(--t-md)}
-.switch input{appearance:none;-webkit-appearance:none;margin:0;flex:none;width:44px;height:26px;border-radius:var(--r-pill);background:var(--c-surface-2);
+.switch input{appearance:none;-webkit-appearance:none;margin:0;flex:none;width:calc(44*var(--u));height:calc(26*var(--u));border-radius:var(--r-pill);background:var(--c-surface-2);
   position:relative;cursor:pointer;transition:background var(--m-base) var(--ease)}
-.switch input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.25);
+.switch input::after{content:"";position:absolute;top:calc(3*var(--u));left:calc(3*var(--u));width:calc(20*var(--u));height:calc(20*var(--u));border-radius:50%;background:#fff;box-shadow:0 1px calc(3*var(--u)) rgb(0 0 0/.25);
   transition:transform var(--m-base) var(--ease-out)}
 .switch input:checked{background:var(--c-accent-strong)}
-.switch input:checked::after{transform:translateX(18px)}
+.switch input:checked::after{transform:translateX(calc(18*var(--u)))}
 .switch input:focus-visible{outline:2px solid var(--c-focus);outline-offset:2px}
 
 /* ---------- check (blocks and Top 3 share it) ---------- */
 .check{width:var(--tap);height:var(--tap);padding:0;border:0;background:none;border-radius:50%;display:grid;place-items:center;cursor:pointer;flex:none;color:var(--c-ink-2)}
-.check__box{width:26px;height:26px;border:2px solid var(--c-line-2);border-radius:50%;display:grid;place-items:center;
+.check__box{width:calc(26*var(--u));height:calc(26*var(--u));border:2px solid var(--c-line-2);border-radius:50%;display:grid;place-items:center;
   font:600 var(--t-sm)/1 var(--f-display);transition:background var(--m-fast),border-color var(--m-fast),transform var(--m-fast) var(--ease-out)}
-.check__box .i{--icon:16px;stroke-width:2.5;color:var(--c-on-ink);opacity:0;transform:scale(.6);transition:opacity var(--m-fast),transform var(--m-base) var(--ease-out)}
+.check__box .i{--icon:calc(16*var(--u));stroke-width:2.5;color:var(--c-on-ink);opacity:0;transform:scale(.6);transition:opacity var(--m-fast),transform var(--m-base) var(--ease-out)}
 @media (hover:hover){.check:hover .check__box{border-color:var(--c-ink-3)}}
 .check:active .check__box{transform:scale(.92)}
 .check[aria-pressed=true] .check__box,.check[aria-checked=true] .check__box{background:var(--c-accent-strong);border-color:var(--c-accent-strong);color:transparent}
@@ -116,7 +116,7 @@ html,button,[role=button],.sheet,.lb,.wheel__col{touch-action:manipulation}
 .check:focus-visible{outline-offset:-2px;border-radius:50%}
 
 /* ---------- tag ---------- */
-.tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:var(--r-pill);font-size:var(--t-xs);font-weight:600;line-height:1;
+.tag{display:inline-flex;align-items:center;height:calc(20*var(--u));padding:0 calc(7*var(--u));border-radius:var(--r-pill);font-size:var(--t-xs);font-weight:600;line-height:1;
   background:var(--c-surface-2);color:var(--c-ink-2);white-space:nowrap;vertical-align:1px}
 .tag--ink{background:var(--c-ink);color:var(--c-on-ink)}
 .tag--now{background:var(--c-accent-strong);color:#fff}
@@ -127,8 +127,8 @@ html,button,[role=button],.sheet,.lb,.wheel__col{touch-action:manipulation}
    keyboard let the planner show through there, as if the sheet were cut in half. So the sheet runs on behind the
    keyboard and pads its own bottom by the keyboard's height (--kb), which keeps every field and the Add button
    reachable by scrolling inside the sheet, and its top never higher than the visible area. */
-.sheet{position:fixed;inset:auto 0 0 0;margin:0;width:100%;max-width:none;max-height:calc(var(--vvh,100dvh) + var(--kb,0px) - var(--safe-t) - 24px);
-  padding:0 0 var(--kb,0px);scroll-padding-bottom:calc(var(--kb,0px) + 12px);border:0;
+.sheet{position:fixed;inset:auto 0 0 0;margin:0;width:100%;max-width:none;max-height:calc(var(--vvh,100dvh) + var(--kb,0px) - var(--safe-t) - calc(24*var(--u)));
+  padding:0 0 var(--kb,0px);scroll-padding-bottom:calc(var(--kb,0px) + calc(12*var(--u)));border:0;
   background:var(--c-raised);color:var(--c-ink);border-radius:var(--r-xl) var(--r-xl) 0 0;box-shadow:var(--e-3);overflow:auto;overscroll-behavior:contain;
   transform:translateY(100%);transition:transform var(--m-slow) var(--ease-out),opacity var(--m-base),overlay var(--m-slow) allow-discrete,display var(--m-slow) allow-discrete}
 .sheet[open]{transform:none}
@@ -142,14 +142,14 @@ html,button,[role=button],.sheet,.lb,.wheel__col{touch-action:manipulation}
 /* iPhone Safari (not the home-screen app): the floating address bar sits over the bottom of the page,
    so keep the sheet's buttons clear of it while the keyboard is down. With the keyboard up the bar hides. */
 @supports (-webkit-touch-callout:none){@media (display-mode:browser) and (pointer:coarse) and (max-width:639px){
-  :root:not(.kb-open) .sheet__in{padding-bottom:calc(var(--s-5) + var(--safe-b) + 56px)}}}
-.sheet__grab{width:36px;height:5px;border-radius:var(--r-pill);background:var(--c-line-2);margin:0 auto var(--s-1)}
+  :root:not(.kb-open) .sheet__in{padding-bottom:calc(var(--s-5) + var(--safe-b) + calc(56*var(--u)))}}}
+.sheet__grab{width:calc(36*var(--u));height:calc(5*var(--u));border-radius:var(--r-pill);background:var(--c-line-2);margin:0 auto var(--s-1)}
 .sheet__hd{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s-3)}
 .sheet__title{font-size:var(--t-xl);font-weight:700}
 .sheet__sub{font-size:var(--t-sm);color:var(--c-ink-2);margin-top:2px}
 .sheet__x{margin:-6px -10px 0 0;color:var(--c-ink-2)}
 .sheet__ft{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-2)}
-.sheet__ft .grow{flex:1 1 140px}
+.sheet__ft .grow{flex:1 1 calc(140*var(--u))}
 /* The block editor's Save row stays in view at the bottom of the sheet, above the keyboard when it's up, so you
    never have to put the keyboard away to save. (Safari's floating address bar covers the last 56px while the
    keyboard is down; --ftb lifts the row clear of it.) */
@@ -157,16 +157,16 @@ html,button,[role=button],.sheet,.lb,.wheel__col{touch-action:manipulation}
   background:var(--c-raised);box-shadow:0 -1px 0 var(--c-line)}
 @supports (-webkit-touch-callout:none){@media (display-mode:browser) and (pointer:coarse) and (max-width:639px){:root:not(.kb-open){--ftb:56px}}}
 @media (min-width:640px){
-  .sheet{inset:0;margin:auto;width:min(440px,calc(100% - 32px));height:fit-content;max-height:calc(100dvh - 64px);padding:0;scroll-padding-bottom:0;border-radius:var(--r-xl);
-    transform:translateY(8px) scale(.98);opacity:0}
+  .sheet{inset:0;margin:auto;width:min(calc(440*var(--u)),calc(100% - calc(32*var(--u))));height:fit-content;max-height:calc(100dvh - calc(64*var(--u)));padding:0;scroll-padding-bottom:0;border-radius:var(--r-xl);
+    transform:translateY(calc(8*var(--u))) scale(.98);opacity:0}
   .sheet[open]{transform:none;opacity:1}
-  @starting-style{.sheet[open]{transform:translateY(8px) scale(.98);opacity:0}}
-  .sheet.is-closing{transform:translateY(8px) scale(.98);opacity:0}
+  @starting-style{.sheet[open]{transform:translateY(calc(8*var(--u))) scale(.98);opacity:0}}
+  .sheet.is-closing{transform:translateY(calc(8*var(--u))) scale(.98);opacity:0}
   .sheet__grab{display:none}
   .sheet__in{padding:var(--s-5) var(--s-6) var(--s-6);gap:var(--s-4)}
 }
 /* anchored variant: a small popover at the pointer, for right-click with a mouse */
-.sheet.is-anchored{inset:auto;width:auto;min-width:220px;max-width:280px;border-radius:var(--r-md);box-shadow:var(--e-2);border:1px solid var(--c-line);
+.sheet.is-anchored{inset:auto;width:auto;min-width:calc(220*var(--u));max-width:calc(280*var(--u));border-radius:var(--r-md);box-shadow:var(--e-2);border:1px solid var(--c-line);
   transform:scale(.97);opacity:0;transform-origin:top left;transition:transform var(--m-fast) var(--ease-out),opacity var(--m-fast),overlay var(--m-fast) allow-discrete,display var(--m-fast) allow-discrete}
 .sheet.is-anchored[open]{transform:none;opacity:1}
 @starting-style{.sheet.is-anchored[open]{transform:scale(.97);opacity:0}}
@@ -178,7 +178,7 @@ html,button,[role=button],.sheet,.lb,.wheel__col{touch-action:manipulation}
 /* ---------- menu (action list inside a sheet) ---------- */
 .menu{display:grid;gap:2px}
 .menu__hd{font-size:var(--t-sm);color:var(--c-ink-2);padding:var(--s-1) var(--s-3) var(--s-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.menu__item,.mlist button{display:flex;align-items:center;gap:var(--s-3);width:100%;min-height:48px;padding:0 var(--s-3);border:0;border-radius:var(--r-md);
+.menu__item,.mlist button{display:flex;align-items:center;gap:var(--s-3);width:100%;min-height:calc(48*var(--u));padding:0 var(--s-3);border:0;border-radius:var(--r-md);
   background:transparent;color:var(--c-ink);font-size:var(--t-base);text-align:left;cursor:pointer}
 .menu__item .i{color:var(--c-ink-2)}
 @media (hover:hover){.menu__item:hover,.mlist button:hover{background:var(--c-surface)}}
@@ -188,12 +188,18 @@ html,button,[role=button],.sheet,.lb,.wheel__col{touch-action:manipulation}
 .menu__item:disabled .i{color:var(--c-ink-3)}
 .menu__item--danger,.menu__item--danger .i{color:var(--c-danger)}
 .menu__sep{height:1px;background:var(--c-line);margin:var(--s-1) var(--s-3)}
-.sheet.is-anchored .menu__item,.sheet.is-anchored .mlist button{min-height:40px;font-size:var(--t-md);border-radius:var(--r-sm)}
+.sheet.is-anchored .menu__item,.sheet.is-anchored .mlist button{min-height:calc(40*var(--u));font-size:var(--t-md);border-radius:var(--r-sm)}
 .menu__x{margin-top:var(--s-2)}
+.menu__app{display:grid;gap:var(--s-1);margin-top:var(--s-1);padding:var(--s-2) var(--s-1) var(--s-1);border-top:1px solid var(--c-line);font-size:var(--t-sm);color:var(--c-ink-2)}
+.menu__app>span{padding:0 var(--s-2)}
+.menu__app .seg{display:flex}.menu__app .seg>button{flex:1 1 0}
+.seg--th>button{padding:0 var(--s-3);font-size:var(--t-sm)}
+.menu__app--scn{margin-top:0;border-top:0;padding-top:0}
+.menu__app--scn .seg--th>button{padding:0 var(--s-1)}
 
 /* ---------- listbox (options inside a picker sheet) ---------- */
-.lb{display:grid;gap:2px;max-height:min(55dvh,440px);overflow:auto;margin:0 calc(-1 * var(--s-2));padding:0 var(--s-2)}
-.lb__opt{display:grid;grid-template-columns:minmax(0,1fr) var(--icon);align-items:center;gap:var(--s-3);min-height:48px;padding:var(--s-2) var(--s-3);
+.lb{display:grid;gap:2px;max-height:min(55dvh,calc(440*var(--u)));overflow:auto;margin:0 calc(-1 * var(--s-2));padding:0 var(--s-2)}
+.lb__opt{display:grid;grid-template-columns:minmax(0,1fr) var(--icon);align-items:center;gap:var(--s-3);min-height:calc(48*var(--u));padding:var(--s-2) var(--s-3);
   border-radius:var(--r-md);cursor:pointer;font-size:var(--t-base)}
 .lb__opt small{display:block;font-size:var(--t-sm);color:var(--c-ink-2)}
 .lb__opt .i{color:var(--c-accent-strong);opacity:0}
@@ -208,7 +214,7 @@ html,button,[role=button],.sheet,.lb,.wheel__col{touch-action:manipulation}
 .lb__opt.is-active{outline:2px solid var(--c-focus);outline-offset:-2px}
 
 /* ---------- time wheel ---------- */
-.wheel{--row:44px;position:relative;display:grid;grid-template-columns:1fr 1fr .9fr;gap:var(--s-2);height:calc(var(--row) * 5);
+.wheel{--row:calc(44*var(--u));position:relative;display:grid;grid-template-columns:1fr 1fr .9fr;gap:var(--s-2);height:calc(var(--row) * 5);
   -webkit-mask:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
 .wheel::before{content:"";position:absolute;left:0;right:0;top:calc(var(--row) * 2);height:var(--row);border-radius:var(--r-md);background:var(--c-surface);pointer-events:none}
 .wheel__col{position:relative;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;padding:calc(var(--row) * 2) 0;overscroll-behavior:contain;border-radius:var(--r-md)}
@@ -217,19 +223,20 @@ html,button,[role=button],.sheet,.lb,.wheel__col{touch-action:manipulation}
 .wheel__opt{height:var(--row);display:grid;place-items:center;scroll-snap-align:center;font:500 var(--t-xl)/1 var(--f-display);font-variant-numeric:tabular-nums;
   color:var(--c-ink-3);cursor:pointer;user-select:none;-webkit-user-select:none;transition:color var(--m-fast)}
 .wheel__opt.is-on{color:var(--c-ink)}
-.wheel__sep{position:absolute;top:calc(var(--row) * 2);height:var(--row);display:grid;place-items:center;left:33%;width:8px;margin-left:-4px;font:500 var(--t-xl)/1 var(--f-display);pointer-events:none;color:var(--c-ink)}
+.wheel__sep{position:absolute;top:calc(var(--row) * 2);height:var(--row);display:grid;place-items:center;left:33%;width:calc(8*var(--u));margin-left:-4px;font:500 var(--t-xl)/1 var(--f-display);pointer-events:none;color:var(--c-ink)}
 .wheel__tg{margin-top:var(--s-3)}
 
 /* ---------- toast ---------- */
-.toast{position:fixed;z-index:var(--z-toast);left:50%;bottom:calc(var(--s-5) + 56px + var(--s-3) + var(--safe-b)); /* above the floating Add button */
-  width:max-content;max-width:min(480px,calc(100% - 2 * var(--s-4)));
-  display:flex;align-items:center;gap:var(--s-2);min-height:48px;padding:var(--s-1) var(--s-1) var(--s-1) var(--s-4);
+.toast{position:fixed;z-index:var(--z-toast);left:50%;bottom:calc(var(--s-5) + calc(56*var(--u)) + var(--s-3) + var(--safe-b)); /* above the floating Add button */
+  width:max-content;max-width:min(calc(480*var(--u)),calc(100% - 2 * var(--s-4)));
+  display:flex;align-items:center;gap:var(--s-2);min-height:calc(48*var(--u));padding:var(--s-1) var(--s-1) var(--s-1) var(--s-4);
   background:var(--c-ink);color:var(--c-on-ink);border-radius:var(--r-md);box-shadow:var(--e-2);font-size:var(--t-md);
-  opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,12px);
+  opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,calc(12*var(--u)));
   transition:opacity var(--m-base),transform var(--m-base) var(--ease-out),visibility var(--m-base)}
 .toast.is-on{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0)}
 /* long messages wrap (up to three lines) rather than being cut off mid-sentence */
 .toast__t{flex:1;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;line-height:1.35;padding:var(--s-2) 0}
-.toast__b{min-height:40px;padding:0 var(--s-3);border:0;border-radius:var(--r-sm);background:transparent;color:inherit;font-weight:600;cursor:pointer;flex:none}
+.toast__b{min-height:calc(40*var(--u));padding:0 var(--s-3);border:0;border-radius:var(--r-sm);background:transparent;color:inherit;font-weight:600;cursor:pointer;flex:none}
 @media (hover:hover){.toast__b:hover{background:rgb(127 127 127/.22)}}
 .toast__b:focus-visible{outline-color:var(--c-on-ink);outline-offset:-2px}
+.lb__dot>.emo-i,.menu__item>.emo-i{margin-right:0;width:var(--icon);text-align:center;flex:none}
