@@ -46,17 +46,17 @@ const dayList=ds=>ds.length===7?"every day":ds.join()==="1,2,3,4,5"?"weekdays":d
 const line=g=>`${g.t} · ${dayList(g.days)} · ${fmt(g.s)} to ${fmt(g.e%1440)} · ${g.n}×`;
 
 /* ---------- talking to the server ---------- */
-async function ask(body){
+async function ask(body,path="",good=j=>Array.isArray(j.blocks)){
   const S=window.plannerSync;
   const tok=S&&S.user&&S.idToken?await S.idToken():null;
   if(!tok)throw new Error("Sign in to the planner first.");
   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),150e3);
   let r;
-  try{r=await fetch(URL_,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify(body),signal:ctl.signal})}
+  try{r=await fetch(URL_.replace(/\/?$/,"/")+path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify(body),signal:ctl.signal})}
   catch(e){throw new Error(navigator.onLine===false?"You're offline.":e.name==="AbortError"?"That took too long. Try again.":"Couldn't reach the AI helper.")}
   finally{clearTimeout(t)}
   let j=null;try{j=await r.json()}catch(e){}
-  if(!r.ok||!j||!Array.isArray(j.blocks))throw new Error(j&&j.error||`The AI helper answered ${r.status}.`);
+  if(!r.ok||!j||!good(j))throw new Error(j&&j.error||`The AI helper answered ${r.status}.`);
   return j;
 }
 
@@ -195,6 +195,84 @@ function open(back){
   ui.openSheet(d,{back});
 }
 
+/* ---------- What should I do? ---------- */
+// Claude picks up to 3 open to-dos to put into the open time of the day being shown. The planner sends the day's
+// blocks (titles and times), its open time, the time now and the to-dos (title, length, due date, list), nothing else.
+// h (from app.js): {gather() -> {date, when, now, bed, plan, slots, tasks:[{id,t,len,due,list,key}]}, place([{key,s,e}])}
+function next(h,back){
+  if(!URL_)return;
+  let res=null,keep=null,note="",err="",busy=false,data=null;
+  const d=document.createElement("dialog");d.className="sheet ai ai--next";d.setAttribute("aria-labelledby","aiH");
+  d.innerHTML=`<div class="sheet__in" tabindex="-1"><div class="sheet__grab" aria-hidden="true"></div><div class="ai__body"></div></div>`;
+  document.body.appendChild(d);
+  const body=d.querySelector(".ai__body");
+  const signedIn=()=>!!(window.plannerSync&&window.plannerSync.user);
+  const head=(t,sub)=>`<div class="sheet__hd"><div><h2 class="sheet__title" id="aiH">${icon("spark")}${t}</h2>${sub?`<div class="sheet__sub">${sub}</div>`:""}</div>
+    <button type="button" class="btn btn--icon btn--ghost sheet__x" data-close aria-label="Close">${icon("x")}</button></div>`;
+  const sentNote=`<details class="ai__sent"><summary>${icon("eye")}<span>What gets sent</span></summary>
+    <p>Your open to-dos (title, how long each takes, due date and list), this day's blocks (title, category and time), its open time, the time now and your note. It goes to Claude (Anthropic's AI) through the planner's own server, which keeps nothing.</p></details>`;
+  const ask_=`<label class="field ai__again"><span class="field__label">Not quite? Tell Claude <span class="ai__opt">Optional</span></span>
+    <input class="input ai__note" type="text" maxlength="300" placeholder="Like: low energy, only 30 minutes, nothing for work" value="${esc(note)}" enterkeyhint="send"></label>`;
+  function paintSignin(){
+    body.innerHTML=head("What should I do?","Claude looks at your to-dos and the open time in your day, and suggests what to slot in. Nothing changes until you add it.")+sentNote+
+      `<div class="sheet__ft"><button type="button" class="btn btn--primary btn--block" data-a="signin">${icon("google")}<span>Sign in with Google to continue</span></button></div>`;
+  }
+  function paintBusy(){
+    body.innerHTML=head("Thinking about your day…",`Weighing ${data.tasks.length} to-do${data.tasks.length===1?"":"s"} against ${data.slots.length?`${fh(data.slots.reduce((a,z)=>a+z.e-z.s,0))} of open time ${esc(data.when)}`:`a full day`}.`)+
+      `<div class="ai__wait" aria-hidden="true">${[70,46,58].map(w=>`<div class="ai__sk"><i></i><b style="width:${w}%"></b></div>`).join("")}</div>
+      <div class="sheet__ft"><button type="button" class="btn btn--block" data-close>Cancel</button></div>`;
+  }
+  function paintErr(){
+    body.innerHTML=head("What should I do?","")+`<p class="ed__err" role="alert">${esc(err)}</p>`+ask_+
+      `<div class="sheet__ft"><button type="button" class="btn btn--block" data-close>Close</button><button type="button" class="btn btn--primary btn--block" data-a="again">${icon("reset")}<span>Try again</span></button></div>`;
+  }
+  function paintResult(){
+    const by=new Map(data.tasks.map(t=>[t.id,t])),n=keep.size;
+    const row=(p,i)=>{const t=by.get(p.id);return `<li class="ai__b${keep.has(i)?"":" is-out"}"><button type="button" class="ai__bb" data-i="${i}" role="checkbox" aria-checked="${keep.has(i)}">
+      <span class="check" aria-hidden="true"><span class="check__box">${icon("check")}</span></span>
+      <span class="ai__bt"><span class="ai__tm">${i===0?"Next · ":""}${fmt(p.s)} – ${fmt(p.e%1440)} · ${fh(p.e-p.s)}</span><b>${esc(t.t)}</b>
+        ${t.due?`<span class="ai__meta">${esc(t.dueTxt||"")}</span>`:""}${p.why?`<small>${esc(p.why)}</small>`:""}</span></button></li>`};
+    body.innerHTML=head(res.picks.length?`What to do ${esc(data.when.toLowerCase())}`:"Nothing to slot in",esc(res.summary||""))+
+      (res.picks.length?`<ul class="ai__list">${res.picks.map(row).join("")}</ul>`:"")+
+      ask_+(res.left!==null&&res.left!==undefined&&res.left<=5?`<p class="ai__fine">${res.left} more suggestion${res.left===1?"":"s"} today.</p>`:"")+
+      `<div class="sheet__ft"><button type="button" class="btn grow" data-a="again">${icon("reset")}<span>Ask again</span></button>
+        ${res.picks.length?`<button type="button" class="btn btn--primary grow" data-a="use"${n?"":" disabled"}>Add ${n} to my day</button>`:`<button type="button" class="btn grow" data-close>Close</button>`}</div>`;
+  }
+  async function go(){
+    if(busy)return;busy=true;err="";
+    data=h.gather();
+    if(!data.tasks.length){err="No open to-dos without a time. Add one first.";busy=false;paintErr();return}
+    paintBusy();
+    try{res=await ask({tz:Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC",date:data.date,now:data.now,bed:data.bed,note:note.trim(),
+        plan:data.plan,slots:data.slots,tasks:data.tasks.map(({id,t,len,due,list})=>({id,t,len,due,list}))},"next",j=>Array.isArray(j.picks));
+      res.picks=res.picks.filter(p=>data.tasks.some(t=>t.id===p.id));keep=new Set(res.picks.map((p,i)=>i))}
+    catch(e){err=e.message||"Something went wrong.";res=null}
+    busy=false;if(d.open)(res?paintResult():paintErr());
+  }
+  function use(){
+    const by=new Map(data.tasks.map(t=>[t.id,t]));
+    const chosen=res.picks.filter((p,i)=>keep.has(i)).map(p=>({key:by.get(p.id).key,s:p.s,e:p.e}));
+    ui.closeSheet(d,{noReturn:true});
+    h.place(chosen);
+  }
+  d.addEventListener("input",ev=>{if(ev.target.classList.contains("ai__note"))note=ev.target.value});
+  d.addEventListener("keydown",ev=>{if(ev.key==="Enter"&&ev.target.classList.contains("ai__note")){ev.preventDefault();go()}});
+  d.addEventListener("click",async ev=>{
+    if(ev.target.closest("[data-close]")){ui.closeSheet(d);return}
+    const t=ev.target.closest("[data-i]");
+    if(t&&res){const i=+t.dataset.i;if(keep.has(i))keep.delete(i);else keep.add(i);paintResult();const f=d.querySelector(`[data-i="${i}"]`);if(f)f.focus({preventScroll:true});return}
+    const a=ev.target.closest("[data-a]");if(!a)return;
+    if(a.dataset.a==="again")go();
+    else if(a.dataset.a==="use")use();
+    else if(a.dataset.a==="signin"){try{await window.plannerSync.signIn()}catch(e){}
+      let k=0;const wait=()=>{if(signedIn()){if(d.open)go()}else if(k++<40)setTimeout(wait,250)};wait()}
+  });
+  d.addEventListener("sheetclosed",()=>d.remove());
+  if(signedIn()){data=h.gather();paintBusy()}else paintSignin();
+  ui.openSheet(d,{back});
+  if(signedIn())go();
+}
+
 // The card that offers this to someone new: shown until they open it or close the card, on a routine they haven't touched.
 function offer(st){
   if(!URL_)return false;
@@ -203,5 +281,5 @@ function offer(st){
 }
 const dismiss=()=>{try{localStorage.setItem(HINT,"dismissed")}catch(e){}};
 
-DP.ai={init(h){host=h},open,offer,dismiss,get on(){return !!URL_},set layout(v){LAYOUT=v}};
+DP.ai={init(h){host=h},open,next,offer,dismiss,get on(){return !!URL_},set layout(v){LAYOUT=v}};
 })();

@@ -1,4 +1,4 @@
-# Cloudflare Worker for "Build my routine with AI". Setup steps: README.md > Build my routine with AI.
+# Cloudflare Worker for "Build my routine with AI" and "What should I do?". Setup steps: README.md > Build my routine with AI.
 name = "planner-ai"
 main = "src/worker.js"
 compatibility_date = "2026-11-01"
@@ -10,6 +10,9 @@ ALLOWED_ORIGINS = "https://mendelhecht03.github.io"
 MODEL = "claude-opus-5-5"
 EFFORT = "medium"
 DAILY_LIMIT = "5"
+# "What should I do?" has its own count, and runs at low effort so it answers in a few seconds.
+NEXT_LIMIT = "20"
+NEXT_EFFORT = "low"
 
 # Secrets, never in this file (the GitHub workflow sets them from the repo's secrets):
 #   ANTHROPIC_API_KEY   the Claude API key
