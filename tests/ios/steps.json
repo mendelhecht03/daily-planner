@@ -103,8 +103,21 @@
     "tap": "#prev"
   },
   {
+    "note": "Add fans out into categories. Tap the most-used one (nearest the button): the editor opens already in that category."
+  },
+  {
     "tap": "#addB",
+    "shot": "09a-add-menu"
+  },
+  {
+    "js": "return {open:document.getElementById('addM').open,items:[...document.querySelectorAll('#addML .addm__i')].map(x=>x.textContent.trim())}"
+  },
+  {
+    "tap": "#addML .addm__i",
     "shot": "09-add-block"
+  },
+  {
+    "js": "return {open:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),category:document.querySelector('#fC').textContent.trim(),placeholder:document.getElementById('fA').placeholder}"
   },
   {
     "note": "Sheet vs keyboard: the sheet should reach the bottom of the screen (sheetBottom = innerHeight), its top stay inside the visible area (sheetTop >= vvTop), the page not scroll (scrollY 0) and the focused field sit above the keyboard (focusedBottom <= vvTop+vvHeight).",
@@ -213,6 +226,21 @@
   },
   {
     "tap": "#addB",
+    "wait": 1.0
+  },
+  {
+    "tap": "#addMX",
+    "wait": 0.8
+  },
+  {
+    "js": "return {menuOpen:document.getElementById('addM').open}"
+  },
+  {
+    "tap": "#addB",
+    "wait": 1.0
+  },
+  {
+    "tap": "#addML .addm__i",
     "wait": 1.2
   },
   {
