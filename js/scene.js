@@ -54,10 +54,11 @@ function paint(force){
   if(kind==="off"){if(el){el.remove();el=null}root.classList.remove("scene-ink");lastKey="";return}
   if(!hd)return;
   const dark=root.getAttribute("data-theme")==="dark",t=dayT(),p=colours(kind,t,dark);
-  const W=Math.round(document.documentElement.clientWidth),H=Math.round(hd.getBoundingClientRect().bottom+window.scrollY+4);
+  // H is where the header ends; the scene runs on for F more pixels, where it fades into the page (see .scene in planner.css)
+  const W=Math.round(document.documentElement.clientWidth),H=Math.round(hd.getBoundingClientRect().bottom+window.scrollY+4),F=Math.round(Math.min(72,Math.max(48,H*.12)));
   const key=[kind,dark,t.toFixed(3),W,H].join();if(!force&&key===lastKey)return;lastKey=key;
   if(!el){el=document.createElement("div");el.className="scene";el.setAttribute("aria-hidden","true");document.body.prepend(el)}
-  el.style.height=H+"px";
+  el.style.height=(H+F)+"px";el.style.setProperty("--scene-fade",F+"px");
   root.classList.toggle("scene-ink",!!p.ink);
   // the sun crosses from about 6:30 AM to 5:30 PM; the moon takes over after
   const sunT=(t-.08)/.64,isSun=sunT>=-.05&&sunT<=1.05,u=Math.min(1,Math.max(0,isSun?sunT:(t>.72?t-.72:t+.28)/.36));
@@ -67,8 +68,8 @@ function paint(force){
   const orb=isSun?`<circle cx="${ox}" cy="${oy}" r="34" fill="${p.sun}" opacity=".25"/><circle cx="${ox}" cy="${oy}" r="17" fill="${p.sun}"/>`
     :`<circle cx="${ox}" cy="${oy}" r="26" fill="${p.sun}" opacity=".12"/><circle cx="${ox}" cy="${oy}" r="12" fill="${p.sun}"/><circle cx="${ox+5}" cy="${oy-4}" r="10" fill="${mix(p.top,p.hor,.3)}"/>`;
   const birds=!p.ink&&kind!=="dunes"?[[.72,.33],[.76,.36],[.795,.32]].map(([x,y])=>`<path d="M${(W*x).toFixed(1)} ${(H*y).toFixed(1)} q4 -4 8 0 q4 -4 8 0" stroke="${p.near}" stroke-width="1.4" fill="none" opacity=".55"/>`).join(""):"";
-  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="scnSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.top}"/><stop offset=".75" stop-color="${p.hor}"/></linearGradient></defs>
-    <rect width="${W}" height="${H}" fill="url(#scnSky)"/>${stars}${orb}${birds}${land}</svg>`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H+F}" preserveAspectRatio="none"><defs><linearGradient id="scnSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.top}"/><stop offset=".75" stop-color="${p.hor}"/></linearGradient></defs>
+    <rect width="${W}" height="${H+F}" fill="url(#scnSky)"/>${stars}${orb}${birds}${land}</svg>`;
   // the phone's status bar takes the sky's colour
   const tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute("content",p.top);
 }

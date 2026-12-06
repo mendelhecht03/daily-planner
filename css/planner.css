@@ -8,7 +8,10 @@ main{position:relative;left:0}
 /* ---------- header ---------- */
 .hd{display:grid;gap:var(--s-3)}
 /* Scene (js/scene.js): a landscape drawn behind the header, with room below the controls for the land to show */
-.scene{position:absolute;left:0;right:0;top:0;z-index:0;pointer-events:none;overflow:hidden;border-radius:0 0 calc(28*var(--u)) calc(28*var(--u))}
+/* The bottom of the scene fades out over --scene-fade (set by scene.js), so the land melts into the page colour in any theme or time of day */
+.scene{position:absolute;left:0;right:0;top:0;z-index:0;pointer-events:none;overflow:hidden;--scene-fade:56px;
+  -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - var(--scene-fade) - 80px),rgb(0 0 0/.86) calc(100% - var(--scene-fade) - 44px),rgb(0 0 0/.6) calc(100% - var(--scene-fade) - 12px),rgb(0 0 0/.3) calc(100% - var(--scene-fade)*.5),rgb(0 0 0/.08) calc(100% - var(--scene-fade)*.15),transparent);
+  mask-image:linear-gradient(to bottom,#000 calc(100% - var(--scene-fade) - 80px),rgb(0 0 0/.86) calc(100% - var(--scene-fade) - 44px),rgb(0 0 0/.6) calc(100% - var(--scene-fade) - 12px),rgb(0 0 0/.3) calc(100% - var(--scene-fade)*.5),rgb(0 0 0/.08) calc(100% - var(--scene-fade)*.15),transparent)}
 .scene svg{display:block;width:100%;height:100%}
 .has-scene .wrap{position:relative;z-index:1}
 .has-scene .hd{padding-bottom:calc(64*var(--u))}
