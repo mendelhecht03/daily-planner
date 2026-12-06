@@ -449,9 +449,13 @@
     "shot": "t00-start"
   },
   {
-    "tap": "#tdP",
+    "tap": "#addB",
     "wait": 1.2,
     "shot": "t01-drawer-open"
+  },
+  {
+    "tap": "#addML [data-todo]",
+    "wait": 1.2
   },
   {
     "js": "const r=document.getElementById('pK').getBoundingClientRect();return {open:document.body.classList.contains('td-open'),top:Math.round(r.top),h:Math.round(r.height),ih:innerHeight}"
@@ -522,7 +526,11 @@
     "js": "return {open:document.body.classList.contains('td-open')}"
   },
   {
-    "tap": "#tdP",
+    "tap": "#addB",
+    "wait": 1.2
+  },
+  {
+    "tap": "#addML [data-todo]",
     "wait": 1.2
   },
   {
@@ -533,21 +541,6 @@
     "note": "Bottom bar, Now button, swipes on a block (6 Dec audit build)."
   },
   {
-    "js": "document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.body.classList.remove('td-open');document.activeElement.blur();scrollTo(0,0);return true",
-    "wait": 1,
-    "shot": "z01-bottom-bar"
-  },
-  {
-    "js": "scrollTo(0,1e5);return {now:!document.getElementById('nowB').hidden,mini:document.getElementById('mini').classList.contains('is-on')}",
-    "wait": 1,
-    "shot": "z02-scrolled-mini-header"
-  },
-  {
-    "tap": "#nowB",
-    "wait": 1.5,
-    "shot": "z03-after-now"
-  },
-  {
     "swipe": ".bl:not(.past) .body",
     "dx": -220,
     "wait": 1.2,
@@ -555,6 +548,11 @@
   },
   {
     "js": "return {toast:document.querySelector('#toast .toast__t').textContent,skipped:document.querySelectorAll('.bl.is-skip').length}"
+  },
+  {
+    "js": "document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.body.classList.remove('td-open');scrollTo(0,0);return 1",
+    "wait": 1,
+    "shot": "z01-round-button"
   },
   {
     "tap": "#mT",

@@ -519,38 +519,20 @@ body:has(.addm[open]) .addb:not(.addm__x),body:has(.addm[open]) .td__pill{opacit
   #pK .td__i,#pK .td__add .input,#pK .td__add .btn,#pK .td__src{background:color-mix(in srgb,var(--c-surface) 82%,transparent)}
   .td__grab{display:block;width:calc(100% + 2 * var(--s-4));height:28px;margin:0 calc(-1 * var(--s-4));border:0;background:transparent;cursor:pointer;touch-action:none}
   .td__grab::before{content:"";display:block;width:36px;height:5px;border-radius:3px;background:var(--c-line-2);margin:10px auto 0}
-  /* ---------- the bottom bar: To-do, Now and Add in one strip the day scrolls above ----------
-     It replaces the two floating pills, which sat over the tick circles. Frosted like iOS's own bars, so the
-     day shows faintly through it, with a hairline on top. */
-  .dock{position:fixed;left:0;right:0;bottom:0;z-index:var(--z-sticky);display:flex;align-items:center;gap:var(--s-2);
-    padding:var(--s-2) calc(var(--gutter) + var(--safe-r)) calc(var(--s-2) + var(--safe-b)) calc(var(--gutter) + var(--safe-l));
-    background:color-mix(in srgb,var(--c-bg) 82%,transparent);-webkit-backdrop-filter:saturate(1.8) blur(20px);backdrop-filter:saturate(1.8) blur(20px);
-    box-shadow:inset 0 1px 0 var(--c-line);transition:opacity var(--m-fast)}
-  .td__pill{display:inline-flex;align-items:center;flex:none;height:44px;padding:0 14px 0 12px;border:0;border-radius:22px;
-    background:var(--c-surface);color:var(--c-ink);font:inherit;font-size:var(--t-md);font-weight:600;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
-  .td__pill[hidden]{display:none}
-  .td__pill .i{--icon:20px;color:var(--c-brand)}
-  .td__pill-l{margin-left:var(--s-2);white-space:nowrap}
-  .td__pill-n{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:var(--s-2);padding:0 6px;border-radius:11px;
-    background:var(--c-brand-soft);color:var(--c-brand);font-size:var(--t-sm);font-variant-numeric:tabular-nums}
-  .dock__now{display:inline-flex;align-items:center;gap:4px;flex:none;height:44px;padding:0 12px 0 8px;border:0;border-radius:22px;background:transparent;
-    color:var(--c-brand);font:inherit;font-size:var(--t-md);font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
-  .dock__now[hidden]{display:none}
-  .dock__now .i{--icon:20px}
-  .dock .addb{position:static;margin-left:auto;height:44px;min-height:44px;padding:0 16px 0 12px;border-radius:22px;box-shadow:none;font-size:var(--t-md)}
-  .dock .addb .i{--icon:20px}
-  .dock .addb.is-mini{padding:0 16px 0 12px}
-  .dock .addb.is-mini span{max-width:12em;margin-left:var(--s-2);opacity:1}
-  .td__pill:active,.dock__now:active{transform:scale(.97)}
-  body.td-open .dock{opacity:0;pointer-events:none}
-  /* the Add menu opens from the bar's Add button: its × sits right where Add was */
-  .addm__list{bottom:calc(44px + 2 * var(--s-2) + var(--safe-b) + var(--s-2))}
-  .addm__x.addb{right:calc(var(--gutter) + var(--safe-r));bottom:calc(var(--s-2) + var(--safe-b));height:44px;min-height:44px;padding:0 11px;box-shadow:none}
-  /* room to scroll the end of the day clear of the bar; toasts sit just above it */
-  .wrap{padding-bottom:calc(var(--s-8) + 60px + var(--safe-b))}
-  .toast{bottom:calc(60px + var(--safe-b) + var(--s-3))}
-  body.td-open .toast{bottom:calc(var(--s-5) + var(--safe-b))}
-  @media (max-width:374px){.td__pill-l{display:none}}
+  /* ---------- the round button: To-do and Add in one ----------
+     Tapping it fans out upward (the Add menu): To-do nearest the thumb, then the add options. It carries a small
+     count of open to-dos. The old stacked To-do pill is gone; #tdP stays only as the drawer's control. */
+  .td__pill{display:none!important}
+  .addb[data-n]::after{content:attr(data-n);position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;
+    display:grid;place-items:center;background:var(--c-raised);color:var(--c-brand);box-shadow:0 0 0 2px var(--c-brand),var(--e-1);
+    font:700 var(--t-xs)/1 var(--f-sans);font-variant-numeric:tabular-nums}
+  .addb{position:fixed}
+  body.td-open .addb{opacity:0;pointer-events:none}
+  .addm__i--todo{background:var(--c-brand-soft);color:var(--c-brand);box-shadow:var(--e-2)}
+  .addm__i--todo .i{color:var(--c-brand)}
+  .addm__n{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:2px;padding:0 5px;border-radius:10px;background:var(--c-brand);color:var(--c-on-brand);font-size:var(--t-xs);font-variant-numeric:tabular-nums}
+  .addm__gap{flex:none;height:var(--s-2);width:60%;margin:var(--s-1) 0;border-top:1px solid color-mix(in srgb,var(--c-on-brand) 35%,transparent)}
+  @media (max-width:374px){.addm__i{height:44px}}
 
   /* ---------- the slim header ----------
      iOS Safari lets the page run under the status bar; a frosted strip there keeps scrolled text off the clock,
@@ -568,9 +550,10 @@ body:has(.addm[open]) .addb:not(.addm__x),body:has(.addm[open]) .td__pill{opacit
   .mini span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   body.td-open .mini{visibility:hidden}
 }
-/* wide screens: the bar isn't a bar. Add stays the round floating button and To-do lives in the side panel. */
-@media (min-width:861px){.dock{display:contents}.dock__now,.mini{display:none}}
-@media (max-width:860px) and (prefers-reduced-motion:reduce){#pK,body.td-open #pK,.td__pill,.mini,.dock,body::before{transition:none}}
+/* the wrapper around the round button never affects layout */
+.dock{display:contents}
+@media (min-width:861px){.mini{display:none}}
+@media (max-width:860px) and (prefers-reduced-motion:reduce){#pK,body.td-open #pK,.mini,body::before{transition:none}}
 
 /* swiping a block (js/app.js): the row's content slides by --sx over the action underneath */
 .bl.is-swiping{overflow:hidden}

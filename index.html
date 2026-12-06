@@ -96,13 +96,12 @@ if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m
 </main>
 </div>
 
-<!-- Phones: one bar along the bottom with To-do, a way back to now, and Add. On wide screens it isn't a bar
-     (display:contents): Add is the round floating button there and To-do lives in the side panel. -->
-<nav class="dock" id="dock" aria-label="Quick actions">
+<!-- The round button. On phones it is To-do and Add in one: it opens upward into To-do and the add options
+     (js/app.js addMenu). #tdP opens the to-do drawer; it isn't shown on its own any more. -->
+<div class="dock" id="dock">
   <button type="button" id="tdP" class="td__pill" aria-controls="pK" aria-expanded="false" hidden></button>
-  <button type="button" id="nowB" class="dock__now" hidden></button>
   <button type="button" id="addB" class="btn btn--block addb"></button>
-</nav>
+</div>
 <!-- Phones: once the header scrolls away, a slim bar under the status bar keeps the day's name in view (tap it to go back up) -->
 <button type="button" class="mini" id="mini" aria-hidden="true" tabindex="-1"><span id="miniT"></span></button>
 

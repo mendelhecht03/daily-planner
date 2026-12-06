@@ -85,7 +85,7 @@ function draw(){
   // the calendar card shows on today only, on at most three days; after that it lives in the menu (Build my routine with AI)
   $("aiCard").hidden=!(isToday&&AI.offer(st)&&seenOn("ai",3));
   $("homeM").hidden=!CM.on;$("homeM").innerHTML=icon("home")+`<span>${st.home?`Home · ${esc(st.home.l)}`:"Set home address"}</span>`;
-  $("addB").lastChild.textContent=matchMedia("(max-width:374px)").matches?"Add":t?"Add a block":"Add to routine";$("addB").setAttribute("aria-label",t?"Add a block":"Add to routine");$("addB").title=t?"Add a block":"Add to routine";
+  $("addB").lastChild.textContent=t?"Add a block":"Add to routine";$("addB").setAttribute("aria-label",narrowNow()&&t?"To-do and add a block":t?"Add a block":"Add to routine");$("addB").title=t?"Add a block":"Add to routine";
   const nCh=bs.filter(b=>b.ed).length+Object.values(d.ov).filter(o=>o.hide).length;
   // the how-to line is for the first three days you use the planner; after that only changes are mentioned
   const howTo=!st.seen&&seenOn("hint",3);
@@ -706,14 +706,19 @@ function addMenu(all){
   const cats=CATS_ON?CATS.map((c,i)=>({n:c[0],i,u:use[c[0]]||0})).filter(c=>!HIDE.has(c.n)).sort((x,y)=>y.u-x.u||x.i-y.i):[];
   const item=(attrs,inner,cls="")=>`<button type="button" class="addm__i ${cls}" ${attrs}>${inner}</button>`;
   const many=!all&&cats.length>4,shown=many?cats.slice(0,3):cats;
-  $("addML").innerHTML=shown.map(c=>item(`data-c="${esc(c.n)}" aria-label="Add a ${esc(c.n)} block"`,`<span class="addm__dot" style="--cc:${col(c.n)}"></span>${esc(c.n)}`)).join("")+(many?item(`data-more aria-label="Show all categories"`,icon("more")+`More categories`,"addm__i--soft"):"")
+  // Phones: the round button is To-do and Add in one. To-do sits nearest the thumb, set apart from the add options,
+  // with "Back to now" above it while the block that's on now is off screen.
+  const ph=narrowNow()&&isT(),nOpen=ph?todoItems().filter(x=>!taskDone(x)).length:0;
+  const head=ph?item(`data-todo aria-label="To-do${nOpen?`, ${nOpen} open`:""}"`,icon("todo")+`To-do${nOpen?`<span class="addm__n">${nOpen}</span>`:""}`,"addm__i--todo")
+    +(nowAway&&isToday()?item(`data-now aria-label="Back to now"`,icon(nowAway<0?"chevU":"chevD")+"Back to now","addm__i--todo"):"")+`<span class="addm__gap" aria-hidden="true"></span>`:"";
+  $("addML").innerHTML=head+shown.map(c=>item(`data-c="${esc(c.n)}" aria-label="Add a ${esc(c.n)} block"`,`<span class="addm__dot" style="--cc:${col(c.n)}"></span>${esc(c.n)}`)).join("")+(many?item(`data-more aria-label="Show all categories"`,icon("more")+`More categories`,"addm__i--soft"):"")
     +(CM.on?item(`data-k="commute" aria-label="Add a commute"`,icon("car")+"Commute"):"")
     +(CM.on&&isT()?item(`data-k="trip" aria-label="Plan a trip: travel there and back, fitted into the day"`,icon("route")+"Trip"):"")
     +item(`data-c="" aria-label="Add something else"`,icon("plus")+"Something else","addm__i--soft");
   $("addML").querySelectorAll(".addm__i").forEach((x,i)=>x.style.setProperty("--n",i));
   // the × takes the Add button's current shape and label, then turns into a round ×
   const fab=$("addB");$("addMX").classList.toggle("from-wide",!fab.classList.contains("is-mini")&&!narrowNow());$("addMX").lastChild.textContent=fab.lastChild.textContent;
-  if(all){$("addML").children[3].focus({preventScroll:true});return}
+  if(all){$("addML").querySelector("[data-c]").focus({preventScroll:true});return}
   dlg.classList.remove("is-closing");dlg.showModal();$("addML").scrollTop=$("addML").scrollHeight;
   const first=$("addML").firstElementChild;first.focus({preventScroll:true});
 }
@@ -729,6 +734,8 @@ $("addM").addEventListener("click",ev=>{
   const it=ev.target.closest(".addm__i");
   if(!it){if(!ev.target.closest(".addm__x"))closeAddMenu();return}
   if("more" in it.dataset){addMenu(true);return}
+  if("todo" in it.dataset){closeAddMenu(()=>drawer(true));return}
+  if("now" in it.dataset){closeAddMenu(goNow);return}
   if(it.dataset.k==="trip"){closeAddMenu(()=>openTrip());return}
   const g=it.dataset.k==="commute"?{k:"commute"}:it.dataset.c?{c:it.dataset.c}:null;
   closeAddMenu(()=>openEd(null,g));
@@ -748,7 +755,7 @@ $("addM").addEventListener("touchmove",ev=>{if(!ev.target.closest(".addm__list")
 // On wide screens it is always the round +: there the side panels reach the bottom right, and the wide label
 // sat over the side panels. Its name shows as a tooltip (set in render).
 {const fab=$("addB"),wide=matchMedia("(min-width:861px)"),set=()=>{if(document.body.style.position==="fixed")return;
-    fab.classList.toggle("is-mini",wide.matches);$("tdP").classList.remove("is-mini")};
+    fab.classList.add("is-mini")};
   addEventListener("scroll",set,{passive:true});addEventListener("pageshow",set);wide.addEventListener("change",set);set()}
 // calendar events in the list: + adds one as it is; tapping it opens the editor filled in, to change it first
 $("list").addEventListener("click",ev=>{
@@ -822,6 +829,8 @@ function drawTodo(){
   $("tdClr").hidden=!done.length;$("tdClr").textContent=`Clear ${done.length} done`;
   $("tdP").innerHTML=icon("todo")+`<span class="td__pill-l">To-do</span>`+(open.length?`<span class="td__pill-n">${open.length}</span>`:"");
   $("tdP").setAttribute("aria-label",`To-do${open.length?`, ${open.length} open`:""}`);
+  // phones: the one round button carries the open to-do count, since To-do opens from it
+  if(narrowNow()&&t&&open.length)$("addB").dataset.n=open.length>99?"99+":open.length;else delete $("addB").dataset.n;
   // the app's icon on the Home Screen shows how many to-dos are open (iOS 16.4 and later, once installed)
   try{if(navigator.setAppBadge){const n=list.filter(x=>!taskDone(x)).length;(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}}catch(e){}
 }
@@ -839,7 +848,7 @@ function drawer(on){document.body.classList.toggle("td-open",on);$("tdP").setAtt
   if(on&&narrowNow())$("pK").focus({preventScroll:true})}
 $("pK").tabIndex=-1;
 $("tdP").onclick=()=>drawer(true);
-$("tdX").onclick=()=>{drawer(false);$("tdP").focus({preventScroll:true})};
+$("tdX").onclick=()=>{drawer(false);(narrowNow()?$("addB"):$("tdP")).focus({preventScroll:true})};
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&document.body.classList.contains("td-open")&&!sheetOpen())drawer(false)});
 // Swipe down to close: from the grab bar or the header anywhere, or from the list once it's scrolled to its top.
 // The drawer follows the finger and closes past 70px (or on a quick flick); otherwise it springs back.
@@ -1055,17 +1064,14 @@ $("next").onclick=()=>go(plusDays(cur,1));
 $("tdy").onclick=()=>go(today);
 $("wk").addEventListener("click",ev=>{const b=ev.target.closest("[data-k]");if(b&&b.dataset.k!==cur)go(b.dataset.k)});
 /* ---------- phones: Now button and the slim header ---------- */
-// Now shows in the bottom bar on today once the block that's on now has scrolled out of view; its arrow points
-// the way it is. Tapping it brings that block (or, between blocks, the next one) to the middle of the screen.
+// Phones: whether the block that's on now is off screen (-1 above, 1 below, 0 in view). While it is, the round
+// button's menu offers "Back to now", which brings that block (or, between blocks, the next one) to the middle.
+let nowAway=0;
 const nowEl=()=>document.querySelector("#list .bl.is-now .body")||document.querySelector("#list .bl:not(.past) .body");
 function paintNow(){
-  const el=isToday()&&narrowNow()?nowEl():null,b=$("nowB");
-  if(!el){b.hidden=true;return}
-  const r=el.getBoundingClientRect(),dock=$("dock").getBoundingClientRect().top||innerHeight,away=r.bottom<60||r.top>dock-20;
-  b.hidden=!away;if(!away)return;const up=r.bottom<60;
-  if(b.dataset.dir!==String(up)){b.dataset.dir=up;b.innerHTML=icon(up?"chevU":"chevD")+"<span>Now</span>";b.setAttribute("aria-label",`Back to now, ${up?"above":"below"}`)}
-}
-$("nowB").onclick=()=>{const el=nowEl();if(!el)return;el.scrollIntoView({block:"center",behavior:reduced()?"auto":"smooth"});el.focus({preventScroll:true})};
+  const el=isToday()&&narrowNow()?nowEl():null;if(!el){nowAway=0;return}
+  const r=el.getBoundingClientRect();nowAway=r.bottom<60?-1:r.top>innerHeight-90?1:0}
+function goNow(){const el=nowEl();if(!el)return;el.scrollIntoView({block:"center",behavior:reduced()?"auto":"smooth"});el.focus({preventScroll:true})}
 // The slim header: the day's name under the status bar once the big one has scrolled away. Tap it to go back up.
 function paintMini(){
   const on=narrowNow()&&$("h").getBoundingClientRect().bottom<8&&document.body.style.position!=="fixed";
