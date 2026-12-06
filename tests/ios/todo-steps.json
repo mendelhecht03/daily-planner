@@ -1,0 +1,58 @@
+[
+{"note": "To-do drawer on iPhone, by real finger taps: open it, add to-dos with the on-screen keyboard, tick one, give one a time, close it every way, reopen it. Every step records the drawer's state (DR) as well as the usual probe."},
+{"js": "localStorage.clear();window.DR=()=>{const k=document.getElementById('pK'),r=k.getBoundingClientRect(),p=document.getElementById('tdP').getBoundingClientRect(),a=document.getElementById('addB').getBoundingClientRect(),vv=window.visualViewport;return {open:document.body.classList.contains('td-open'),drawer:[Math.round(r.top),Math.round(r.bottom),Math.round(r.height)],drawerScroll:k.scrollTop,pageScroll:Math.round(scrollY),vv:vv?[Math.round(vv.offsetTop),Math.round(vv.height)]:null,innerH:innerHeight,kb:document.documentElement.classList.contains('kb-open'),focus:document.activeElement.id||document.activeElement.className,pill:[Math.round(p.top),Math.round(p.bottom),getComputedStyle(document.getElementById('tdP')).opacity],add:[Math.round(a.top),Math.round(a.bottom),getComputedStyle(document.getElementById('addB')).opacity],items:[...document.querySelectorAll('#tdL .td__i')].map(i=>i.querySelector('.td__n').textContent+(i.classList.contains('is-done')?' (done)':'')),dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.className)}};location.reload();return true", "wait": 3},
+{"js": "window.DR=window.DR||(()=>{const k=document.getElementById('pK'),r=k.getBoundingClientRect(),p=document.getElementById('tdP').getBoundingClientRect(),a=document.getElementById('addB').getBoundingClientRect(),vv=window.visualViewport;return {open:document.body.classList.contains('td-open'),drawer:[Math.round(r.top),Math.round(r.bottom),Math.round(r.height)],drawerScroll:k.scrollTop,pageScroll:Math.round(scrollY),vv:vv?[Math.round(vv.offsetTop),Math.round(vv.height)]:null,innerH:innerHeight,kb:document.documentElement.classList.contains('kb-open'),focus:document.activeElement.id||document.activeElement.className,pill:[Math.round(p.top),Math.round(p.bottom),getComputedStyle(document.getElementById('tdP')).opacity],add:[Math.round(a.top),Math.round(a.bottom),getComputedStyle(document.getElementById('addB')).opacity],items:[...document.querySelectorAll('#tdL .td__i')].map(i=>i.querySelector('.td__n').textContent+(i.classList.contains('is-done')?' (done)':'')),dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.className)}});return DR()", "shot": "t01-loaded"},
+
+{"note": "1. Tap the To-do button."},
+{"tap": "#tdP", "wait": 1.5, "shot": "t02-drawer-open"},
+{"js": "return DR()"},
+
+{"note": "2. Tap the field: the keyboard comes up. Type a to-do and tap +."},
+{"tap": "#tdI", "wait": 1.5, "shot": "t03-field-focused"},
+{"js": "return DR()"},
+{"type": "#tdI", "text": "Call the bank", "wait": 0.8, "shot": "t04-typed"},
+{"js": "return DR()"},
+{"tap": "#tdB", "wait": 1.2, "shot": "t05-added-first"},
+{"js": "return DR()"},
+
+{"note": "3. Add two more while the keyboard is still up."},
+{"type": "#tdI", "text": "Buy milk", "wait": 0.5},
+{"tap": "#tdB", "wait": 1},
+{"type": "#tdI", "text": "Book dentist", "wait": 0.5},
+{"tap": "#tdB", "wait": 1.2, "shot": "t06-added-three"},
+{"js": "return DR()"},
+
+{"note": "4. Tick the first to-do (the keyboard should go away, the item should not jump out from under the finger)."},
+{"tap": "#tdL .td__i:first-child [data-tc]", "wait": 1.5, "shot": "t07-ticked"},
+{"js": "return DR()"},
+
+{"note": "5. Give one a time with its clock, then cancel the sheet."},
+{"tap": "#tdL .td__i:not(.is-done) [data-tg]", "wait": 1.5, "shot": "t08-clock-sheet"},
+{"js": "return DR()"},
+{"tap": "dialog[open] [data-no], dialog[open] .sheet__x, dialog[open] [aria-label='Close']", "wait": 1.2, "shot": "t09-clock-closed"},
+{"js": "return DR()"},
+
+{"note": "6. Close the drawer with the grab bar (tap)."},
+{"tap": "#tdX", "wait": 1.5, "shot": "t10-closed-by-tap"},
+{"js": "return DR()"},
+
+{"note": "7. Reopen, then close with a swipe down on the grab bar."},
+{"tap": "#tdP", "wait": 1.5, "shot": "t11-reopened"},
+{"js": "return DR()"},
+{"swipe": "#tdX", "dy": 200, "wait": 1.5, "shot": "t12-closed-by-swipe"},
+{"js": "return DR()"},
+
+{"note": "8. Scroll the page down, then open the drawer from the shrunk button and scroll inside it."},
+{"js": "scrollTo(0,700);return true", "wait": 1.2, "shot": "t13-scrolled"},
+{"js": "return DR()"},
+{"tap": "#tdP", "wait": 1.5, "shot": "t14-open-after-scroll"},
+{"js": "return DR()"},
+{"swipe": "#tdL", "dy": -150, "wait": 1.2, "shot": "t15-swiped-in-drawer"},
+{"js": "return DR()"},
+
+{"note": "9. Tap the field again and dismiss the keyboard by tapping the schedule above the drawer."},
+{"tap": "#tdI", "wait": 1.5, "shot": "t16-field-again"},
+{"js": "return DR()"},
+{"tap": ".tm", "wait": 1.5, "shot": "t17-tapped-schedule"},
+{"js": "return DR()"}
+]

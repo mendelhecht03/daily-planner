@@ -4,7 +4,8 @@
 Simulator (on a free GitHub macOS runner), taps through `steps.json` and saves the results.
 
 - **Runs** on every push to a `claude/**` branch that touches the app, or by hand from
-  **Actions > iPhone Safari check > Run workflow** (optionally with a URL, such as the live site).
+  **Actions > iPhone Safari check > Run workflow** (optionally with a URL, such as the live site,
+  and a steps file: `tests/ios/todo-steps.json` walks through the to-do drawer).
 - **Taps are real touches.** Appium's XCUITest driver (`nativeWebTap`) taps the screen where
   the element is, so `touchstart`/`pointerdown`/`touchend`/`click` fire as they would on a phone,
   and text fields bring up the on-screen keyboard. (Apple's `safaridriver` is still available with

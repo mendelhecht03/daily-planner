@@ -15,6 +15,9 @@ on:
       device:
         description: 'Simulator name to prefer, e.g. "iPhone 16"'
         required: false
+      steps:
+        description: 'Steps file to run (blank = tests/ios/steps.json), e.g. tests/ios/todo-steps.json'
+        required: false
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -81,13 +84,15 @@ jobs:
         run: echo "TEST_URL=$GIVEN_URL" >> "$GITHUB_ENV"
 
       - name: Run the steps (recording video)
+        env:
+          STEPS_FILE: ${{ inputs.steps }}
         run: |
           mkdir -p "$OUT_DIR"; cp device.txt "$OUT_DIR/"
           xcrun simctl io "$SIM_UDID" recordVideo --codec=h264 --force "$OUT_DIR/run.mp4" &
           REC=$!
           sleep 2
           set +e
-          python3 tests/ios/run.py "$TEST_URL" tests/ios/steps.json "$SIM_UDID"
+          python3 tests/ios/run.py "$TEST_URL" "${STEPS_FILE:-tests/ios/steps.json}" "$SIM_UDID"
           STATUS=$?
           sleep 1
           kill -INT $REC; wait $REC
