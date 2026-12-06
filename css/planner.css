@@ -207,12 +207,18 @@ aside{display:grid;gap:var(--s-5)}
 .addm::backdrop{background:var(--c-scrim);opacity:1;transition:opacity var(--m-base),overlay var(--m-base) allow-discrete,display var(--m-base) allow-discrete}
 @starting-style{.addm[open]::backdrop{opacity:0}}
 .addm.is-closing::backdrop{opacity:0}
-.addm__list{position:absolute;right:calc(var(--gutter) + var(--safe-r));bottom:calc(var(--s-5) + var(--safe-b) + calc(56*var(--u)) + var(--s-3));
-  max-height:calc(100% - var(--s-5) - var(--safe-b) - calc(56*var(--u)) - var(--s-3) - var(--safe-t) - var(--s-4));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
-  display:flex;flex-direction:column-reverse;align-items:flex-end;gap:var(--s-2);padding:var(--s-1)}
+/* The list's bottom padding is deep enough to hold the 12px the options rise from. If they started below the
+   list's edge, Safari counted them as overflow of the scrolling list, then took that overflow away as they
+   settled, and the whole stack jolted down a few pixels at the end. The list sits that much lower to match. */
+.addm__list{position:absolute;right:calc(var(--gutter) + var(--safe-r));bottom:calc(var(--s-5) + var(--safe-b) + calc(56*var(--u)) + var(--s-3) - calc(12*var(--u)));
+  max-height:calc(100% - var(--s-5) - var(--safe-b) - calc(56*var(--u)) - var(--s-3) + calc(12*var(--u)) - var(--safe-t) - var(--s-4));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+  display:flex;flex-direction:column-reverse;align-items:flex-end;gap:var(--s-2);padding:var(--s-1) var(--s-1) calc(var(--s-1) + 12*var(--u))}
 .addm__i{display:inline-flex;align-items:center;gap:var(--s-2);flex:none;height:calc(46*var(--u));padding:0 var(--s-4) 0 var(--s-3);border:0;border-radius:calc(23*var(--u));
   background:var(--c-raised);color:var(--c-ink);font:inherit;font-weight:600;box-shadow:var(--e-2);cursor:pointer;white-space:nowrap;
-  transition:transform var(--m-base) var(--ease-out),opacity var(--m-base);transition-delay:calc(var(--n,0) * 22ms)}
+  transition:transform var(--m-base) var(--ease-out),opacity var(--m-base);transition-delay:calc(var(--n,0) * 22ms);
+  /* keep each option on its own layer for the whole time the menu is open: Safari otherwise moves it off the
+     layer the moment its rise ends and redraws it on whole pixels, a visible half-pixel jump */
+  will-change:transform,opacity;transform-origin:100% 100%}
 @starting-style{.addm[open] .addm__i{transform:translateY(calc(12*var(--u))) scale(.96);opacity:0}}
 .addm__i:active{transform:scale(.97);background:var(--c-surface)}
 @media (hover:hover){.addm__i:hover{background:var(--c-surface)}}
