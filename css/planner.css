@@ -278,3 +278,27 @@ aside{display:grid;gap:var(--s-5)}
 .sug__x .i{--icon:16px}
 @media (max-width:860px){#pS{order:-1}}
 .cals__note.warn{color:var(--c-warn);font-size:var(--t-sm)}
+
+/* ---------- days a routine block happens on ---------- */
+/* Routine view: which weekday's routine you're looking at */
+.wdays{display:flex;gap:4px;margin-top:var(--s-3)}
+.wdays[hidden]{display:none}
+.wdays>button{flex:1 1 0;min-width:0;height:36px;padding:0;border:1px solid var(--c-line);border-radius:var(--r-pill);background:var(--c-bg);
+  color:var(--c-ink-2);font:inherit;font-size:var(--t-sm);font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;position:relative}
+.wdays>button[aria-pressed=true]{background:var(--c-brand);border-color:var(--c-brand);color:var(--c-on-brand,#fff)}
+.wdays>button.is-today::after{content:"";position:absolute;left:50%;bottom:3px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor;opacity:.6}
+/* block editor: Repeats on */
+.ed__rep[hidden]{display:none}
+.wchips{display:flex;justify-content:space-between;gap:4px}
+.wchips>button{flex:0 1 44px;aspect-ratio:1;max-width:44px;min-width:0;padding:0;border:1px solid var(--c-line);border-radius:50%;background:var(--c-bg);
+  color:var(--c-ink-2);font:inherit;font-size:var(--t-sm);font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wchips>button[aria-pressed=true]{background:var(--c-brand);border-color:var(--c-brand);color:var(--c-on-brand,#fff)}
+.wquick{display:flex;flex-wrap:wrap;gap:6px}
+.wquick>button{min-height:32px;padding:0 12px;border:0;border-radius:var(--r-pill);background:var(--c-surface);color:var(--c-ink-2);
+  font:inherit;font-size:var(--t-sm);font-weight:500;cursor:pointer}
+.wquick>button[aria-pressed=true]{background:var(--c-brand-soft);color:var(--c-brand)}
+.ed__rep .switch{font-size:var(--t-sm)}
+.seg--wk{display:flex;margin-bottom:var(--s-1)}
+.seg--wk[hidden]{display:none}
+.seg--wk>button{flex:1;font-size:var(--t-sm)}
+.tag--days{background:var(--c-brand-soft);color:var(--c-brand)}
