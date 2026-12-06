@@ -71,7 +71,7 @@ function draw(){
   $("undoM").disabled=!hist.length;
   $("aiCard").hidden=!AI.offer(st);
   $("homeM").hidden=!CM.on;$("homeM").innerHTML=icon("home")+`<span>${st.home?`Home · ${esc(st.home.l)}`:"Set home address"}</span>`;
-  $("addB").lastChild.textContent=t?"Add a block":"Add to routine";$("addB").setAttribute("aria-label",t?"Add a block":"Add to routine");
+  $("addB").lastChild.textContent=t?"Add a block":"Add to routine";$("addB").setAttribute("aria-label",t?"Add a block":"Add to routine");$("addB").title=t?"Add a block":"Add to routine";
   const nCh=bs.filter(b=>b.ed).length+Object.values(d.ov).filter(o=>o.hide).length;
   $("hint").textContent=st.seen&&t?(nCh?`${nCh} block${nCh>1?"s":""} changed from your routine.`:"")
     :t?(nCh?`${nCh} block${nCh>1?"s":""} changed from your routine. A dot on the ribbon marks each one.`:`Tap a block to change it for this day only. ${matchMedia("(pointer:fine)").matches?"Right-click":"Press and hold"} for more, like Skip or Delete.`)
@@ -703,8 +703,11 @@ $("addM").addEventListener("touchmove",ev=>{if(!ev.target.closest(".addm__list")
 // scrolled: on iPhone the rubber-band bounce at either end, momentum and Safari's toolbar resizing all reverse
 // the scroll for a moment, which flipped the old scroll-direction version back to the big label at random.
 // While a sheet pins the page (scrollY reads 0) it keeps its state.
-{const fab=$("addB"),set=()=>{if(document.body.style.position==="fixed")return;fab.classList.toggle("is-mini",scrollY>48)};
-  addEventListener("scroll",set,{passive:true});addEventListener("pageshow",set);set()}
+// On wide screens it is always the round +: there the side panels reach the bottom right, and the wide label
+// sat over Top 3 and the to-do box. Its name shows as a tooltip (set in render).
+{const fab=$("addB"),wide=matchMedia("(min-width:861px)"),set=()=>{if(document.body.style.position==="fixed")return;
+    fab.classList.toggle("is-mini",wide.matches||scrollY>48)};
+  addEventListener("scroll",set,{passive:true});addEventListener("pageshow",set);wide.addEventListener("change",set);set()}
 // calendar events in the list: + adds one as it is; tapping it opens the editor filled in, to change it first
 $("list").addEventListener("click",ev=>{
   if(performance.now()<suppressClick)return;
@@ -1094,6 +1097,8 @@ $("aiNo").onclick=()=>{AI.dismiss();$("aiCard").hidden=true};
 window.planner={store,state:()=>st,ui,closeMenu,
   replace(s){const v=load(typeof s==="string"?s:JSON.stringify(s));if(!v)return false;st=v;save();if(!sheetOpen())render();return true}};
 render();
-// Open on now: if the current block is below the fold, bring it into view.
-{const n=document.querySelector(".bl.is-now");if(n&&n.getBoundingClientRect().top>innerHeight)n.scrollIntoView({block:"center"})}
+// Open on now: if the current block is below the fold, scroll so the schedule starts at the top of the screen
+// (the "Earlier today" line, then Now). Centring the Now block used to stop part-way through the panel above it.
+{const n=document.querySelector(".bl.is-now");if(n&&n.getBoundingClientRect().top>innerHeight){
+  const t=document.querySelector("#list .fold")||n;scrollTo({top:t.getBoundingClientRect().top+scrollY-16})}}
 })();

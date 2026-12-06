@@ -164,9 +164,14 @@ aside{display:grid;gap:var(--s-5)}
   transition:max-width var(--m-base) var(--ease),margin var(--m-base) var(--ease),opacity var(--m-fast)}
 .addb.is-mini{padding:0 17px}
 .addb.is-mini span{max-width:0;margin-left:0;opacity:0}
-@media (hover:hover){.addb:hover{filter:brightness(1.08)}}
+@media (hover:hover){.addb:hover{background:var(--c-brand);filter:brightness(1.08)}}
 .addb:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.addb,.addb span{transition:none}}
+/* Wide enough that the page leaves a margin of at least the round button plus breathing room on each side:
+   the button (and the menu that fans out of it) moves into that margin, clear of the side panels. */
+@media (min-width:1360px){
+  .addb,.addm__list{right:calc((100vw - var(--page)) / 2 - 56px - var(--s-5))}
+}
 
 /* Tapping Add fans the button out into categories, most used nearest your thumb. The × sits where the button was. */
 .addm{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:hidden;
