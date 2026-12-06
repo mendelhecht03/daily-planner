@@ -972,7 +972,8 @@ function dragEnd(ev){
   suppressClick=performance.now()+350;
   d0.gh.remove();d0.el.classList.remove("is-lifted");document.body.classList.remove("is-dragging");
   document.querySelectorAll("#list>li.is-drop").forEach(n=>n.classList.remove("is-drop"));
-  if(ev&&ev.type==="pointerup"&&d0.t)placeTask(d0.x,d0.t.s,d0.t.e);
+  // on a phone the drawer stays out of the way once it has landed, so the new block is in view; a cancelled drag brings it back
+  if(ev&&ev.type==="pointerup"&&d0.t){if(narrowNow())drawer(false);placeTask(d0.x,d0.t.s,d0.t.e)}
 }
 const isToday=()=>isT()&&cur===today;
 $("tdL").addEventListener("pointerdown",ev=>{
