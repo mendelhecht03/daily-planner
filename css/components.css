@@ -214,4 +214,3 @@ html,button,[role=button],.sheet,.lb,.wheel__col{touch-action:manipulation}
 .toast__b{min-height:calc(40*var(--u));padding:0 var(--s-3);border:0;border-radius:var(--r-sm);background:transparent;color:inherit;font-weight:600;cursor:pointer;flex:none}
 @media (hover:hover){.toast__b:hover{background:rgb(127 127 127/.22)}}
 .toast__b:focus-visible{outline-color:var(--c-on-ink);outline-offset:-2px}
-.lb__dot>.emo-i,.menu__item>.emo-i{margin-right:0;width:var(--icon);text-align:center;flex:none}
