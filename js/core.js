@@ -194,10 +194,22 @@ function makeOps(st,d,inDay,on){
   function carve(s,e,keep,like){
     list().forEach(y=>{if(y.id===keep||y.s>=e||y.e<=s)return;
       if(!inDay&&!shareDay(y,like||{}))return;
+      if(!inDay)y=narrow(y,like||{});
       if(y.s>=s&&y.e<=e)remove(y.id);
       else if(y.s<s&&y.e>e){update(y.id,{e:s});const nb=add({...y,s:e,of:y.kind==="base"?y.id:y.of});if(inDay&&d.done[y.id])d.done[nb]=true}
       else if(y.s<s)update(y.id,{e:s});
       else update(y.id,{s:e})});
+  }
+  // A routine block that also happens on days (or weeks) the new time isn't for keeps those as they are: it is
+  // split, and only a copy for the shared days makes room. Returns the block that should make room.
+  function narrow(y,like){
+    const b=baseOf(y.id),yd=daysOf(y),ld=daysOf(like),rest=yd.filter(w=>!ld.includes(w)),off=!!like.wk&&!y.wk;
+    if(!b||(!rest.length&&!off))return y;
+    const shared=yd.filter(w=>ld.includes(w)),wk=y.wk||like.wk;
+    const id=add({...b,dw:shared,wk});
+    if(rest.length){setDays(b,rest,b.wk||"");if(off)add({...b,dw:shared,wk:plusDays(like.wk,7)})}
+    else setDays(b,yd,plusDays(like.wk,7)); // only the other weeks are left
+    return {...baseOf(id),kind:"base"};
   }
   return {update,remove,add,carve,list,baseOf};
 }

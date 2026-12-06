@@ -79,6 +79,8 @@ aside{display:grid;gap:var(--s-5)}
 .ttl{font-weight:600;font-size:var(--t-base);line-height:1.3;overflow-wrap:anywhere}
 .meta{font-size:var(--t-sm);color:var(--c-ink-2);display:flex;flex-wrap:wrap;align-items:center;gap:2px var(--s-2);margin-top:2px}
 .meta .tag{margin-left:0}
+/* a category name stays on one line (a long one is cut short), so "Deep Work" never breaks in two */
+.catn>span{display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
 .note{font-size:var(--t-sm);color:var(--c-ink-2);margin-top:2px}
 .warn{color:var(--c-warn)}
 .ra{display:grid;place-items:center;align-self:start}

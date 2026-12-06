@@ -6,6 +6,138 @@
     "shot": "01-loaded"
   },
   {
+    "note": "QA pass (6 Dec): every main control by real finger taps. Top 3: ticking an empty row starts typing instead of ticking it."
+  },
+  {
+    "tap": "#pri [data-p='2']",
+    "wait": 1.5,
+    "shot": "q01-empty-top3-tap"
+  },
+  {
+    "js": "return {pressed:document.querySelector('#pri [data-p=\"2\"]').getAttribute('aria-pressed'),focus:document.activeElement.id,kb:document.documentElement.classList.contains('kb-open')}"
+  },
+  {
+    "js": "document.activeElement.blur();scrollTo(0,0);return true",
+    "wait": 1
+  },
+  {
+    "note": "Open a block, open its From time wheel, then Cancel; then the editor closes with its X."
+  },
+  {
+    "tap": ".bl:not(.past) .body",
+    "wait": 1.2,
+    "shot": "q02-editor"
+  },
+  {
+    "tap": "#fF",
+    "wait": 1.2,
+    "shot": "q03-time-wheel"
+  },
+  {
+    "tap": "dialog[open] [data-no]",
+    "wait": 1
+  },
+  {
+    "js": "return {dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.getAttribute('aria-label')),focus:(document.activeElement.id||document.activeElement.className),toast:document.querySelector('#toast.is-on .toast__t')?.textContent||''}"
+  },
+  {
+    "tap": "#dX",
+    "wait": 1
+  },
+  {
+    "js": "return {dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.getAttribute('aria-label')),focus:(document.activeElement.id||document.activeElement.className),toast:document.querySelector('#toast.is-on .toast__t')?.textContent||''}"
+  },
+  {
+    "note": "Tick a block's circle, then untick it."
+  },
+  {
+    "tap": ".bl:not(.past) [data-ck]",
+    "wait": 0.8
+  },
+  {
+    "js": "return {done:document.querySelectorAll('[data-ck][aria-pressed=true]').length,pct:document.querySelector('.strip__pct')?.textContent}"
+  },
+  {
+    "tap": ".bl:not(.past) [data-ck]",
+    "wait": 0.8
+  },
+  {
+    "note": "Day arrows, Back to today, then Routine and a weekday chip."
+  },
+  {
+    "tap": "#next",
+    "wait": 0.8
+  },
+  {
+    "tap": "#tdy",
+    "wait": 0.8
+  },
+  {
+    "js": "return {rel:document.getElementById('rel').textContent,h:document.getElementById('h').textContent}"
+  },
+  {
+    "tap": "#mD",
+    "wait": 0.8
+  },
+  {
+    "tap": "#wdays [data-w='6']",
+    "wait": 0.8,
+    "shot": "q04-routine-saturday"
+  },
+  {
+    "js": "return {h:document.getElementById('h').textContent,pressed:document.querySelector('#wdays [aria-pressed=true]')?.textContent}"
+  },
+  {
+    "tap": "#mT",
+    "wait": 0.8
+  },
+  {
+    "note": "Menu, Categories, Cancel; the Calendars sheet and its close button."
+  },
+  {
+    "tap": "#menuB",
+    "wait": 1,
+    "shot": "q05-menu"
+  },
+  {
+    "tap": "#catM",
+    "wait": 1
+  },
+  {
+    "tap": "dialog[open] [data-cancel]",
+    "wait": 1
+  },
+  {
+    "js": "return {dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.getAttribute('aria-label')),focus:(document.activeElement.id||document.activeElement.className),toast:document.querySelector('#toast.is-on .toast__t')?.textContent||''}"
+  },
+  {
+    "tap": "#calB",
+    "wait": 1,
+    "shot": "q06-calendars"
+  },
+  {
+    "tap": "dialog[open] [data-close]",
+    "wait": 1
+  },
+  {
+    "js": "return {dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.getAttribute('aria-label')),focus:(document.activeElement.id||document.activeElement.className),toast:document.querySelector('#toast.is-on .toast__t')?.textContent||''}"
+  },
+  {
+    "note": "Lights out row: its wheel opens with the 'Also change my routine' switch."
+  },
+  {
+    "tap": "[data-bed]",
+    "wait": 1.2,
+    "shot": "q07-lights-out"
+  },
+  {
+    "tap": "dialog[open] [data-no]",
+    "wait": 1
+  },
+  {
+    "js": "scrollTo(0,0);return {dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.getAttribute('aria-label')),focus:(document.activeElement.id||document.activeElement.className),toast:document.querySelector('#toast.is-on .toast__t')?.textContent||''}"
+  },
+  {
     "note": "Swipe sideways between My day and Routine: a real finger drag to the left goes to Routine, to the right back to My day. The touch log shows whether Safari let the page see the drag."
   },
   {
