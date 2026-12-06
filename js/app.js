@@ -178,6 +178,7 @@ function draw(){
   $("prog").innerHTML=`<svg viewBox="0 0 88 88" role="img" aria-label="${pct}% done"><circle cx="44" cy="44" r="38" fill="none" stroke="var(--c-line)" stroke-width="8"/>${f>0?`<circle cx="44" cy="44" r="38" fill="none" stroke="var(--c-accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C*f} ${C}" transform="rotate(-90 44 44)"/>`:""}</svg>
     <div><div class="prog__pct">${pct}%</div><div class="prog__sub">${fh(dm)} of ${fh(tm)} done</div><div class="meta">${doneB.length} of ${live.length} blocks${bs.length-live.length?` · ${bs.length-live.length} skipped`:""}</div></div>`;
   drawPri(d,bs);
+  drawTodo();
 
   // hours by category (only when categories are on)
   if(CATS_ON){
@@ -678,6 +679,190 @@ $("sug").addEventListener("click",ev=>{
     const n=document.querySelector("#sug [data-sg]")||$("addB");n.focus({preventScroll:true})}
 });
 
+
+/* ---------- to-do ---------- */
+// Things to do some time: the planner's own list (st.tasks entries without src) plus any connected task app
+// (js/tasks.js, such as Google Tasks). Drag one onto the schedule, or tap its clock, and it goes into the day as a
+// block in the time it lands on. The planner remembers that block ({k: date, id}) in st.tasks, so the to-do shows
+// its time, ticks off with the block, and moves if you drag it again. For an app's task, st.tasks holds only that
+// (and how long it takes), keyed "<app>:<its id>"; the task itself stays in the app.
+const TK=window.DP.tasks;
+let drag=null; // a to-do being dragged (see Dragging below)
+const tasks=()=>st.tasks||(st.tasks=[]);
+const LENS=[15,30,45,60,90,120,180];
+// Every to-do the panel shows, one shape for all: {id, t, len, at, d, src, srcName, list, due}
+function todoItems(){
+  const own=tasks().filter(x=>!x.src).map(x=>({...x,meta:x}));
+  const ext=TK.items().map(i=>{const m=tasks().find(x=>x.id===i.key);return {id:i.key,t:i.t,len:m?m.len:30,at:m&&m.at,d:!!i.d,src:i.src,srcName:i.srcName,list:i.list,due:i.due,meta:m}});
+  return [...own,...ext];
+}
+const itemById=id=>todoItems().find(x=>x.id===id);
+// What the planner keeps for a to-do; for an app's task it's made the first time it's needed.
+function metaOf(x){if(x.meta)return x.meta;let m=tasks().find(y=>y.id===x.id);if(!m){m={id:x.id,src:x.src,t:x.t,len:30};tasks().push(m)}return x.meta=m}
+// The block a to-do was put in, if it's still there (deleting the block or resetting the day frees the to-do again).
+function taskBlock(x){if(!x.at)return null;const dd=st.days[x.at.k];if(!dd||!Array.isArray(dd.add))return null;
+  const b=dd.add.find(z=>z&&z.id===x.at.id);return b&&!b.skip?b:null}
+const taskDone=x=>!!x.d||!!(x.at&&taskBlock(x)&&st.days[x.at.k].done&&st.days[x.at.k].done[x.at.id]);
+// Drop what's no longer needed: an app's entry whose task is gone (done or deleted there) and has no planned time ahead.
+function tidyTasks(){
+  const live=new Set(TK.items().map(i=>i.key)),act=new Set(TK.active().map(s=>s.id));
+  if(st.tasks)st.tasks=st.tasks.filter(x=>{if(x.at&&!taskBlock(x))delete x.at;
+    if(!x.src)return true;if(!act.has(x.src))return !!x.at;return live.has(x.id)||(x.at&&x.at.k>=today)});
+  if(st.tasks&&!st.tasks.length)delete st.tasks}
+const whenLabel=k=>k===today?"Today":k===plusDays(today,1)?"Tomorrow":k===plusDays(today,-1)?"Yesterday":parse(k).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+const addTarget=()=>TK.active().find(s=>s.create&&s.ready());
+function drawTodo(){
+  const t=isT();$("pK").hidden=!t;if(!t)return;
+  const list=todoItems(),open=list.filter(x=>!taskDone(x)),done=list.filter(taskDone);
+  // open ones: those with a due date first (soonest first), then the rest as they came
+  open.sort((a,b)=>(a.due||"9")<(b.due||"9")?-1:(a.due||"9")>(b.due||"9")?1:0);
+  $("tdN").textContent=list.length?`${open.length} left`:"";
+  const fine=matchMedia("(pointer:fine)").matches,tg=addTarget();
+  $("tdI").placeholder=tg?`Add to ${tg.name}`:"Add a to-do";
+  // a connected app that needs signing in again, or that failed, says so above the list
+  const warn=TK.active().map(s=>{const z=TK.status(s.id);return z.need?`<button type="button" class="td__src" data-tsrc="${s.id}">${icon(s.icon)}<span>${esc(s.name)} · reconnect to refresh</span></button>`
+    :z.err?`<button type="button" class="td__src is-err" data-tsrc="${s.id}">${icon(s.icon)}<span>${esc(s.name)}: ${esc(z.err)}</span></button>`:""}).join("");
+  $("tdHint").innerHTML=warn+(!open.length?"":open.some(x=>!taskBlock(x))?`<span>${fine?"Drag one onto open time to give it a time, or use its clock.":"Tap a clock to give one a time, or drag it by its handle."}</span>`:"");
+  const row=x=>{const b=taskBlock(x),dn=taskDone(x),id=esc(x.id);
+    const due=x.due?(x.due<today?`<span class="td__due is-late">Overdue</span>`:`<span class="td__due">Due ${esc(whenLabel(x.due))}</span>`):"";
+    return `<li class="td__i${dn?" is-done":""}${b?" is-set":""}" data-tk="${id}">
+      <button type="button" class="check" data-tc="${id}" aria-pressed="${dn}" aria-label="Done: ${esc(x.t)}"><span class="check__box">${icon("check")}</span></button>
+      <span class="td__t"><span class="td__n">${esc(x.t)}</span><small>${b?`<span class="td__at">${icon("clock","i-sm")}${esc(whenLabel(x.at.k))} · ${fmt(b.s)}</span>`:""}<button type="button" class="td__len" data-tl="${id}" aria-label="Takes ${fh(x.len)}. Change">${fh(x.len)}</button>${due}${x.src?`<span class="td__from" title="${esc(x.srcName)}">${icon(TK.byId(x.src).icon,"i-sm")}${esc(x.list||"")}</span>`:""}</small></span>
+      ${dn?(x.src?"":`<button type="button" class="btn btn--sm btn--icon btn--ghost td__x" data-tx="${id}" aria-label="Remove ${esc(x.t)}">${icon("x")}</button>`)
+        :`<button type="button" class="btn btn--sm btn--icon btn--ghost td__go" data-tg="${id}" aria-haspopup="dialog" aria-label="${b?"Move":"Give a time to"}: ${esc(x.t)}">${icon("clock")}</button>`}
+      ${dn?"":`<span class="td__grip" data-tdrag aria-hidden="true">${icon("grip")}</span>`}</li>`};
+  $("tdL").innerHTML=open.map(row).join("")+done.map(row).join("");
+  $("tdClr").hidden=!done.length;$("tdClr").textContent=`Clear ${done.length} done`;
+}
+$("tdB").innerHTML=icon("plus");$("tdS").innerHTML=icon("link");
+$("tdF").addEventListener("submit",async ev=>{ev.preventDefault();const v=$("tdI").value.trim().slice(0,120);if(!v)return;
+  const tg=addTarget();$("tdI").value="";
+  if(tg){try{await TK.create(tg.id,v)}catch(e){$("tdI").value=v;toast(`${tg.name}: ${e.message}`,false)}$("tdI").focus();return}
+  push();tasks().unshift({id:"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:v,len:30});
+  save();render();$("tdI").focus()});
+// Task apps: connect, refresh or disconnect each one.
+function sourcesMenu(back){
+  const items=[];
+  TK.sources.filter(s=>s.available()).forEach(s=>{const act=TK.active().includes(s),z=TK.status(s.id);
+    if(!act)items.push({label:`Connect ${s.name}`,icon:s.icon,run:()=>connectSource(s,back)});
+    else{items.push(z.need?{label:`Reconnect ${s.name}`,icon:"reset",run:()=>connectSource(s,back)}:{label:`Refresh ${s.name}`,icon:"reset",run:()=>TK.refresh(true)});
+      items.push({label:`Disconnect ${s.name}`,icon:"x",danger:true,run:()=>{TK.disconnect(s.id);push();tidyTasks();save();render();toast(`${s.name} disconnected`,false)}})}});
+  if(!items.length){toast("Task apps need Google sign-in set up first (see the README).",false);return}
+  ui.menu({title:"Task apps",items,back});
+}
+async function connectSource(s,back){
+  try{if(await TK.connect(s.id,back))toast(`${s.name} connected`,false)}
+  catch(e){const c=e&&e.code;if(c==="auth/popup-closed-by-user"||c==="auth/cancelled-popup-request")return;console.error(e);toast(`${s.name}: ${e.message||"couldn't connect"}`,false)}
+}
+// When an app's list changes: drop entries for tasks that are gone, then redraw (later, if you're typing).
+const tasksLanded=()=>{if(typing(document.activeElement)||(drag&&drag.on)){setTimeout(tasksLanded,800);return}
+  const was=JSON.stringify(st.tasks||null);tidyTasks();if(JSON.stringify(st.tasks||null)!==was)save();draw()};
+TK.onChange(tasksLanded);
+// Put a to-do into the day being shown, s to e. A to-do that already has a time moves (its old block goes).
+function placeTask(x,s,e){
+  const b=taskBlock(x);push();
+  if(b){const k=x.at.k;makeOps(st,day(k),true,onDate(k)).remove(b.id)}
+  const o=ops("t");o.carve(s,e,null);const id=o.add({s,e,a:x.t,c:DEF});const m=metaOf(x);m.at={k:cur,id};delete m.d;
+  tidyPins(D());st.seen=true;save();render();
+  toast(`${b?"Moved":"Added"} “${x.t}” ${cur===today?"":"on "+whenLabel(cur)+" "}at ${fmt(s)}${e-s<x.len?`, ${fh(e-s)} (that's the time free)`:""}`);
+  const el=document.querySelector(`.body[data-id="${id}"]`);if(el)el.classList.add("is-landed");
+}
+// Open time from now (today) or the start of the day, the same as Ideas uses.
+function freeSlots(){const bs=blocks(),live=bs.filter(b=>!b.skip),nm=nowMin(),first=live.length?Math.min(...live.map(b=>b.s)):DAY0;
+  const from=cur===today?Math.max(first,Math.ceil((nm+5)/5)*5):first;return openSlots(bs,from,bedOf(st,D(),true))}
+async function pickTaskTime(x,back){
+  const slots=freeSlots(),opts=[];
+  slots.forEach(z=>{const len=Math.min(x.len,z.e-z.s);opts.push({value:`${z.s}-${z.s+len}`,label:`${fmt(z.s)} to ${fmt(z.s+len)}`,sub:`${fh(z.e-z.s)} free${len<x.len?`, shorter than the ${fh(x.len)} it takes`:""}`})});
+  if(!opts.length){toast(`No open time left ${whenTxt()}. Drag it onto a block to make room.`,false);return}
+  opts[0].sub=`First free time · ${opts[0].sub}`;
+  const v=await ui.pick({title:`When to do “${x.t}”`,options:opts,back});
+  if(!v)return;const[s,e]=v.split("-").map(Number);placeTask(x,s,e);
+}
+$("pK").addEventListener("click",async ev=>{
+  if(performance.now()<suppressClick)return;
+  if(ev.target.closest("#tdS")){sourcesMenu($("tdS"));return}
+  const sr=ev.target.closest("[data-tsrc]");if(sr){const s=TK.byId(sr.dataset.tsrc);if(s)(TK.status(s.id).need?connectSource(s,sr):TK.refresh(true));return}
+  if(ev.target.closest("#tdClr")){push();st.tasks=tasks().filter(x=>x.src||!taskDone(x));TK.clearDone();tidyTasks();save();render();toast("Cleared done to-dos");return}
+  const c=ev.target.closest("[data-tc]"),g=ev.target.closest("[data-tg]"),l=ev.target.closest("[data-tl]"),r=ev.target.closest("[data-tx]");
+  const el=c||g||l||r;if(!el)return;const x=itemById(el.dataset.tc||el.dataset.tg||el.dataset.tl||el.dataset.tx);if(!x)return;
+  if(c){const was=taskDone(x),b=taskBlock(x);push();
+    if(b){if(was)delete st.days[x.at.k].done[b.id];else day(x.at.k).done[b.id]=true}
+    if(!x.src){if(was)delete x.meta.d;else x.meta.d=true}
+    save();render();
+    if(x.src)TK.setDone(x.id,!was)}
+  else if(r){push();st.tasks=tasks().filter(z=>z.id!==x.id);tidyTasks();save();render()}
+  else if(g)pickTaskTime(x,g);
+  else if(l){const v=await ui.pick({title:`How long “${x.t}” takes`,value:x.len,back:l,options:LENS.map(m=>({value:m,label:fh(m)}))});
+    if(v===undefined||v===x.len)return;push();metaOf(x).len=v;save();render()}
+});
+// Dragging. One pointer-based version for mouse, pen and touch (HTML drag and drop does nothing on iPhone).
+// A mouse drags a to-do from anywhere on it; a finger drags it by its handle, so scrolling the list still works.
+// Over the schedule it shows where it would go: inside open time (or a Buffer/Open/Free block) it keeps to that time,
+// shortened if the time is shorter; over another block it says which block it cuts into.
+function dropAt(px,py){
+  const el=document.elementFromPoint(px,py),r=el&&el.closest("#list>li");
+  if(!r||r.classList.contains("fold")||r.classList.contains("end"))return null;
+  const nm=nowMin(),bed=Math.min(bedOf(st,D(),true),1440),len=drag.x.len,bs=blocks();
+  let lo,hi,keep=false,b=null;
+  const gb=r.querySelector(".gap__b"),bd=r.querySelector(".body[data-id]");
+  if(gb){lo=+gb.dataset.s;hi=+gb.dataset.e;keep=true}
+  else if(bd){b=bs.find(z=>z.id===bd.dataset.id);if(!b)return null;lo=b.s;hi=b.e;keep=flex(b)}
+  else return null;
+  const rc=r.getBoundingClientRect(),f=Math.max(0,Math.min(1,(py-rc.top)/Math.max(1,rc.height)));
+  let s=Math.round((lo+f*(hi-lo)-(keep?Math.min(len,hi-lo)/2:0))/15)*15;
+  s=Math.max(lo,Math.min(s,hi-Math.min(len,hi-lo)));if(cur===today)s=Math.max(s,Math.ceil(nm/5)*5);
+  let e=Math.min(s+len,keep?hi:bed);if(e-s<5)return null;
+  const hit=bs.filter(z=>!z.skip&&!flex(z)&&z.s<e&&z.e>s&&!(drag.from&&z.id===drag.from));
+  return {r,s,e,hit};
+}
+function dragMove(ev){
+  if(!drag||ev.pointerId!==drag.pid)return;
+  const dx=ev.clientX-drag.x0,dy=ev.clientY-drag.y0;
+  if(!drag.on){if(Math.hypot(dx,dy)<6)return;
+    drag.on=true;const src=drag.el,rc=src.getBoundingClientRect();
+    drag.gh=document.createElement("div");drag.gh.className="td__ghost";drag.gh.style.width=Math.min(rc.width,320)+"px";
+    drag.gh.innerHTML=`<b>${esc(drag.x.t)}</b><small>${fh(drag.x.len)}</small>`;document.body.appendChild(drag.gh);
+    src.classList.add("is-lifted");document.body.classList.add("is-dragging");drag.ox=Math.min(ev.clientX-rc.left,300);drag.oy=ev.clientY-rc.top;
+    navigator.vibrate&&navigator.vibrate(6)}
+  ev.preventDefault();drag.px=ev.clientX;drag.py=ev.clientY;
+  drag.gh.style.transform=`translate(${ev.clientX-drag.ox}px,${ev.clientY-drag.oy}px)`;
+  const t=dropAt(ev.clientX,ev.clientY);
+  document.querySelectorAll("#list>li.is-drop").forEach(n=>{if(!t||n!==t.r)n.classList.remove("is-drop")});
+  drag.t=t;
+  if(t){t.r.classList.add("is-drop");drag.gh.classList.add("is-ok");
+    drag.gh.lastChild.textContent=`${fmt(t.s)} to ${fmt(t.e)}${t.hit.length?` · cuts into ${t.hit.map(z=>z.a).join(", ")}`:""}`}
+  else{drag.gh.classList.remove("is-ok");drag.gh.lastChild.textContent=`${fh(drag.x.len)} · drop it on the day`}
+  // scroll the page when held near the top or bottom
+  const edge=70;drag.vy=ev.clientY<edge?-(edge-ev.clientY)/4:ev.clientY>innerHeight-edge?(ev.clientY-(innerHeight-edge))/4:0;
+  if(drag.vy&&!drag.raf){const step=()=>{if(!drag||!drag.vy){if(drag)drag.raf=0;return}scrollBy(0,drag.vy);
+    const t2=dropAt(drag.px,drag.py);drag.t=t2;document.querySelectorAll("#list>li.is-drop").forEach(n=>{if(!t2||n!==t2.r)n.classList.remove("is-drop")});if(t2)t2.r.classList.add("is-drop");
+    drag.raf=requestAnimationFrame(step)};drag.raf=requestAnimationFrame(step)}
+}
+function dragEnd(ev){
+  if(!drag||(ev&&ev.pointerId!==drag.pid))return;const d0=drag;drag=null;
+  removeEventListener("pointermove",dragMove,true);removeEventListener("pointerup",dragEnd,true);removeEventListener("pointercancel",dragEnd,true);
+  if(d0.raf)cancelAnimationFrame(d0.raf);
+  if(!d0.on)return;
+  suppressClick=performance.now()+350;
+  d0.gh.remove();d0.el.classList.remove("is-lifted");document.body.classList.remove("is-dragging");
+  document.querySelectorAll("#list>li.is-drop").forEach(n=>n.classList.remove("is-drop"));
+  if(ev&&ev.type==="pointerup"&&d0.t)placeTask(d0.x,d0.t.s,d0.t.e);
+}
+const isToday=()=>isT()&&cur===today;
+$("tdL").addEventListener("pointerdown",ev=>{
+  if(ev.button!==0||drag)return;const li=ev.target.closest(".td__i");if(!li||li.classList.contains("is-done"))return;
+  const onGrip=!!ev.target.closest("[data-tdrag]");
+  if(ev.pointerType!=="mouse"&&!onGrip)return;
+  if(!onGrip&&ev.target.closest("button,input"))return;
+  const x=itemById(li.dataset.tk);if(!x)return;const b=taskBlock(x);
+  drag={x,el:li,pid:ev.pointerId,x0:ev.clientX,y0:ev.clientY,on:false,from:b&&x.at.k===cur?b.id:null};
+  if(onGrip)ev.preventDefault();
+  addEventListener("pointermove",dragMove,{capture:true,passive:false});addEventListener("pointerup",dragEnd,true);addEventListener("pointercancel",dragEnd,true);
+});
+// the handle owns its touches: no page scroll or swipe between views starts from it
+$("tdL").addEventListener("touchstart",ev=>{if(ev.target.closest("[data-tdrag]"))ev.stopPropagation()},{passive:true});
+$("tdL").addEventListener("touchmove",ev=>{if(drag&&drag.on&&ev.cancelable)ev.preventDefault()},{passive:false});
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&drag&&drag.on){drag.t=null;dragEnd(null)}});
 
 /* ---------- lights out ---------- */
 // Pick bedtime on the time wheel. From a day it changes just that day (picking the routine's time puts it back);

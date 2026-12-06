@@ -155,6 +155,11 @@ function load(raw){
   if("cals" in s){s.cals=Array.isArray(s.cals)?s.cals.filter(c=>c&&typeof c==="object"&&c.id&&/^(ics|file|google)$/.test(c.kind)).map(c=>({...c,n:String(c.n??"Calendar"),col:/^#[0-9a-f]{3,8}$/i.test(c.col)?c.col:"#5d6068"})):[];if(!s.cals.length)delete s.cals}
   // your own categories: {n: name, col: "#hex"}
   if("cats" in s){const seen=new Set(CATS0.map(c=>c[0]));s.cats=Array.isArray(s.cats)?s.cats.filter(c=>c&&typeof c==="object"&&typeof c.n==="string"&&c.n.trim()).map(c=>({n:c.n.trim().slice(0,40),col:/^#[0-9a-f]{3,8}$/i.test(c.col)?c.col:"#8d939b"})).filter(c=>!seen.has(c.n)&&seen.add(c.n)):[];if(!s.cats.length)delete s.cats}
+  // to-do list: {id, t: text, len: minutes it takes, d: done, at: {k: date, id: block} once it has a time}. An entry with
+  // src belongs to a connected task app (js/tasks.js): it only holds what the planner adds to that app's task (len, at).
+  if("tasks" in s){s.tasks=Array.isArray(s.tasks)?s.tasks.filter(x=>x&&typeof x==="object"&&x.id&&typeof x.t==="string"&&x.t.trim()).map(x=>{
+    const o={id:String(x.id),t:x.t.trim().slice(0,120),len:Number.isFinite(x.len)&&x.len>=5&&x.len<=720?Math.round(x.len):30};if(x.d)o.d=true;if(typeof x.src==="string"&&x.src)o.src=x.src;
+    if(x.at&&typeof x.at==="object"&&/^\d{4}-\d\d-\d\d$/.test(x.at.k)&&x.at.id)o.at={k:x.at.k,id:String(x.at.id)};return o}):[];if(!s.tasks.length)delete s.tasks}
   return s;
 }
 // Make a stored day safe to use, filling in anything missing.
