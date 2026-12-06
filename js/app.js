@@ -3,7 +3,7 @@
 "use strict";
 const {CATS,CATS0,DEF,setCats,nextCatCol,CATS_ON,col,colB,DAY0,DAY1,esc,fmt,short,fh,hhmm,todayK,plusDays,nowMin,dayName,relName,
   blank,seed,normBed,routineBed,bedOf,eff,onDate,onWeekday,daysOf,setDays,shareDay,weekInfo,wdName,daysLabel,weekStart,parse,migrate,load,repairDay,isEmptyDay,makeOps,own,store,ui}=window.DP;
-const {icon}=ui,CM=window.DP.commute,CAL=window.DP.cal;
+const {icon}=ui,CM=window.DP.commute,CAL=window.DP.cal,AI=window.DP.ai;
 const $=id=>document.getElementById(id);
 const LS=store.keys.state,LS1=store.keys.legacy,LSH=store.keys.undo,HMAX=20;
 
@@ -38,6 +38,7 @@ $("dX").innerHTML=icon("x");$("addB").innerHTML=icon("plus")+"<span>Add a block<
 $("fF").insertAdjacentHTML("beforeend",icon("clock"));$("fU").insertAdjacentHTML("beforeend",icon("clock"));$("fC").insertAdjacentHTML("beforeend",icon("chevD"));
 $("undoM").innerHTML=icon("undo")+"<span>Undo last change</span>";
 $("catM").innerHTML=icon("tag")+"<span>Categories</span>";$("catM").hidden=!CATS_ON;
+$("aiM").innerHTML=icon("spark")+"<span>Build my routine with AI</span>";$("aiM").hidden=!AI.on;
 document.body.classList.toggle("no-cats",!CATS_ON);
 $("fP").insertAdjacentHTML("beforeend",icon("chevD"));$("fO").insertAdjacentHTML("beforeend",icon("chevD"));
 $("fK").lastElementChild.insertAdjacentHTML("afterbegin",icon("transit"));
@@ -68,6 +69,7 @@ function draw(){
     $("wdays").innerHTML=weekInfo.order.map(w=>`<button type="button" data-w="${w}" data-fk="wd-${w}" aria-pressed="${w===rw}" class="${w===tw?"is-today":""}" aria-label="${wdName(w,"long")}${w===tw?", today":""}">${wdName(w)}</button>`).join("")}
   $("rst").innerHTML=icon("reset")+`<span>${t?(cur===today?"Reset today":"Reset this day"):"Reset to starter routine"}</span>`;
   $("undoM").disabled=!hist.length;
+  $("aiCard").hidden=!AI.offer(st);
   $("homeM").hidden=!CM.on;$("homeM").innerHTML=icon("home")+`<span>${st.home?`Home · ${esc(st.home.l)}`:"Set home address"}</span>`;
   $("addB").lastChild.textContent=t?"Add a block":"Add to routine";$("addB").setAttribute("aria-label",t?"Add a block":"Add to routine");
   const nCh=bs.filter(b=>b.ed).length+Object.values(d.ov).filter(o=>o.hide).length;
@@ -598,6 +600,7 @@ function openTrip(back){
     }});
 }
 $("catM").onclick=()=>{$("menu")._noReturn=true;closeMenu();catsMenu(menuAt())};
+$("aiM").onclick=()=>{$("menu")._noReturn=true;closeMenu();AI.open(menuAt())};
 $("homeM").onclick=()=>{$("menu")._noReturn=true;closeMenu();setHome(menuAt())};
 
 /* ---------- block actions ---------- */
@@ -1068,6 +1071,11 @@ CAL.init({state:()=>st,edit(fn,msg){push();fn(st);if(Array.isArray(st.cals)&&!st
 // New events landed: redraw, unless you're typing (then wait until you're done).
 const calsLanded=()=>{if(typing(document.activeElement)){setTimeout(calsLanded,800);return}draw()};
 CAL.onChange(calsLanded);
+
+/* ---------- build my routine with AI ---------- */
+AI.init({state:()=>st,edit(fn,msg){push();fn(st);save();render();toast(msg)},showRoutine(){mode="d";render();scrollTo({top:0,behavior:reduced()?"auto":"smooth"})}});
+$("aiGo").onclick=()=>{$("aiCard").hidden=true;AI.open($("addB"))};
+$("aiNo").onclick=()=>{AI.dismiss();$("aiCard").hidden=true};
 
 /* ---------- hooks for the sync layer ---------- */
 window.planner={store,state:()=>st,ui,closeMenu,

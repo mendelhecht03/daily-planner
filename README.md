@@ -130,6 +130,33 @@ It uses the Firebase project's Google sign-in with read-only calendar access (`c
 
 While the app is in Testing, Google shows an "unverified app" screen the first time you connect; that's expected for a personal app (verification is only needed to open it to the public). Google gives the planner an access token that lasts an hour. Events fetched in that hour stay on the device; after it, the calendar says "reconnect Google to refresh" and one tap (a pop-up) refreshes it. Calendar access is never stored in the cloud.
 
+## Build my routine with AI
+
+New here? **Build my routine** (a card at the top of a fresh planner, the ⋯ menu, or the Calendars sheet) has Claude, Anthropic's AI, read your calendars and suggest a routine. You see every block before anything changes: tap one to leave it out, **Try again** for another suggestion, or **Use N blocks** to make it your routine (Undo puts the old one back). It can also add up to 3 new categories and set Lights out.
+
+- **What gets sent**: only events that repeat in the last 4 weeks or next 2, grouped by title on your device: each group's title, calendar name, weekdays, how often and its usual time, plus your optional note ("up at 7, gym Mon Wed Fri") and your category names. Locations, descriptions, guests and one-off events never leave the device. The sheet shows the exact list under **What gets sent**, and you can switch calendars off.
+- **Where it goes**: to the planner's own server, `ai-proxy/`, a Cloudflare Worker that holds the Claude API key and calls Claude. It checks you're signed in to the planner, stores nothing and doesn't log calendar data. By default Anthropic doesn't train its models on API traffic.
+- **Off until configured**: while `ai-config.js` sets `url: null`, nothing about it shows.
+
+### Turning it on (about 15 minutes, all from a phone)
+
+GitHub deploys the server for you (`.github/workflows/ai-proxy.yml`), so you only make two accounts and paste three values into GitHub. Sign-in (Firebase) must already be on, because only signed-in people can use it.
+
+1. **Claude API key.** Go to [platform.claude.com](https://platform.claude.com) and sign up. Under **Billing**, add a card and buy a little credit ($5 is plenty). Under **Limits**, set a monthly spend limit (like $5). Then go to **API keys > Create key**, name it `planner-ai`, and copy it.
+2. **Cloudflare.** Sign up at [dash.cloudflare.com](https://dash.cloudflare.com) (free). Open **Workers & Pages** once, so it gives you a `workers.dev` subdomain, and copy the **Account ID** shown there. Then go to **My Profile > API Tokens > Create Token**, use the **Edit Cloudflare Workers** template, pick your account, and copy the token.
+3. **GitHub.** In this repo, go to **Settings > Secrets and variables > Actions > New repository secret** and add `ANTHROPIC_API_KEY`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Optionally, add `AI_ALLOWED_EMAILS` (your Google address) so only you can use it.
+4. **Deploy.** Go to **Actions > AI helper (deploy)**, open the latest run, and tap **Re-run all jobs**. It tests the Worker, deploys it, sets its secrets, creates the storage for the daily limit, checks that the server works, and writes its address into `ai-config.js`, which switches the feature on.
+
+Deploying from a computer instead: in `ai-proxy/`, run `npm install`, `npx wrangler login`, `npx wrangler secret put ANTHROPIC_API_KEY` and `npx wrangler deploy`. Then put the printed address in `ai-config.js`.
+
+Settings live in `ai-proxy/wrangler.toml`: `MODEL`, `EFFORT` and `DAILY_LIMIT` (5 a day per person).
+
+Check it with `https://planner-ai.YOUR-NAME.workers.dev/health`, which should say `"key":true`.
+
+**Cost**: it uses Claude Opus 5.5 (`claude-opus-5-5`, $4 per million tokens in and $20 out). One suggestion sends about 1,000 to 3,000 tokens and gets back a few thousand (including Claude's thinking), so roughly 5 to 15 cents each. For cheaper runs set `MODEL = "claude-sonnet-5-5"` (about half) or `"claude-haiku-5-5"` (a fraction of a cent, plainer suggestions) in `wrangler.toml`.
+
+**Tests**: `cd ai-proxy && npm test` runs the Worker with Google's sign-in keys and Claude's API faked (no key needed): sign-in checks, the daily limit, that only the summary fields reach Claude, and the clean-up of Claude's answer.
+
 ## To-do and task apps
 
 The **To-do** panel sits beside the schedule on a computer (it stays in view while you scroll the day) and lists things to do some time, from the planner's own list and from any task app you connect.
@@ -165,6 +192,7 @@ Then tap the link button on the To-do panel and **Connect Google Tasks**. As wit
 - `css/planner.css`: the planner's own layout (header, day ribbon, schedule, panels).
 - `js/core.js`: data model, formatting, dates and the `store` storage wrapper (no DOM).
 - `js/calendar.js`: calendars: reading .ics links and files (with `vendor/ical.js`, Mozilla's ical.js, MPL-2.0), Google Calendar, the device cache of events, and the Calendars sheet. `calendar-config.js` holds the proxy address.
+- `js/ai.js`: Build my routine with AI: the calendar summary, the sheet and the review. `ai-config.js` holds the Worker's address; `ai-proxy/` is the Worker.
 - `js/trip.js`: Plan a trip: the slot finder (`DP.trip.plan`) and the trip sheet.
 - `js/tasks.js`: task apps for the To-do panel (Google Tasks, and the plug-in point for others).
 - `js/commute.js`: places and travel times (Google Places search, Routes travel time, the device cache, and the legs of a day). `maps-config.js` holds the key.

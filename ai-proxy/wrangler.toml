@@ -1,0 +1,26 @@
+# Cloudflare Worker for "Build my routine with AI". Setup steps: README.md > Build my routine with AI.
+name = "planner-ai"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+FIREBASE_PROJECT_ID = "daily-planner-pufbm"
+ALLOWED_ORIGINS = "https://mendelhecht03.github.io"
+MODEL = "claude-opus-5-5"
+EFFORT = "medium"
+DAILY_LIMIT = "5"
+
+# Secrets, never in this file (the GitHub workflow sets them from the repo's secrets):
+#   ANTHROPIC_API_KEY   the Claude API key
+#   ALLOWED_EMAILS      optional: only these Google accounts may use it (comma-separated)
+#
+# The per-person daily limit uses a KV namespace. The workflow creates one and adds it at deploy time.
+# Deploying by hand: npx wrangler kv namespace create USAGE, then paste the id below and uncomment.
+# [[kv_namespaces]]
+# binding = "USAGE"
+# id = "PASTE_ID_HERE"
+
+[[kv_namespaces]]
+binding = "USAGE"
+id = "a23f8fc802fd433da8f19ab7b33dced5"

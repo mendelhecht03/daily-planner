@@ -1,0 +1,17 @@
+{
+  "name": "planner-ai",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker that holds the Claude API key for the planner's \"Build my routine\" onboarding.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.0"
+  }
+}

@@ -359,7 +359,9 @@ async function start() {
   }
 
   render();
-  window.plannerSync = { get status() { return status; }, get user() { return user; }, flush, signIn, signOut: signOutNow, calendarToken };
+  // idToken: a short-lived proof of who's signed in, for the planner's own servers (the AI routine builder checks it).
+  const idToken = () => auth.currentUser ? auth.currentUser.getIdToken() : Promise.resolve(null);
+  window.plannerSync = { get status() { return status; }, get user() { return user; }, flush, signIn, signOut: signOutNow, calendarToken, idToken };
   // Automated tests against the local emulator can't open Google's sign-in popup, so they sign in with a fake Google token.
   if (cfg.useEmulator) window.plannerSync.testSignIn = (email, name) =>
     fb.signInWithCredential(auth, fb.GoogleAuthProvider.credential(JSON.stringify({ sub: email, email, email_verified: true, name })));
