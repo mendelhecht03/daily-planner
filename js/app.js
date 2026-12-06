@@ -359,7 +359,9 @@ function openEd(id,gap){
   const sb=(x,label,cls="")=>`<button type="button" class="btn btn--ghost ${cls}" data-x="${x}">${label}</button>`;
   $("dL").innerHTML=b?sb("del","Delete","btn--danger")+(t&&!b.added?sb("skip","Skip"):"")+(ovd?sb("revert","Back to routine"):""):"";
   $("dSave").textContent=b?"Save":"Add";
-  ui.openSheet($("ov"),{focus:b||ed.k?null:"#fA"});
+  // With a mouse or keyboard, a new block starts in Activity. On a phone the keyboard would pop up with the sheet
+  // and hide most of it (times, category, the Add button), so the whole sheet shows first and a tap starts typing.
+  ui.openSheet($("ov"),{focus:b||ed.k||matchMedia("(pointer:coarse)").matches?null:"#fA"});
 }
 const closeEd=()=>ui.closeSheet($("ov"));
 $("ov").addEventListener("sheetclosed",()=>{
