@@ -1,0 +1,8693 @@
+{
+  "url": "http://localhost:8000/daily-planner/",
+  "steps": [
+    {
+      "step": "control",
+      "open": [],
+      "focused": null,
+      "scrollY": 0,
+      "vv": 746,
+      "errors": [],
+      "events": [
+        "click(mouse) #b @1169ms",
+        "pointerdown(touch) #b @2950ms",
+        "touchstart #b @2950ms",
+        "pointerup(touch) #b @3030ms",
+        "touchend #b @3030ms"
+      ],
+      "title": null,
+      "pressed": [],
+      "btn": "Tapped 1",
+      "shot": "ios-results/00-control.png"
+    },
+    {
+      "step": 1,
+      "shot": "01-loaded",
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 742,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/01-loaded.png"
+    },
+    {
+      "step": 3,
+      "tap": "#pri [data-p='2']",
+      "wait": 1.5,
+      "shot": "q01-empty-top3-tap",
+      "target": {
+        "text": "3",
+        "x": 28,
+        "y": 351,
+        "w": 44,
+        "h": 44
+      },
+      "state": {
+        "open": [],
+        "focused": "p2",
+        "scrollY": 471,
+        "vv": 426,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) svg @9176ms",
+          "touchstart svg @9176ms",
+          "pointerup(touch) svg @9213ms",
+          "touchend svg @9213ms",
+          "click(mouse) svg @9223ms",
+          "focusin #p2 @9321ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/q01-empty-top3-tap.png"
+    },
+    {
+      "step": 4,
+      "js": "return {pressed:document.querySelector('#pri [data-p=\"2\"]').getAttribute('aria-pressed'),focus:document.activeElement.id,kb:document.documentElement.classList.contains('kb-open')}",
+      "js_result": {
+        "pressed": "false",
+        "focus": "p2",
+        "kb": false
+      },
+      "state": {
+        "open": [],
+        "focused": "p2",
+        "scrollY": 471,
+        "vv": 426,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 5,
+      "js": "document.activeElement.blur();scrollTo(0,0);return true",
+      "wait": 1,
+      "js_result": true,
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 7,
+      "tap": ".bl:not(.past) .body",
+      "wait": 1.2,
+      "shot": "q02-editor",
+      "target": {
+        "text": "Dinner\n6:00 PM until 7:00 PM \u00b7 1 h\u00a0\u00b7 Hea",
+        "x": 92,
+        "y": 313,
+        "w": 263,
+        "h": 119
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": "dlg",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) div.meta @23885ms",
+          "touchstart div.meta @23888ms",
+          "pointerup(touch) div.meta @23947ms",
+          "touchend div.meta @23948ms",
+          "focusin div.body @23957ms",
+          "click(mouse) div.meta @23960ms",
+          "focusin #dlg @23985ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/q02-editor.png"
+    },
+    {
+      "step": 8,
+      "tap": "#fF",
+      "wait": 1.2,
+      "shot": "q03-time-wheel",
+      "target": {
+        "text": "6:00 PM",
+        "x": 20,
+        "y": 312,
+        "w": 184,
+        "h": 44
+      },
+      "ok": false,
+      "error": "Message: The calibration overlay has not observed this tap yet",
+      "screenshot": "ios-results/q03-time-wheel.png"
+    },
+    {
+      "step": 9,
+      "tap": "dialog[open] [data-no]",
+      "wait": 1,
+      "ok": false,
+      "error": "no visible match for dialog[open] [data-no] (0 hidden)"
+    },
+    {
+      "step": 10,
+      "js": "return {dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.getAttribute('aria-label')),focus:(document.activeElement.id||document.activeElement.className),toast:document.querySelector('#toast.is-on .toast__t')?.textContent||''}",
+      "js_result": {
+        "dialogs": [
+          "ov"
+        ],
+        "focus": "dlg",
+        "toast": ""
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": "dlg",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #fDur @29318ms",
+          "touchstart #fDur @29319ms",
+          "pointerup(touch) #fDur @29380ms",
+          "touchend #fDur @29380ms",
+          "click(mouse) #fDur @29414ms",
+          "pointerdown(touch) #fDur @31938ms",
+          "touchstart #fDur @31938ms",
+          "pointerup(touch) #fDur @31962ms",
+          "touchend #fDur @31962ms",
+          "click(mouse) #fDur @31996ms",
+          "pointerdown(touch) #fDur @34153ms",
+          "touchstart #fDur @34153ms",
+          "pointerup(touch) #fDur @34212ms",
+          "touchend #fDur @34212ms",
+          "click(mouse) #fDur @34250ms",
+          "pointerdown(touch) #fDur @36298ms",
+          "touchstart #fDur @36298ms",
+          "pointerup(touch) #fDur @36364ms",
+          "touchend #fDur @36364ms",
+          "click(mouse) #fDur @36399ms",
+          "pointerdown(touch) #fDur @38588ms",
+          "touchstart #fDur @38588ms",
+          "pointerup(touch) #fDur @38646ms",
+          "touchend #fDur @38646ms",
+          "click(mouse) #fDur @38680ms",
+          "pointerdown(touch) #fDur @40782ms",
+          "touchstart #fDur @40782ms",
+          "pointerup(touch) #fDur @40847ms",
+          "touchend #fDur @40847ms",
+          "click(mouse) #fDur @40883ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 11,
+      "tap": "#dX",
+      "wait": 1,
+      "target": {
+        "text": "Close",
+        "x": 366,
+        "y": 138,
+        "w": 44,
+        "h": 44
+      },
+      "state": {
+        "open": [],
+        "focused": "div.body",
+        "scrollY": 502,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) path @47538ms",
+          "touchstart path @47538ms",
+          "pointerup(touch) path @47591ms",
+          "touchend path @47591ms",
+          "click(mouse) path @47602ms",
+          "focusin div.body @48017ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 12,
+      "js": "return {dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.getAttribute('aria-label')),focus:(document.activeElement.id||document.activeElement.className),toast:document.querySelector('#toast.is-on .toast__t')?.textContent||''}",
+      "js_result": {
+        "dialogs": [],
+        "focus": "body",
+        "toast": ""
+      },
+      "state": {
+        "open": [],
+        "focused": "div.body",
+        "scrollY": 502,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 14,
+      "tap": ".bl:not(.past) [data-ck]",
+      "wait": 0.8,
+      "target": {
+        "text": "Done: Dinner, 6:00 PM",
+        "x": 359,
+        "y": 313,
+        "w": 44,
+        "h": 44
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 502,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) svg @52406ms",
+          "touchstart svg @52406ms",
+          "pointerup(touch) svg @52490ms",
+          "touchend svg @52491ms",
+          "click(mouse) svg @52514ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 15,
+      "js": "return {done:document.querySelectorAll('[data-ck][aria-pressed=true]').length,pct:document.querySelector('.strip__pct')?.textContent}",
+      "js_result": {
+        "done": 1,
+        "pct": "6% done"
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 502,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 16,
+      "tap": ".bl:not(.past) [data-ck]",
+      "wait": 0.8,
+      "target": {
+        "text": "Done: Dinner, 6:00 PM",
+        "x": 359,
+        "y": 313,
+        "w": 44,
+        "h": 44
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 502,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) svg @56367ms",
+          "touchstart svg @56369ms",
+          "pointerup(touch) svg @56426ms",
+          "touchend svg @56426ms",
+          "click(mouse) svg @56431ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 18,
+      "tap": "#next",
+      "wait": 0.8,
+      "target": {
+        "text": "Next day",
+        "x": 366,
+        "y": 112,
+        "w": 34,
+        "h": 34
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) svg @58821ms",
+          "touchstart svg @58821ms",
+          "pointerup(touch) svg @58896ms",
+          "touchend svg @58896ms",
+          "click(mouse) svg @58899ms"
+        ],
+        "title": "Monday, Dec 7",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 19,
+      "tap": "#tdy",
+      "wait": 0.8,
+      "target": {
+        "text": "Back to today",
+        "x": 106,
+        "y": 20,
+        "w": 106,
+        "h": 32
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #tdy @62098ms",
+          "touchstart #tdy @62098ms",
+          "pointerup(touch) #tdy @62185ms",
+          "touchend #tdy @62185ms",
+          "click(mouse) #tdy @62211ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 20,
+      "js": "return {rel:document.getElementById('rel').textContent,h:document.getElementById('h').textContent}",
+      "js_result": {
+        "rel": "Today",
+        "h": "Sunday, Dec 6"
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 21,
+      "tap": "#mD",
+      "wait": 0.8,
+      "target": {
+        "text": "Routine",
+        "x": 106,
+        "y": 112,
+        "w": 86,
+        "h": 34
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #mD @66633ms",
+          "touchstart #mD @66633ms",
+          "pointerup(touch) #mD @66696ms",
+          "touchend #mD @66696ms",
+          "click(mouse) #mD @66699ms"
+        ],
+        "title": "Your default day",
+        "pressed": [
+          "mD",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 22,
+      "tap": "#wdays [data-w='6']",
+      "wait": 0.8,
+      "shot": "q04-routine-saturday",
+      "ok": false,
+      "error": "Message: Element is no longer attached to the DOM; For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#staleelementreferenceexception",
+      "screenshot": "ios-results/q04-routine-saturday.png"
+    },
+    {
+      "step": 23,
+      "js": "return {h:document.getElementById('h').textContent,pressed:document.querySelector('#wdays [aria-pressed=true]')?.textContent}",
+      "js_result": {
+        "h": "Your default day",
+        "pressed": "Sun"
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Your default day",
+        "pressed": [
+          "mD",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 24,
+      "tap": "#mT",
+      "wait": 0.8,
+      "target": {
+        "text": "My day",
+        "x": 20,
+        "y": 112,
+        "w": 85,
+        "h": 34
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #mT @76986ms",
+          "touchstart #mT @76987ms",
+          "pointerup(touch) #mT @77015ms",
+          "touchend #mT @77015ms",
+          "click(mouse) #mT @77037ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 26,
+      "tap": "#menuB",
+      "wait": 1,
+      "shot": "q05-menu",
+      "target": {
+        "text": "More actions",
+        "x": 363,
+        "y": 16,
+        "w": 40,
+        "h": 40
+      },
+      "state": {
+        "open": [
+          "menu"
+        ],
+        "focused": "undoM",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) circle @79701ms",
+          "touchstart circle @79701ms",
+          "pointerup(touch) circle @79764ms",
+          "touchend circle @79764ms",
+          "click(mouse) circle @79774ms",
+          "focusin div.sheet__in @79788ms",
+          "focusin #undoM @79790ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/q05-menu.png"
+    },
+    {
+      "step": 27,
+      "tap": "#catM",
+      "wait": 1,
+      "target": {
+        "text": "Categories",
+        "x": 20,
+        "y": 367,
+        "w": 380,
+        "h": 48
+      },
+      "state": {
+        "open": [
+          "sheet"
+        ],
+        "focused": "button.menu__item",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #catM @84677ms",
+          "touchstart #catM @84678ms",
+          "pointerup(touch) #catM @84735ms",
+          "touchend #catM @84735ms",
+          "focusin div.sheet__in @84752ms",
+          "click(mouse) #catM @84753ms",
+          "focusin div.sheet__in @84813ms",
+          "focusin button.menu__item @84813ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 28,
+      "tap": "dialog[open] [data-cancel]",
+      "wait": 1,
+      "target": {
+        "text": "Cancel",
+        "x": 20,
+        "y": 626,
+        "w": 380,
+        "h": 44
+      },
+      "state": {
+        "open": [],
+        "focused": "menuB",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) button.btn @87064ms",
+          "touchstart button.btn @87065ms",
+          "pointerup(touch) button.btn @87129ms",
+          "touchend button.btn @87129ms",
+          "focusin div.sheet__in @87134ms",
+          "click(mouse) button.btn @87134ms",
+          "focusin #menuB @87523ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 29,
+      "js": "return {dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.getAttribute('aria-label')),focus:(document.activeElement.id||document.activeElement.className),toast:document.querySelector('#toast.is-on .toast__t')?.textContent||''}",
+      "js_result": {
+        "dialogs": [],
+        "focus": "menuB",
+        "toast": ""
+      },
+      "state": {
+        "open": [],
+        "focused": "menuB",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 30,
+      "tap": "#calB",
+      "wait": 1,
+      "shot": "q06-calendars",
+      "target": {
+        "text": "Calendars",
+        "x": 215,
+        "y": 16,
+        "w": 40,
+        "h": 40
+      },
+      "state": {
+        "open": [
+          "sheet cals"
+        ],
+        "focused": "button.menu__item",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) svg @91072ms",
+          "touchstart svg @91072ms",
+          "pointerup(touch) svg @91130ms",
+          "touchend svg @91130ms",
+          "click(mouse) svg @91146ms",
+          "focusin div.sheet__in @91163ms",
+          "focusin button.menu__item @91166ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/q06-calendars.png"
+    },
+    {
+      "step": 31,
+      "tap": "dialog[open] [data-close]",
+      "wait": 1,
+      "target": {
+        "text": "Close",
+        "x": 376,
+        "y": 223,
+        "w": 34,
+        "h": 44
+      },
+      "state": {
+        "open": [],
+        "focused": "calB",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) path @95570ms",
+          "touchstart path @95570ms",
+          "pointerup(touch) path @95646ms",
+          "touchend path @95646ms",
+          "focusin div.sheet__in @95650ms",
+          "click(mouse) path @95650ms",
+          "focusin #calB @96038ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 32,
+      "js": "return {dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.getAttribute('aria-label')),focus:(document.activeElement.id||document.activeElement.className),toast:document.querySelector('#toast.is-on .toast__t')?.textContent||''}",
+      "js_result": {
+        "dialogs": [],
+        "focus": "calB",
+        "toast": ""
+      },
+      "state": {
+        "open": [],
+        "focused": "calB",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 34,
+      "tap": "[data-bed]",
+      "wait": 1.2,
+      "shot": "q07-lights-out",
+      "target": {
+        "text": "Lights out\nSleep isn't counted as a task",
+        "x": 92,
+        "y": 344,
+        "w": 263,
+        "h": 58
+      },
+      "state": {
+        "open": [
+          "sheet"
+        ],
+        "focused": "div.wheel__col",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) span @99838ms",
+          "touchstart span @99838ms",
+          "pointerup(touch) span @99912ms",
+          "touchend span @99913ms",
+          "focusin div.body @99914ms",
+          "click(mouse) span @99923ms",
+          "focusin div.sheet__in @99934ms",
+          "focusin div.wheel__col @99938ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/q07-lights-out.png"
+    },
+    {
+      "step": 35,
+      "tap": "dialog[open] [data-no]",
+      "wait": 1,
+      "target": {
+        "text": "Cancel",
+        "x": 20,
+        "y": 626,
+        "w": 186,
+        "h": 44
+      },
+      "state": {
+        "open": [],
+        "focused": "div.body",
+        "scrollY": 1058,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) button.btn @105071ms",
+          "touchstart button.btn @105071ms",
+          "pointerup(touch) button.btn @105150ms",
+          "touchend button.btn @105151ms",
+          "focusin div.sheet__in @105157ms",
+          "click(mouse) button.btn @105157ms",
+          "focusin div.body @105556ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 36,
+      "js": "scrollTo(0,0);return {dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.getAttribute('aria-label')),focus:(document.activeElement.id||document.activeElement.className),toast:document.querySelector('#toast.is-on .toast__t')?.textContent||''}",
+      "js_result": {
+        "dialogs": [],
+        "focus": "body",
+        "toast": ""
+      },
+      "state": {
+        "open": [],
+        "focused": "div.body",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 38,
+      "js": "window.__tl=[];['touchstart','touchmove','touchend','touchcancel'].forEach(t=>document.addEventListener(t,e=>{const p=e.changedTouches[0];window.__tl.push([t,Math.round(p.clientX),Math.round(p.clientY),e.cancelable,e.defaultPrevented])},{capture:true,passive:true}));return true",
+      "wait": 0.3,
+      "js_result": true,
+      "state": {
+        "open": [],
+        "focused": "div.body",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 39,
+      "swipe": "#ribBox",
+      "dx": -240,
+      "shot": "01e-swiped-left",
+      "target": {
+        "text": "6:14 PM\n6a10a2p6p10p\nNow \u00b7 Dinner \u00b7 46 m",
+        "x": 17,
+        "y": 181,
+        "w": 386,
+        "h": 152
+      },
+      "state": {
+        "open": [],
+        "focused": "div.body",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #prev @109498ms",
+          "touchstart #prev @109498ms",
+          "pointerup(touch) #prev @111779ms",
+          "touchend #prev @111779ms",
+          "focusin div.body @111805ms"
+        ],
+        "title": "Your default day",
+        "pressed": [
+          "mD",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/01e-swiped-left.png"
+    },
+    {
+      "step": 40,
+      "js": "return {view:document.getElementById('mT').getAttribute('aria-pressed')==='true'?'My day':'Routine',scrollY:scrollY,main:document.querySelector('main').style.cssText,addB:Math.round(document.getElementById('addB').getBoundingClientRect().bottom)+'/'+innerHeight,touches:(window.__tl||[]).splice(0)}",
+      "js_result": {
+        "view": "Routine",
+        "scrollY": 0,
+        "main": "left: 0px;",
+        "addB": "726/746",
+        "touches": [
+          [
+            "touchstart",
+            330,
+            133,
+            false,
+            false
+          ],
+          [
+            "touchmove",
+            328,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            327,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            322,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            320,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            318,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            316,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            313,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            309,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            307,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            305,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            301,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            300,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            299,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            295,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            291,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            289,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            287,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            285,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            281,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            277,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            274,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            271,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            270,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            269,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            267,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            263,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            259,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            257,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            255,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            253,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            249,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            245,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            244,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            241,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            240,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            237,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            233,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            229,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            227,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            223,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            221,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            217,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            215,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            214,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            212,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            210,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            207,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            203,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            201,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            199,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            195,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            193,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            189,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            187,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            184,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            181,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            179,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            177,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            173,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            169,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            167,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            163,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            159,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            157,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            154,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            151,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            150,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            149,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            147,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            143,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            141,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            139,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            135,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            133,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            129,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            125,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            124,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            121,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            119,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            117,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            113,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            109,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            107,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            103,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            99,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            95,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            94,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            91,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            90,
+            133,
+            true,
+            false
+          ],
+          [
+            "touchend",
+            90,
+            133,
+            true,
+            false
+          ]
+        ]
+      },
+      "state": {
+        "open": [],
+        "focused": "div.body",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Your default day",
+        "pressed": [
+          "mD",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 41,
+      "swipe": "#ribBox",
+      "dx": 240,
+      "shot": "01f-swiped-right",
+      "target": {
+        "text": "6a10a2p6p10p\n16 h planned \u00b7 20 blocks\nTh",
+        "x": 17,
+        "y": 241,
+        "w": 386,
+        "h": 152
+      },
+      "state": {
+        "open": [],
+        "focused": "div.body",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) button @119182ms",
+          "touchstart button @119182ms",
+          "pointerup(touch) button @121475ms",
+          "touchend button @121476ms",
+          "focusin div.body @121534ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/01f-swiped-right.png"
+    },
+    {
+      "step": 42,
+      "js": "return {view:document.getElementById('mT').getAttribute('aria-pressed')==='true'?'My day':'Routine',scrollY:scrollY,main:document.querySelector('main').style.cssText,addB:Math.round(document.getElementById('addB').getBoundingClientRect().bottom)+'/'+innerHeight,touches:(window.__tl||[]).splice(0)}",
+      "js_result": {
+        "view": "My day",
+        "scrollY": 0,
+        "main": "left: 0px;",
+        "addB": "726/746",
+        "touches": [
+          [
+            "touchstart",
+            90,
+            193,
+            false,
+            false
+          ],
+          [
+            "touchmove",
+            92,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            93,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            95,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            98,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            100,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            102,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            104,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            107,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            111,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            113,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            117,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            123,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            127,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            129,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            131,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            133,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            135,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            139,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            141,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            146,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            149,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            150,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            151,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            155,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            159,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            161,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            165,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            167,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            171,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            173,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            176,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            178,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            179,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            181,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            185,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            189,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            193,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            195,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            199,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            203,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            206,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            209,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            211,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            215,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            219,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            223,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            227,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            231,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            235,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            236,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            238,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            239,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            241,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            245,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            249,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            251,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            253,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            257,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            261,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            263,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            265,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            266,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            269,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            270,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            271,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            275,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            279,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            281,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            283,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            285,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            289,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            293,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            295,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            296,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            299,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            300,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            301,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            305,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            307,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            311,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            315,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            319,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            323,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            325,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            328,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            329,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            330,
+            193,
+            true,
+            false
+          ],
+          [
+            "touchend",
+            330,
+            193,
+            true,
+            false
+          ]
+        ]
+      },
+      "state": {
+        "open": [],
+        "focused": "div.body",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 43,
+      "swipe": ".grid",
+      "dx": -240,
+      "shot": "01g-swiped-left-on-list",
+      "target": {
+        "text": "Schedule\n\nEarlier today \u00b7 15 blocks, 0 d",
+        "x": 17,
+        "y": 510,
+        "w": 386,
+        "h": 1287
+      },
+      "state": {
+        "open": [],
+        "focused": "div.body",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "focusin div.body @128378ms",
+          "pointerdown(touch) #aiCard @129210ms",
+          "touchstart #aiCard @129210ms",
+          "pointerup(touch) #aiCard @131485ms",
+          "touchend #aiCard @131485ms",
+          "focusin div.body @131536ms"
+        ],
+        "title": "Your default day",
+        "pressed": [
+          "mD",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/01g-swiped-left-on-list.png"
+    },
+    {
+      "step": 44,
+      "js": "return {view:document.getElementById('mT').getAttribute('aria-pressed')==='true'?'My day':'Routine',scrollY:scrollY,main:document.querySelector('main').style.cssText,addB:Math.round(document.getElementById('addB').getBoundingClientRect().bottom)+'/'+innerHeight,touches:(window.__tl||[]).splice(0)}",
+      "js_result": {
+        "view": "Routine",
+        "scrollY": 0,
+        "main": "left: 0px;",
+        "addB": "726/746",
+        "touches": [
+          [
+            "touchstart",
+            330,
+            462,
+            false,
+            false
+          ],
+          [
+            "touchmove",
+            328,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            327,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            325,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            322,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            320,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            318,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            316,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            313,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            311,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            309,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            307,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            305,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            303,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            301,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            300,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            299,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            297,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            295,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            293,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            291,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            289,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            287,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            285,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            283,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            281,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            279,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            277,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            275,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            274,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            272,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            271,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            270,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            269,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            267,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            265,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            263,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            261,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            259,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            257,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            255,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            253,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            251,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            249,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            247,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            245,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            244,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            242,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            241,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            240,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            239,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            237,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            235,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            233,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            231,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            229,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            227,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            225,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            223,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            221,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            219,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            217,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            215,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            214,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            212,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            211,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            210,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            209,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            207,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            205,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            203,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            201,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            199,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            197,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            195,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            193,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            191,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            189,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            187,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            185,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            184,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            182,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            181,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            180,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            179,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            177,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            175,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            173,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            171,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            169,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            167,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            165,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            163,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            161,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            159,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            157,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            155,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            154,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            152,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            151,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            150,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            149,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            147,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            145,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            143,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            141,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            139,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            137,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            135,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            133,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            131,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            129,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            127,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            125,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            124,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            122,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            121,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            120,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            119,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            117,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            115,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            113,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            111,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            109,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            107,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            105,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            103,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            101,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            99,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            97,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            95,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            94,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            92,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            91,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            90,
+            462,
+            true,
+            false
+          ],
+          [
+            "touchend",
+            90,
+            462,
+            true,
+            false
+          ]
+        ]
+      },
+      "state": {
+        "open": [],
+        "focused": "div.body",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Your default day",
+        "pressed": [
+          "mD",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 45,
+      "swipe": ".grid",
+      "dx": 240,
+      "target": {
+        "text": "Schedule\n6:00\nAM\nMorning Routine & Hydra",
+        "x": 17,
+        "y": 570,
+        "w": 386,
+        "h": 2814
+      },
+      "state": {
+        "open": [],
+        "focused": "div.body",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #aiGo @138225ms",
+          "touchstart #aiGo @138225ms",
+          "pointerup(touch) #aiGo @140485ms",
+          "touchend #aiGo @140485ms",
+          "focusin div.body @140546ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 46,
+      "js": "return {view:document.getElementById('mT').getAttribute('aria-pressed')==='true'?'My day':'Routine',scrollY:scrollY,main:document.querySelector('main').style.cssText,addB:Math.round(document.getElementById('addB').getBoundingClientRect().bottom)+'/'+innerHeight,touches:(window.__tl||[]).splice(0)}",
+      "js_result": {
+        "view": "My day",
+        "scrollY": 0,
+        "main": "left: 0px;",
+        "addB": "726/746",
+        "touches": [
+          [
+            "touchstart",
+            90,
+            522,
+            false,
+            false
+          ],
+          [
+            "touchmove",
+            92,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            93,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            95,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            98,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            100,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            102,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            104,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            107,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            117,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            120,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            121,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            123,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            125,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            127,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            129,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            131,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            133,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            135,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            137,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            139,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            141,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            143,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            145,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            146,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            148,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            149,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            150,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            151,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            153,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            155,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            157,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            159,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            161,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            163,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            165,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            167,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            169,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            171,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            173,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            175,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            176,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            178,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            179,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            180,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            181,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            183,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            185,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            187,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            189,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            191,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            193,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            195,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            199,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            201,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            203,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            205,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            206,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            208,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            209,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            210,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            211,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            215,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            217,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            219,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            221,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            223,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            225,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            227,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            229,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            231,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            233,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            235,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            236,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            238,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            239,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            240,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            241,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            243,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            245,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            247,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            249,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            251,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            253,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            255,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            257,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            259,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            261,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            263,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            265,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            266,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            268,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            270,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            271,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            273,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            275,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            277,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            279,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            283,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            285,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            287,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            289,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            291,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            293,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            295,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            296,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            299,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            300,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            301,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            303,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            305,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            309,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            311,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            313,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            315,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            317,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            319,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            321,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            323,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            325,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            326,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            328,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            329,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchmove",
+            330,
+            522,
+            true,
+            false
+          ],
+          [
+            "touchend",
+            330,
+            522,
+            true,
+            false
+          ]
+        ]
+      },
+      "state": {
+        "open": [],
+        "focused": "div.body",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 48,
+      "tap": "#themeB",
+      "shot": "01b-theme-flipped",
+      "target": {
+        "text": "Switch to dark mode",
+        "x": 263,
+        "y": 16,
+        "w": 40,
+        "h": 40
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) path @144849ms",
+          "touchstart path @144849ms",
+          "pointerup(touch) path @144927ms",
+          "touchend path @144927ms",
+          "click(mouse) path @144981ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/01b-theme-flipped.png"
+    },
+    {
+      "step": 49,
+      "js": "return {theme:document.documentElement.dataset.theme,saved:localStorage.getItem('planner-theme'),bg:getComputedStyle(document.body).backgroundColor,colorScheme:getComputedStyle(document.documentElement).colorScheme,themeColor:document.querySelector('meta[name=theme-color]').content,button:document.getElementById('themeB').getAttribute('aria-label')}",
+      "js_result": {
+        "theme": "dark",
+        "saved": "dark",
+        "bg": "rgb(15, 16, 18)",
+        "colorScheme": "dark",
+        "themeColor": "#0f1012",
+        "button": "Switch to dark mode"
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 50,
+      "js": "location.reload();return true",
+      "wait": 2.5,
+      "js_result": true,
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 51,
+      "js": "return {theme:document.documentElement.dataset.theme,saved:localStorage.getItem('planner-theme'),bg:getComputedStyle(document.body).backgroundColor,colorScheme:getComputedStyle(document.documentElement).colorScheme,themeColor:document.querySelector('meta[name=theme-color]').content,button:document.getElementById('themeB').getAttribute('aria-label')}",
+      "shot": "01c-theme-after-reload",
+      "js_result": {
+        "theme": "dark",
+        "saved": "dark",
+        "bg": "rgb(15, 16, 18)",
+        "colorScheme": "dark",
+        "themeColor": "#0f1012",
+        "button": "Switch to light mode"
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/01c-theme-after-reload.png"
+    },
+    {
+      "step": 52,
+      "tap": "#themeB",
+      "shot": "01d-theme-back-to-system",
+      "target": {
+        "text": "Switch to light mode",
+        "x": 263,
+        "y": 16,
+        "w": 40,
+        "h": 40
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) svg @4636ms",
+          "touchstart svg @4636ms",
+          "pointerup(touch) svg @4698ms",
+          "touchend svg @4698ms",
+          "click(mouse) svg @4725ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/01d-theme-back-to-system.png"
+    },
+    {
+      "step": 53,
+      "js": "return {theme:document.documentElement.dataset.theme,saved:localStorage.getItem('planner-theme'),bg:getComputedStyle(document.body).backgroundColor,colorScheme:getComputedStyle(document.documentElement).colorScheme,themeColor:document.querySelector('meta[name=theme-color]').content,button:document.getElementById('themeB').getAttribute('aria-label')}",
+      "js_result": {
+        "theme": "light",
+        "saved": null,
+        "bg": "rgb(255, 255, 255)",
+        "colorScheme": "light",
+        "themeColor": "#ffffff",
+        "button": "Switch to light mode"
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 54,
+      "tap": "#list .body[data-id]",
+      "shot": "02-editor-open",
+      "target": {
+        "text": "Dinner\n6:00 PM until 7:00 PM \u00b7 1 h\u00a0\u00b7 Hea",
+        "x": 92,
+        "y": 313,
+        "w": 263,
+        "h": 119
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": "dlg",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) div.meta @9662ms",
+          "touchstart div.meta @9662ms",
+          "pointerup(touch) div.meta @9743ms",
+          "touchend div.meta @9743ms",
+          "focusin div.body @9746ms",
+          "click(mouse) div.meta @9749ms",
+          "focusin #dlg @9757ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/02-editor-open.png"
+    },
+    {
+      "step": 55,
+      "tap": "#dX",
+      "shot": "03-editor-closed",
+      "target": {
+        "text": "Close",
+        "x": 366,
+        "y": 138,
+        "w": 44,
+        "h": 44
+      },
+      "state": {
+        "open": [],
+        "focused": "div.body",
+        "scrollY": 502,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) path @13146ms",
+          "touchstart path @13146ms",
+          "pointerup(touch) path @13215ms",
+          "touchend path @13215ms",
+          "click(mouse) path @13222ms",
+          "focusin div.body @13609ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/03-editor-closed.png"
+    },
+    {
+      "step": 56,
+      "tap": "#list [data-ck]",
+      "shot": "04-block-checked",
+      "target": {
+        "text": "Done: Dinner, 6:00 PM",
+        "x": 359,
+        "y": 313,
+        "w": 44,
+        "h": 44
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 502,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) svg @17040ms",
+          "touchstart svg @17041ms",
+          "pointerup(touch) svg @17107ms",
+          "touchend svg @17107ms",
+          "click(mouse) svg @17141ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/04-block-checked.png"
+    },
+    {
+      "step": 57,
+      "tap": "#menuB",
+      "shot": "05-menu-open",
+      "target": {
+        "text": "More actions",
+        "x": 363,
+        "y": 16,
+        "w": 40,
+        "h": 40
+      },
+      "state": {
+        "open": [
+          "menu"
+        ],
+        "focused": "undoM",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) circle @21850ms",
+          "touchstart circle @21850ms",
+          "pointerup(touch) circle @21910ms",
+          "touchend circle @21910ms",
+          "click(mouse) circle @21914ms",
+          "focusin div.sheet__in @21916ms",
+          "focusin #undoM @21916ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/05-menu-open.png"
+    },
+    {
+      "step": 58,
+      "tap": "#menu [data-close]",
+      "shot": "06-menu-closed",
+      "target": {
+        "text": "Cancel",
+        "x": 20,
+        "y": 626,
+        "w": 380,
+        "h": 44
+      },
+      "state": {
+        "open": [],
+        "focused": "menuB",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) button.btn @25498ms",
+          "touchstart button.btn @25498ms",
+          "pointerup(touch) button.btn @25563ms",
+          "touchend button.btn @25563ms",
+          "focusin div.sheet__in @25570ms",
+          "click(mouse) button.btn @25571ms",
+          "focusin #menuB @25959ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/06-menu-closed.png"
+    },
+    {
+      "step": 59,
+      "tap": "#mD",
+      "shot": "07-routine-view",
+      "target": {
+        "text": "Routine",
+        "x": 106,
+        "y": 112,
+        "w": 86,
+        "h": 34
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #mD @29363ms",
+          "touchstart #mD @29363ms",
+          "pointerup(touch) #mD @29443ms",
+          "touchend #mD @29443ms",
+          "click(mouse) #mD @29446ms"
+        ],
+        "title": "Your default day",
+        "pressed": [
+          "mD",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/07-routine-view.png"
+    },
+    {
+      "step": 60,
+      "tap": "#mT",
+      "target": {
+        "text": "My day",
+        "x": 20,
+        "y": 112,
+        "w": 85,
+        "h": 34
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #mT @35663ms",
+          "touchstart #mT @35663ms",
+          "pointerup(touch) #mT @35727ms",
+          "touchend #mT @35727ms",
+          "click(mouse) #mT @35744ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 61,
+      "tap": "#next",
+      "shot": "08-next-day",
+      "target": {
+        "text": "Next day",
+        "x": 366,
+        "y": 112,
+        "w": 34,
+        "h": 34
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) svg @38976ms",
+          "touchstart svg @38976ms",
+          "pointerup(touch) svg @39052ms",
+          "touchend svg @39052ms",
+          "click(mouse) svg @39061ms"
+        ],
+        "title": "Monday, Dec 7",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/08-next-day.png"
+    },
+    {
+      "step": 62,
+      "tap": "#prev",
+      "target": {
+        "text": "Previous day",
+        "x": 330,
+        "y": 112,
+        "w": 34,
+        "h": 34
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) svg @45804ms",
+          "touchstart svg @45804ms",
+          "pointerup(touch) svg @45877ms",
+          "touchend svg @45877ms",
+          "click(mouse) svg @45878ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 64,
+      "tap": "#addB",
+      "shot": "09a-add-menu",
+      "target": {
+        "text": "Add a block",
+        "x": 248,
+        "y": 670,
+        "w": 155,
+        "h": 56
+      },
+      "state": {
+        "open": [
+          "addM"
+        ],
+        "focused": "button.addm__i ",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) span @48724ms",
+          "touchstart span @48724ms",
+          "pointerup(touch) span @48794ms",
+          "touchend span @48794ms",
+          "click(mouse) span @48800ms",
+          "focusin button.addm__i @48809ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/09a-add-menu.png"
+    },
+    {
+      "step": 65,
+      "js": "return {open:document.getElementById('addM').open,items:[...document.querySelectorAll('#addML .addm__i')].map(x=>x.textContent.trim())}",
+      "js_result": {
+        "open": true,
+        "items": [
+          "Health & Routine",
+          "Meetings & Admin",
+          "Personal & Rest",
+          "Buffer / Open",
+          "Deep Work",
+          "Work",
+          "Study",
+          "Commute",
+          "Trip",
+          "Something else"
+        ]
+      },
+      "state": {
+        "open": [
+          "addM"
+        ],
+        "focused": "button.addm__i ",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 66,
+      "tap": "#addML .addm__i",
+      "shot": "09-add-block",
+      "target": {
+        "text": "Health & Routine",
+        "x": 223,
+        "y": 608,
+        "w": 176,
+        "h": 46
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": "dlg",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) button.addm__i @54968ms",
+          "touchstart button.addm__i @54968ms",
+          "pointerup(touch) button.addm__i @55027ms",
+          "touchend button.addm__i @55027ms",
+          "focusin #addM @55037ms",
+          "click(mouse) button.addm__i @55043ms",
+          "focusin #dlg @55062ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/09-add-block.png"
+    },
+    {
+      "step": 67,
+      "js": "return {open:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),category:document.querySelector('#fC').textContent.trim(),placeholder:document.getElementById('fA').placeholder}",
+      "js_result": {
+        "open": [
+          "ov"
+        ],
+        "category": "Health & Routine",
+        "placeholder": "Health & Routine"
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": "dlg",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 68,
+      "note": "Sheet vs keyboard: the sheet should reach the bottom of the screen (sheetBottom = innerHeight), its top stay inside the visible area (sheetTop >= vvTop), the page not scroll (scrollY 0) and the focused field sit above the keyboard (focusedBottom <= vvTop+vvHeight).",
+      "js": "var d=document.getElementById('ov'),r=d.getBoundingClientRect(),v=visualViewport,a=document.activeElement,ar=a&&a.getBoundingClientRect();return {scrollY:Math.round(scrollY),innerHeight:innerHeight,vvTop:Math.round(v.offsetTop),vvHeight:Math.round(v.height),kb:getComputedStyle(document.documentElement).getPropertyValue('--kb'),sheetTop:Math.round(r.top),sheetBottom:Math.round(r.bottom),sheetScroll:d.scrollTop+'/'+(d.scrollHeight-d.clientHeight),focused:a&&a.id,focusedBottom:ar&&Math.round(ar.bottom)}",
+      "js_result": {
+        "scrollY": 0,
+        "innerHeight": 746,
+        "vvTop": 0,
+        "vvHeight": 746,
+        "kb": "0px",
+        "sheetTop": 55,
+        "sheetBottom": 746,
+        "sheetScroll": "0/0",
+        "focused": "dlg",
+        "focusedBottom": 746
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": "dlg",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 69,
+      "tap": "#fA",
+      "shot": "09b-tapped-activity",
+      "wait": 1.5,
+      "target": {
+        "text": "",
+        "x": 20,
+        "y": 228,
+        "w": 380,
+        "h": 44
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": "fA",
+        "scrollY": 0,
+        "vv": 426,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #fA @62083ms",
+          "touchstart #fA @62083ms",
+          "pointerup(touch) #fA @62145ms",
+          "touchend #fA @62145ms",
+          "focusin #fA @62222ms",
+          "click(mouse) #fA @62225ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/09b-tapped-activity.png"
+    },
+    {
+      "step": 70,
+      "js": "var d=document.getElementById('ov'),r=d.getBoundingClientRect(),v=visualViewport,a=document.activeElement,ar=a&&a.getBoundingClientRect();return {scrollY:Math.round(scrollY),innerHeight:innerHeight,vvTop:Math.round(v.offsetTop),vvHeight:Math.round(v.height),kb:getComputedStyle(document.documentElement).getPropertyValue('--kb'),sheetTop:Math.round(r.top),sheetBottom:Math.round(r.bottom),sheetScroll:d.scrollTop+'/'+(d.scrollHeight-d.clientHeight),focused:a&&a.id,focusedBottom:ar&&Math.round(ar.bottom)}",
+      "js_result": {
+        "scrollY": 0,
+        "innerHeight": 709,
+        "vvTop": 37,
+        "vvHeight": 426,
+        "kb": "283px",
+        "sheetTop": 61,
+        "sheetBottom": 746,
+        "sheetScroll": "0/233",
+        "focused": "fA",
+        "focusedBottom": 278
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": "fA",
+        "scrollY": 0,
+        "vv": 426,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 71,
+      "type": "#fA",
+      "text": "Test block",
+      "shot": "10-typed-with-keyboard",
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": "fA",
+        "scrollY": 0,
+        "vv": 426,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/10-typed-with-keyboard.png"
+    },
+    {
+      "step": 72,
+      "note": "Sheet vs keyboard: the sheet should reach the bottom of the screen (sheetBottom = innerHeight), its top stay inside the visible area (sheetTop >= vvTop), the page not scroll (scrollY 0) and the focused field sit above the keyboard (focusedBottom <= vvTop+vvHeight).",
+      "js": "var d=document.getElementById('ov'),r=d.getBoundingClientRect(),v=visualViewport,a=document.activeElement,ar=a&&a.getBoundingClientRect();return {scrollY:Math.round(scrollY),innerHeight:innerHeight,vvTop:Math.round(v.offsetTop),vvHeight:Math.round(v.height),kb:getComputedStyle(document.documentElement).getPropertyValue('--kb'),sheetTop:Math.round(r.top),sheetBottom:Math.round(r.bottom),sheetScroll:d.scrollTop+'/'+(d.scrollHeight-d.clientHeight),focused:a&&a.id,focusedBottom:ar&&Math.round(ar.bottom)}",
+      "js_result": {
+        "scrollY": 0,
+        "innerHeight": 706,
+        "vvTop": 40,
+        "vvHeight": 426,
+        "kb": "280px",
+        "sheetTop": 64,
+        "sheetBottom": 746,
+        "sheetScroll": "0/233",
+        "focused": "fA",
+        "focusedBottom": 281
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": "fA",
+        "scrollY": 0,
+        "vv": 426,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 73,
+      "note": "With the keyboard up, Add must scroll to just above the keyboard (saveBottom <= visible bottom), not under the bar above it.",
+      "js": "var b=document.getElementById('dSave');b.scrollIntoView({block:'nearest'});var r=b.getBoundingClientRect(),v=visualViewport;return {saveTop:Math.round(r.top),saveBottom:Math.round(r.bottom),visibleBottom:Math.round(v.offsetTop+v.height),kb:getComputedStyle(document.documentElement).getPropertyValue('--kb')}",
+      "wait": 0.6,
+      "js_result": {
+        "saveTop": 410,
+        "saveBottom": 454,
+        "visibleBottom": 466,
+        "kb": "280px"
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": "fA",
+        "scrollY": 0,
+        "vv": 426,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 74,
+      "tap": "#dSave",
+      "shot": "11-saved",
+      "target": {
+        "text": "Add",
+        "x": 337,
+        "y": 410,
+        "w": 63,
+        "h": 44
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #fBothL @88718ms",
+          "touchstart #fBothL @88719ms",
+          "pointerup(touch) #fBothL @88793ms",
+          "touchend #fBothL @88793ms",
+          "focusin #dlg @88798ms",
+          "click(mouse) #dSave @88799ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/11-saved.png"
+    },
+    {
+      "step": 75,
+      "js": "return {open:[...document.querySelectorAll('dialog[open]')].map(d=>d.id)}",
+      "js_result": {
+        "open": []
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 77,
+      "js": "scrollTo(0,300);return Math.round(scrollY)",
+      "wait": 0.6,
+      "js_result": 300,
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 300,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 78,
+      "tap": "#list .body[data-id]",
+      "shot": "12-editor-open-scrolled",
+      "target": {
+        "text": "Dinner\n6:00 PM until 7:00 PM \u00b7 1 h\u00a0\u00b7 Hea",
+        "x": 92,
+        "y": 344,
+        "w": 263,
+        "h": 119
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": "dlg",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) div.meta @95429ms",
+          "touchstart div.meta @95429ms",
+          "pointerup(touch) div.meta @95493ms",
+          "touchend div.meta @95493ms",
+          "focusin div.body @95495ms",
+          "click(mouse) div.meta @95495ms",
+          "focusin #dlg @95499ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/12-editor-open-scrolled.png"
+    },
+    {
+      "step": 79,
+      "js": "return {scrollY:Math.round(scrollY),bodyTop:document.body.style.top,open:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),sheetTop:Math.round(document.querySelector('#ov').getBoundingClientRect().top)}",
+      "js_result": {
+        "scrollY": 0,
+        "bodyTop": "-300px",
+        "open": [
+          "ov"
+        ],
+        "sheetTop": 111
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": "dlg",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 80,
+      "type": "#fA",
+      "text": " x",
+      "shot": "13-typing",
+      "ok": false,
+      "error": "Message: The calibration overlay has not observed this tap yet",
+      "screenshot": "ios-results/13-typing.png"
+    },
+    {
+      "step": 81,
+      "note": "Sheet vs keyboard: the sheet should reach the bottom of the screen (sheetBottom = innerHeight), its top stay inside the visible area (sheetTop >= vvTop), the page not scroll (scrollY 0) and the focused field sit above the keyboard (focusedBottom <= vvTop+vvHeight).",
+      "js": "var d=document.getElementById('ov'),r=d.getBoundingClientRect(),v=visualViewport,a=document.activeElement,ar=a&&a.getBoundingClientRect();return {scrollY:Math.round(scrollY),innerHeight:innerHeight,vvTop:Math.round(v.offsetTop),vvHeight:Math.round(v.height),kb:getComputedStyle(document.documentElement).getPropertyValue('--kb'),sheetTop:Math.round(r.top),sheetBottom:Math.round(r.bottom),sheetScroll:d.scrollTop+'/'+(d.scrollHeight-d.clientHeight),focused:a&&a.id,focusedBottom:ar&&Math.round(ar.bottom)}",
+      "js_result": {
+        "scrollY": 0,
+        "innerHeight": 746,
+        "vvTop": 0,
+        "vvHeight": 746,
+        "kb": "0px",
+        "sheetTop": 111,
+        "sheetBottom": 746,
+        "sheetScroll": "0/0",
+        "focused": "dlg",
+        "focusedBottom": 746
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": "dlg",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #fDur @101077ms",
+          "touchstart #fDur @101077ms",
+          "pointerup(touch) #fDur @101145ms",
+          "touchend #fDur @101145ms",
+          "click(mouse) #fDur @101179ms",
+          "pointerdown(touch) #fDur @103162ms",
+          "touchstart #fDur @103162ms",
+          "pointerup(touch) #fDur @103225ms",
+          "touchend #fDur @103225ms",
+          "click(mouse) #fDur @103261ms",
+          "pointerdown(touch) #fDur @105449ms",
+          "touchstart #fDur @105449ms",
+          "pointerup(touch) #fDur @105511ms",
+          "touchend #fDur @105511ms",
+          "click(mouse) #fDur @105545ms",
+          "pointerdown(touch) #fDur @107644ms",
+          "touchstart #fDur @107644ms",
+          "pointerup(touch) #fDur @107710ms",
+          "touchend #fDur @107710ms",
+          "click(mouse) #fDur @107743ms",
+          "pointerdown(touch) #fDur @109744ms",
+          "touchstart #fDur @109744ms",
+          "pointerup(touch) #fDur @109812ms",
+          "touchend #fDur @109812ms",
+          "click(mouse) #fDur @109845ms",
+          "pointerdown(touch) #fDur @111879ms",
+          "touchstart #fDur @111879ms",
+          "pointerup(touch) #fDur @111960ms",
+          "touchend #fDur @111960ms",
+          "click(mouse) #fDur @111996ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 82,
+      "js": "document.activeElement.blur();return {scrollY:Math.round(scrollY),bodyTop:document.body.style.top,open:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),sheetTop:Math.round(document.querySelector('#ov').getBoundingClientRect().top)}",
+      "wait": 1.5,
+      "shot": "14-keyboard-closed",
+      "js_result": {
+        "scrollY": 0,
+        "bodyTop": "-300px",
+        "open": [
+          "ov"
+        ],
+        "sheetTop": 111
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/14-keyboard-closed.png"
+    },
+    {
+      "step": 83,
+      "swipe": "#ov .sheet__hd",
+      "dy": -250,
+      "shot": "15-after-swipe-up",
+      "target": {
+        "text": "Change this block\n6:00 PM to 7:00 PM, to",
+        "x": 20,
+        "y": 144,
+        "w": 380,
+        "h": 44
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #ov @119372ms",
+          "touchstart #ov @119372ms",
+          "pointerup(touch) #ov @121626ms",
+          "touchend #ov @121626ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/15-after-swipe-up.png"
+    },
+    {
+      "step": 84,
+      "js": "return {scrollY:Math.round(scrollY),bodyTop:document.body.style.top,open:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),sheetTop:Math.round(document.querySelector('#ov').getBoundingClientRect().top)}",
+      "js_result": {
+        "scrollY": 0,
+        "bodyTop": "-300px",
+        "open": [
+          "ov"
+        ],
+        "sheetTop": 111
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 85,
+      "swipe": "#ov .sheet__hd",
+      "dy": 60,
+      "wait": 0.3,
+      "shot": "16-mid-small-swipe",
+      "target": {
+        "text": "Change this block\n6:00 PM to 7:00 PM, to",
+        "x": 20,
+        "y": 144,
+        "w": 380,
+        "h": 44
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #ov @126614ms",
+          "touchstart #ov @126614ms",
+          "pointerup(touch) #ov @128876ms",
+          "touchend #ov @128876ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/16-mid-small-swipe.png"
+    },
+    {
+      "step": 86,
+      "js": "return {scrollY:Math.round(scrollY),bodyTop:document.body.style.top,open:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),sheetTop:Math.round(document.querySelector('#ov').getBoundingClientRect().top)}",
+      "js_result": {
+        "scrollY": 0,
+        "bodyTop": "-300px",
+        "open": [
+          "ov"
+        ],
+        "sheetTop": 111
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 87,
+      "swipe": "#ov .sheet__hd",
+      "dy": 450,
+      "shot": "17-swiped-down-closed",
+      "target": {
+        "text": "Change this block\n6:00 PM to 7:00 PM, to",
+        "x": 20,
+        "y": 144,
+        "w": 380,
+        "h": 44
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #ov @134587ms",
+          "touchstart #ov @134588ms",
+          "pointerup(touch) #ov @136846ms",
+          "touchend #ov @136847ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/17-swiped-down-closed.png"
+    },
+    {
+      "step": 88,
+      "js": "return {scrollY:Math.round(scrollY),bodyTop:document.body.style.top,open:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),sheetTop:Math.round(document.querySelector('#ov').getBoundingClientRect().top)}",
+      "js_result": {
+        "scrollY": 0,
+        "bodyTop": "-300px",
+        "open": [
+          "ov"
+        ],
+        "sheetTop": 111
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 90,
+      "js": "scrollTo(0,0);return true",
+      "wait": 0.8,
+      "js_result": true,
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 91,
+      "js": "var b=document.getElementById('addB'),r=b.getBoundingClientRect(),v=visualViewport;return {y:scrollY,mini:b.classList.contains('is-mini'),width:Math.round(r.width),bottom:Math.round(r.bottom),innerHeight:innerHeight,vvHeight:Math.round(v.height),vvTop:Math.round(v.offsetTop)}",
+      "shot": "fab-1-top",
+      "js_result": {
+        "y": 0,
+        "mini": true,
+        "width": 56,
+        "bottom": 726,
+        "innerHeight": 746,
+        "vvHeight": 746,
+        "vvTop": 0
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/fab-1-top.png"
+    },
+    {
+      "step": 92,
+      "js": "scrollTo(0,600);return true",
+      "wait": 0.8,
+      "js_result": true,
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 93,
+      "js": "var b=document.getElementById('addB'),r=b.getBoundingClientRect(),v=visualViewport;return {y:scrollY,mini:b.classList.contains('is-mini'),width:Math.round(r.width),bottom:Math.round(r.bottom),innerHeight:innerHeight,vvHeight:Math.round(v.height),vvTop:Math.round(v.offsetTop)}",
+      "shot": "fab-2-scrolled",
+      "js_result": {
+        "y": 0,
+        "mini": true,
+        "width": 56,
+        "bottom": 726,
+        "innerHeight": 746,
+        "vvHeight": 746,
+        "vvTop": 0
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/fab-2-scrolled.png"
+    },
+    {
+      "step": 94,
+      "js": "scrollTo(0,1e6);return true",
+      "wait": 1.2,
+      "js_result": true,
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 95,
+      "js": "var b=document.getElementById('addB'),r=b.getBoundingClientRect(),v=visualViewport;return {y:scrollY,mini:b.classList.contains('is-mini'),width:Math.round(r.width),bottom:Math.round(r.bottom),innerHeight:innerHeight,vvHeight:Math.round(v.height),vvTop:Math.round(v.offsetTop)}",
+      "shot": "fab-3-bottom",
+      "js_result": {
+        "y": 0,
+        "mini": true,
+        "width": 56,
+        "bottom": 726,
+        "innerHeight": 746,
+        "vvHeight": 746,
+        "vvTop": 0
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/fab-3-bottom.png"
+    },
+    {
+      "step": 96,
+      "tap": "#addB",
+      "wait": 1.0,
+      "target": {
+        "text": "Add a block",
+        "x": 347,
+        "y": 670,
+        "w": 56,
+        "h": 56
+      },
+      "ok": false,
+      "error": "Message: The calibration overlay has not observed this tap yet"
+    },
+    {
+      "step": 97,
+      "tap": "#addMX",
+      "wait": 0.8,
+      "ok": false,
+      "error": "no visible match for #addMX (1 hidden)"
+    },
+    {
+      "step": 98,
+      "js": "return {menuOpen:document.getElementById('addM').open}",
+      "js_result": {
+        "menuOpen": false
+      },
+      "state": {
+        "open": [
+          "ov"
+        ],
+        "focused": null,
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #fDur @154577ms",
+          "touchstart #fDur @154578ms",
+          "pointerup(touch) #fDur @154625ms",
+          "touchend #fDur @154625ms",
+          "click(mouse) #fDur @154661ms",
+          "pointerdown(touch) #fDur @156677ms",
+          "touchstart #fDur @156677ms",
+          "pointerup(touch) #fDur @156759ms",
+          "touchend #fDur @156759ms",
+          "click(mouse) #fDur @156794ms",
+          "pointerdown(touch) #fDur @159140ms",
+          "touchstart #fDur @159140ms",
+          "pointerup(touch) #fDur @159194ms",
+          "touchend #fDur @159194ms",
+          "click(mouse) #fDur @159235ms",
+          "pointerdown(touch) #fDur @161805ms",
+          "touchstart #fDur @161805ms",
+          "pointerup(touch) #fDur @161860ms",
+          "touchend #fDur @161860ms",
+          "click(mouse) #fDur @161895ms",
+          "pointerdown(touch) #fDur @164011ms",
+          "touchstart #fDur @164011ms",
+          "pointerup(touch) #fDur @164076ms",
+          "touchend #fDur @164076ms",
+          "click(mouse) #fDur @164110ms",
+          "pointerdown(touch) #fDur @166428ms",
+          "touchstart #fDur @166428ms",
+          "pointerup(touch) #fDur @166496ms",
+          "touchend #fDur @166496ms",
+          "click(mouse) #fDur @166534ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 99,
+      "tap": "#addB",
+      "wait": 1.0,
+      "target": {
+        "text": "Add a block",
+        "x": 347,
+        "y": 670,
+        "w": 56,
+        "h": 56
+      },
+      "ok": false,
+      "error": "Message: The calibration overlay has not observed this tap yet"
+    },
+    {
+      "step": 100,
+      "tap": "#addML .addm__i",
+      "wait": 1.2,
+      "ok": false,
+      "error": "no visible match for #addML .addm__i (10 hidden)"
+    },
+    {
+      "step": 101,
+      "js": "document.getElementById('dX').click();return true",
+      "wait": 1.2,
+      "js_result": true,
+      "state": {
+        "open": [],
+        "focused": "div.body",
+        "scrollY": 300,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #fDur @170539ms",
+          "touchstart #fDur @170539ms",
+          "pointerup(touch) #fDur @170609ms",
+          "touchend #fDur @170609ms",
+          "click(mouse) #fDur @170645ms",
+          "pointerdown(touch) #fDur @172694ms",
+          "touchstart #fDur @172694ms",
+          "pointerup(touch) #fDur @172759ms",
+          "touchend #fDur @172759ms",
+          "click(mouse) #fDur @172792ms",
+          "pointerdown(touch) #fDur @175011ms",
+          "touchstart #fDur @175011ms",
+          "pointerup(touch) #fDur @175076ms",
+          "touchend #fDur @175076ms",
+          "click(mouse) #fDur @175110ms",
+          "pointerdown(touch) #fDur @177414ms",
+          "touchstart #fDur @177414ms",
+          "pointerup(touch) #fDur @177475ms",
+          "touchend #fDur @177476ms",
+          "click(mouse) #fDur @177512ms",
+          "pointerdown(touch) #fDur @179544ms",
+          "touchstart #fDur @179544ms",
+          "pointerup(touch) #fDur @179609ms",
+          "touchend #fDur @179609ms",
+          "click(mouse) #fDur @179643ms",
+          "pointerdown(touch) #fDur @181627ms",
+          "touchstart #fDur @181627ms",
+          "pointerup(touch) #fDur @181693ms",
+          "touchend #fDur @181693ms",
+          "click(mouse) #fDur @181727ms",
+          "click #dX @183004ms",
+          "focusin div.body @183339ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 102,
+      "js": "var b=document.getElementById('addB'),r=b.getBoundingClientRect(),v=visualViewport;return {y:scrollY,mini:b.classList.contains('is-mini'),width:Math.round(r.width),bottom:Math.round(r.bottom),innerHeight:innerHeight,vvHeight:Math.round(v.height),vvTop:Math.round(v.offsetTop)}",
+      "shot": "fab-4-after-sheet",
+      "js_result": {
+        "y": 300,
+        "mini": true,
+        "width": 56,
+        "bottom": 726,
+        "innerHeight": 746,
+        "vvHeight": 746,
+        "vvTop": 0
+      },
+      "state": {
+        "open": [],
+        "focused": "div.body",
+        "scrollY": 300,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/fab-4-after-sheet.png"
+    },
+    {
+      "step": 103,
+      "js": "scrollTo(0,0);return true",
+      "wait": 0.8,
+      "js_result": true,
+      "state": {
+        "open": [],
+        "focused": "div.body",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 105,
+      "js": "const f0=window.fetch;window.fetch=(u,o)=>{u=String(u);if(u.includes('routes.googleapis'))return Promise.resolve(new Response(JSON.stringify({routes:[{duration:'1380s'}]})));if(u.includes('places.googleapis'))return Promise.resolve(new Response(JSON.stringify({suggestions:[{placePrediction:{placeId:'ios-dentist',text:{text:'Test Dentist'},structuredFormat:{mainText:{text:'Test Dentist'},secondaryText:{text:'1 Main St'}}}}]})));return f0(u,o)};const s=window.planner.state();if(!s.home){s.home={l:'Test Home',lp:'ios-home'}}return true",
+      "wait": 0.3,
+      "js_result": true,
+      "state": {
+        "open": [],
+        "focused": "div.body",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 106,
+      "js": "scrollTo(0,0);return true",
+      "wait": 0.5,
+      "js_result": true,
+      "state": {
+        "open": [],
+        "focused": "div.body",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 107,
+      "tap": "#addB",
+      "wait": 0.8,
+      "target": {
+        "text": "Add a block",
+        "x": 248,
+        "y": 670,
+        "w": 155,
+        "h": 56
+      },
+      "state": {
+        "open": [
+          "addM"
+        ],
+        "focused": "button.addm__i ",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) span @190877ms",
+          "touchstart span @190877ms",
+          "pointerup(touch) span @190946ms",
+          "touchend span @190946ms",
+          "click(mouse) span @190956ms",
+          "focusin #addMX @190970ms",
+          "focusin button.addm__i @190990ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 108,
+      "tap": ".addm__i[data-k=\"trip\"]",
+      "shot": "30-trip-sheet",
+      "target": {
+        "text": "Trip",
+        "x": 315,
+        "y": 176,
+        "w": 84,
+        "h": 46
+      },
+      "state": {
+        "open": [
+          "sheet trip"
+        ],
+        "focused": "div.sheet__in",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) button.addm__i @193766ms",
+          "touchstart button.addm__i @193766ms",
+          "pointerup(touch) button.addm__i @193843ms",
+          "touchend button.addm__i @193843ms",
+          "focusin #addM @193845ms",
+          "click(mouse) button.addm__i @193845ms",
+          "focusin div.sheet__in @193864ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/30-trip-sheet.png"
+    },
+    {
+      "step": 109,
+      "tap": "#trP",
+      "wait": 0.8,
+      "target": {
+        "text": "Where are you going?",
+        "x": 20,
+        "y": 274,
+        "w": 380,
+        "h": 44
+      },
+      "ok": false,
+      "error": "Message: The calibration overlay has not observed this tap yet"
+    },
+    {
+      "step": 110,
+      "type": "dialog[open] .plq input",
+      "text": "dent",
+      "wait": 1.2,
+      "ok": false,
+      "error": "no visible match for dialog[open] .plq input (0 hidden)"
+    },
+    {
+      "step": 111,
+      "tap": "dialog[open] .lb__opt",
+      "wait": 1.5,
+      "shot": "31-trip-place",
+      "ok": false,
+      "error": "no visible match for dialog[open] .lb__opt (0 hidden)",
+      "screenshot": "ios-results/31-trip-place.png"
+    },
+    {
+      "step": 112,
+      "js": "const d=document.querySelector('dialog.trip');return {open:!!d,opts:d?[...d.querySelectorAll('.trip__opt[data-s]')].map(x=>x.innerText.replace(/\\s+/g,' ')):null,status:d?d.querySelector('#trT').innerText:null,addDisabled:d?d.querySelector('#trOK').disabled:null,vvh:visualViewport.height,scrollY}",
+      "js_result": {
+        "open": true,
+        "opts": [],
+        "status": "Pick where you're going and the planner finds a time.",
+        "addDisabled": true,
+        "vvh": 746,
+        "scrollY": 0
+      },
+      "state": {
+        "open": [
+          "sheet trip"
+        ],
+        "focused": "div.sheet__in",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) div.sheet__in @197759ms",
+          "touchstart div.sheet__in @197759ms",
+          "pointerup(touch) div.sheet__in @197845ms",
+          "touchend div.sheet__in @197845ms",
+          "click(mouse) div.sheet__in @197884ms",
+          "pointerdown(touch) div.sheet__in @199911ms",
+          "touchstart div.sheet__in @199911ms",
+          "pointerup(touch) div.sheet__in @199976ms",
+          "touchend div.sheet__in @199976ms",
+          "click(mouse) div.sheet__in @200009ms",
+          "pointerdown(touch) div.sheet__in @202061ms",
+          "touchstart div.sheet__in @202061ms",
+          "pointerup(touch) div.sheet__in @202143ms",
+          "touchend div.sheet__in @202143ms",
+          "click(mouse) div.sheet__in @202178ms",
+          "pointerdown(touch) div.sheet__in @204211ms",
+          "touchstart div.sheet__in @204211ms",
+          "pointerup(touch) div.sheet__in @204276ms",
+          "touchend div.sheet__in @204276ms",
+          "click(mouse) div.sheet__in @204310ms",
+          "pointerdown(touch) div.sheet__in @206361ms",
+          "touchstart div.sheet__in @206361ms",
+          "pointerup(touch) div.sheet__in @206426ms",
+          "touchend div.sheet__in @206426ms",
+          "click(mouse) div.sheet__in @206460ms",
+          "pointerdown(touch) div.sheet__in @208744ms",
+          "touchstart div.sheet__in @208744ms",
+          "pointerup(touch) div.sheet__in @208809ms",
+          "touchend div.sheet__in @208809ms",
+          "click(mouse) div.sheet__in @208843ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 113,
+      "tap": "[data-st=\"1\"]",
+      "wait": 0.6,
+      "target": {
+        "text": "15 minutes more",
+        "x": 356,
+        "y": 334,
+        "w": 44,
+        "h": 44
+      },
+      "state": {
+        "open": [
+          "sheet trip"
+        ],
+        "focused": "div.sheet__in",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) path @213580ms",
+          "touchstart path @213580ms",
+          "pointerup(touch) path @213646ms",
+          "touchend path @213646ms",
+          "click(mouse) path @213650ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 114,
+      "js": "const d=document.querySelector('dialog.trip');d.scrollTop=1e4;return d.scrollTop",
+      "wait": 0.5,
+      "shot": "32-trip-times",
+      "js_result": 0,
+      "state": {
+        "open": [
+          "sheet trip"
+        ],
+        "focused": "div.sheet__in",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/32-trip-times.png"
+    },
+    {
+      "step": 115,
+      "tap": "#trOK",
+      "wait": 1.5,
+      "shot": "33-trip-added",
+      "target": {
+        "text": "Add trip",
+        "x": 214,
+        "y": 626,
+        "w": 186,
+        "h": 44
+      },
+      "state": {
+        "open": [
+          "sheet trip"
+        ],
+        "focused": "div.sheet__in",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) div.sheet__ft @217406ms",
+          "touchstart div.sheet__ft @217406ms",
+          "pointerup(touch) div.sheet__ft @217476ms",
+          "touchend div.sheet__ft @217476ms",
+          "click(mouse) div.sheet__ft @217514ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/33-trip-added.png"
+    },
+    {
+      "step": 116,
+      "js": "const k=Object.keys(window.planner.state().days).sort().pop();const a=(window.planner.state().days[k].add||[]).slice(-3);return {blocks:a.map(b=>[b.a,b.s,b.e,b.k||'']),toast:document.querySelector('#toast').innerText,sheetOpen:!!document.querySelector('dialog[open]')}",
+      "js_result": {
+        "blocks": [
+          [
+            "est block",
+            1320,
+            1350,
+            ""
+          ]
+        ],
+        "toast": "",
+        "sheetOpen": true
+      },
+      "state": {
+        "open": [
+          "sheet trip"
+        ],
+        "focused": "div.sheet__in",
+        "scrollY": 0,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 119,
+      "js": "localStorage.clear();window.DR=()=>{const k=document.getElementById('pK'),r=k.getBoundingClientRect(),p=document.getElementById('tdP').getBoundingClientRect(),a=document.getElementById('addB').getBoundingClientRect(),vv=window.visualViewport;return {open:document.body.classList.contains('td-open'),drawer:[Math.round(r.top),Math.round(r.bottom),Math.round(r.height)],drawerScroll:k.scrollTop,pageScroll:Math.round(scrollY),vv:vv?[Math.round(vv.offsetTop),Math.round(vv.height)]:null,innerH:innerHeight,kb:document.documentElement.classList.contains('kb-open'),focus:document.activeElement.id||document.activeElement.className,pill:[Math.round(p.top),Math.round(p.bottom),getComputedStyle(document.getElementById('tdP')).opacity],add:[Math.round(a.top),Math.round(a.bottom),getComputedStyle(document.getElementById('addB')).opacity],items:[...document.querySelectorAll('#tdL .td__i')].map(i=>i.querySelector('.td__n').textContent+(i.classList.contains('is-done')?' (done)':'')),dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.className)}};location.reload();return true",
+      "wait": 3,
+      "js_result": true,
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 742,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 120,
+      "js": "window.DR=window.DR||(()=>{const k=document.getElementById('pK'),r=k.getBoundingClientRect(),p=document.getElementById('tdP').getBoundingClientRect(),a=document.getElementById('addB').getBoundingClientRect(),vv=window.visualViewport;return {open:document.body.classList.contains('td-open'),drawer:[Math.round(r.top),Math.round(r.bottom),Math.round(r.height)],drawerScroll:k.scrollTop,pageScroll:Math.round(scrollY),vv:vv?[Math.round(vv.offsetTop),Math.round(vv.height)]:null,innerH:innerHeight,kb:document.documentElement.classList.contains('kb-open'),focus:document.activeElement.id||document.activeElement.className,pill:[Math.round(p.top),Math.round(p.bottom),getComputedStyle(document.getElementById('tdP')).opacity],add:[Math.round(a.top),Math.round(a.bottom),getComputedStyle(document.getElementById('addB')).opacity],items:[...document.querySelectorAll('#tdL .td__i')].map(i=>i.querySelector('.td__n').textContent+(i.classList.contains('is-done')?' (done)':'')),dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.className)}});return DR()",
+      "shot": "t01-loaded",
+      "js_result": {
+        "open": false,
+        "drawer": [
+          760,
+          896,
+          136
+        ],
+        "drawerScroll": 0,
+        "pageScroll": 742,
+        "vv": [
+          0,
+          746
+        ],
+        "innerH": 746,
+        "kb": false,
+        "focus": "",
+        "pill": [
+          602,
+          658,
+          "1"
+        ],
+        "add": [
+          670,
+          726,
+          "1"
+        ],
+        "items": [],
+        "dialogs": []
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 742,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/t01-loaded.png"
+    },
+    {
+      "step": 122,
+      "tap": "#tdP",
+      "wait": 1.5,
+      "shot": "t02-drawer-open",
+      "target": {
+        "text": "To-do",
+        "x": 347,
+        "y": 602,
+        "w": 56,
+        "h": 56
+      },
+      "state": {
+        "open": [],
+        "focused": "pK",
+        "scrollY": 742,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) path @4058ms",
+          "touchstart path @4058ms",
+          "pointerup(touch) path @4136ms",
+          "touchend path @4136ms",
+          "click(mouse) path @4148ms",
+          "focusin #pK @4162ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/t02-drawer-open.png"
+    },
+    {
+      "step": 123,
+      "js": "return DR()",
+      "js_result": {
+        "open": true,
+        "drawer": [
+          610,
+          746,
+          136
+        ],
+        "drawerScroll": 0,
+        "pageScroll": 742,
+        "vv": [
+          0,
+          746
+        ],
+        "innerH": 746,
+        "kb": false,
+        "focus": "pK",
+        "pill": [
+          602,
+          658,
+          "0"
+        ],
+        "add": [
+          670,
+          726,
+          "0"
+        ],
+        "items": [],
+        "dialogs": []
+      },
+      "state": {
+        "open": [],
+        "focused": "pK",
+        "scrollY": 742,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 125,
+      "tap": "#tdI",
+      "wait": 1.5,
+      "shot": "t03-field-focused",
+      "target": {
+        "text": "Add a to-do",
+        "x": 16,
+        "y": 682,
+        "w": 336,
+        "h": 44
+      },
+      "state": {
+        "open": [],
+        "focused": "tdI",
+        "scrollY": 1233,
+        "vv": 426,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #tdI @9739ms",
+          "touchstart #tdI @9744ms",
+          "pointerup(touch) #tdI @9818ms",
+          "touchend #tdI @9818ms",
+          "focusin #tdI @9872ms",
+          "click(mouse) #tdI @9874ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/t03-field-focused.png"
+    },
+    {
+      "step": 126,
+      "js": "return DR()",
+      "js_result": {
+        "open": true,
+        "drawer": [
+          290,
+          426,
+          136
+        ],
+        "drawerScroll": 0,
+        "pageScroll": 1233,
+        "vv": [
+          320,
+          426
+        ],
+        "innerH": 746,
+        "kb": false,
+        "focus": "tdI",
+        "pill": [
+          282,
+          338,
+          "0"
+        ],
+        "add": [
+          350,
+          406,
+          "0"
+        ],
+        "items": [],
+        "dialogs": []
+      },
+      "state": {
+        "open": [],
+        "focused": "tdI",
+        "scrollY": 1233,
+        "vv": 426,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 127,
+      "type": "#tdI",
+      "text": "Call the bank",
+      "wait": 0.8,
+      "shot": "t04-typed",
+      "state": {
+        "open": [],
+        "focused": "tdI",
+        "scrollY": 1955,
+        "vv": 426,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/t04-typed.png"
+    },
+    {
+      "step": 128,
+      "js": "return DR()",
+      "js_result": {
+        "open": true,
+        "drawer": [
+          318,
+          454,
+          136
+        ],
+        "drawerScroll": 0,
+        "pageScroll": 1955,
+        "vv": [
+          292,
+          426
+        ],
+        "innerH": 454,
+        "kb": false,
+        "focus": "tdI",
+        "pill": [
+          310,
+          366,
+          "0"
+        ],
+        "add": [
+          378,
+          434,
+          "0"
+        ],
+        "items": [],
+        "dialogs": []
+      },
+      "state": {
+        "open": [],
+        "focused": "tdI",
+        "scrollY": 1955,
+        "vv": 426,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 129,
+      "tap": "#tdB",
+      "wait": 1.2,
+      "shot": "t05-added-first",
+      "target": {
+        "text": "Add to-do",
+        "x": 360,
+        "y": 390,
+        "w": 44,
+        "h": 44
+      },
+      "state": {
+        "open": [],
+        "focused": "tdI",
+        "scrollY": 1663,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/t05-added-first.png"
+    },
+    {
+      "step": 130,
+      "js": "return DR()",
+      "js_result": {
+        "open": true,
+        "drawer": [
+          610,
+          746,
+          136
+        ],
+        "drawerScroll": 0,
+        "pageScroll": 1663,
+        "vv": [
+          0,
+          746
+        ],
+        "innerH": 746,
+        "kb": false,
+        "focus": "tdI",
+        "pill": [
+          602,
+          658,
+          "0"
+        ],
+        "add": [
+          670,
+          726,
+          "0"
+        ],
+        "items": [],
+        "dialogs": []
+      },
+      "state": {
+        "open": [],
+        "focused": "tdI",
+        "scrollY": 1663,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 132,
+      "type": "#tdI",
+      "text": "Buy milk",
+      "wait": 0.5,
+      "state": {
+        "open": [],
+        "focused": "tdI",
+        "scrollY": 1663,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 133,
+      "tap": "#tdB",
+      "wait": 1,
+      "target": {
+        "text": "Add to-do",
+        "x": 360,
+        "y": 682,
+        "w": 44,
+        "h": 44
+      },
+      "state": {
+        "open": [],
+        "focused": "tdI",
+        "scrollY": 1866,
+        "vv": 426,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) path @51427ms",
+          "touchstart path @51427ms",
+          "pointerup(touch) path @51500ms",
+          "touchend path @51500ms",
+          "focusin #pK @51524ms",
+          "click(mouse) path @51525ms",
+          "focusin #tdI @51663ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 134,
+      "type": "#tdI",
+      "text": "Book dentist",
+      "wait": 0.5,
+      "state": {
+        "open": [],
+        "focused": "tdI",
+        "scrollY": 1863,
+        "vv": 426,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 135,
+      "tap": "#tdB",
+      "wait": 1.2,
+      "shot": "t06-added-three",
+      "target": {
+        "text": "Add to-do",
+        "x": 360,
+        "y": 390,
+        "w": 44,
+        "h": 44
+      },
+      "state": {
+        "open": [],
+        "focused": "tdI",
+        "scrollY": 1663,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/t06-added-three.png"
+    },
+    {
+      "step": 136,
+      "js": "return DR()",
+      "js_result": {
+        "open": true,
+        "drawer": [
+          518,
+          746,
+          228
+        ],
+        "drawerScroll": 0,
+        "pageScroll": 1663,
+        "vv": [
+          0,
+          746
+        ],
+        "innerH": 746,
+        "kb": false,
+        "focus": "tdI",
+        "pill": [
+          602,
+          658,
+          "0"
+        ],
+        "add": [
+          670,
+          726,
+          "0"
+        ],
+        "items": [
+          "Call the bank"
+        ],
+        "dialogs": []
+      },
+      "state": {
+        "open": [],
+        "focused": "tdI",
+        "scrollY": 1663,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 138,
+      "tap": "#tdL .td__i:first-child [data-tc]",
+      "wait": 1.5,
+      "shot": "t07-ticked",
+      "target": {
+        "text": "Done: Call the bank",
+        "x": 16,
+        "y": 677,
+        "w": 44,
+        "h": 44
+      },
+      "state": {
+        "open": [],
+        "focused": "pK",
+        "scrollY": 1467,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) svg @71843ms",
+          "touchstart svg @71844ms",
+          "pointerup(touch) svg @71925ms",
+          "touchend svg @71925ms",
+          "focusin #pK @71972ms",
+          "click(mouse) path @71973ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/t07-ticked.png"
+    },
+    {
+      "step": 139,
+      "js": "return DR()",
+      "js_result": {
+        "open": true,
+        "drawer": [
+          503,
+          746,
+          243
+        ],
+        "drawerScroll": 0,
+        "pageScroll": 1467,
+        "vv": [
+          0,
+          746
+        ],
+        "innerH": 746,
+        "kb": false,
+        "focus": "pK",
+        "pill": [
+          602,
+          658,
+          "0"
+        ],
+        "add": [
+          670,
+          726,
+          "0"
+        ],
+        "items": [
+          "Call the bank (done)"
+        ],
+        "dialogs": []
+      },
+      "state": {
+        "open": [],
+        "focused": "pK",
+        "scrollY": 1467,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 141,
+      "tap": "#tdL .td__i:not(.is-done) [data-tg]",
+      "wait": 1.5,
+      "shot": "t08-clock-sheet",
+      "ok": false,
+      "error": "no visible match for #tdL .td__i:not(.is-done) [data-tg] (0 hidden)",
+      "screenshot": "ios-results/t08-clock-sheet.png"
+    },
+    {
+      "step": 142,
+      "js": "return DR()",
+      "js_result": {
+        "open": true,
+        "drawer": [
+          503,
+          746,
+          243
+        ],
+        "drawerScroll": 0,
+        "pageScroll": 1467,
+        "vv": [
+          0,
+          746
+        ],
+        "innerH": 746,
+        "kb": false,
+        "focus": "pK",
+        "pill": [
+          602,
+          658,
+          "0"
+        ],
+        "add": [
+          670,
+          726,
+          "0"
+        ],
+        "items": [
+          "Call the bank (done)"
+        ],
+        "dialogs": []
+      },
+      "state": {
+        "open": [],
+        "focused": "pK",
+        "scrollY": 1467,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 143,
+      "tap": "dialog[open] [data-no], dialog[open] .sheet__x, dialog[open] [aria-label='Close']",
+      "wait": 1.2,
+      "shot": "t09-clock-closed",
+      "ok": false,
+      "error": "no visible match for dialog[open] [data-no], dialog[open] .sheet__x, dialog[open] [aria-label='Close'] (0 hidden)",
+      "screenshot": "ios-results/t09-clock-closed.png"
+    },
+    {
+      "step": 144,
+      "js": "return DR()",
+      "js_result": {
+        "open": true,
+        "drawer": [
+          503,
+          746,
+          243
+        ],
+        "drawerScroll": 0,
+        "pageScroll": 1467,
+        "vv": [
+          0,
+          746
+        ],
+        "innerH": 746,
+        "kb": false,
+        "focus": "pK",
+        "pill": [
+          602,
+          658,
+          "0"
+        ],
+        "add": [
+          670,
+          726,
+          "0"
+        ],
+        "items": [
+          "Call the bank (done)"
+        ],
+        "dialogs": []
+      },
+      "state": {
+        "open": [],
+        "focused": "pK",
+        "scrollY": 1467,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 146,
+      "tap": "#tdX",
+      "wait": 1.5,
+      "shot": "t10-closed-by-tap",
+      "target": {
+        "text": "Close to-do list",
+        "x": 0,
+        "y": 503,
+        "w": 420,
+        "h": 28
+      },
+      "state": {
+        "open": [],
+        "focused": "tdP",
+        "scrollY": 1223,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #tdX @81550ms",
+          "touchstart #tdX @81551ms",
+          "pointerup(touch) #tdX @81623ms",
+          "touchend #tdX @81623ms",
+          "click(mouse) #tdX @81629ms",
+          "focusin #tdP @81636ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/t10-closed-by-tap.png"
+    },
+    {
+      "step": 147,
+      "js": "return DR()",
+      "js_result": {
+        "open": false,
+        "drawer": [
+          770,
+          1013,
+          243
+        ],
+        "drawerScroll": 0,
+        "pageScroll": 1223,
+        "vv": [
+          0,
+          746
+        ],
+        "innerH": 746,
+        "kb": false,
+        "focus": "tdP",
+        "pill": [
+          602,
+          658,
+          "1"
+        ],
+        "add": [
+          670,
+          726,
+          "1"
+        ],
+        "items": [
+          "Call the bank (done)"
+        ],
+        "dialogs": []
+      },
+      "state": {
+        "open": [],
+        "focused": "tdP",
+        "scrollY": 1223,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 149,
+      "tap": "#tdP",
+      "wait": 1.5,
+      "shot": "t11-reopened",
+      "target": {
+        "text": "To-do",
+        "x": 347,
+        "y": 602,
+        "w": 56,
+        "h": 56
+      },
+      "state": {
+        "open": [],
+        "focused": "pK",
+        "scrollY": 1223,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) path @86818ms",
+          "touchstart path @86818ms",
+          "pointerup(touch) path @86885ms",
+          "touchend path @86885ms",
+          "click(mouse) path @86899ms",
+          "focusin #pK @86903ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/t11-reopened.png"
+    },
+    {
+      "step": 150,
+      "js": "return DR()",
+      "js_result": {
+        "open": true,
+        "drawer": [
+          503,
+          746,
+          243
+        ],
+        "drawerScroll": 0,
+        "pageScroll": 1223,
+        "vv": [
+          0,
+          746
+        ],
+        "innerH": 746,
+        "kb": false,
+        "focus": "pK",
+        "pill": [
+          602,
+          658,
+          "0"
+        ],
+        "add": [
+          670,
+          726,
+          "0"
+        ],
+        "items": [
+          "Call the bank (done)"
+        ],
+        "dialogs": []
+      },
+      "state": {
+        "open": [],
+        "focused": "pK",
+        "scrollY": 1223,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 151,
+      "swipe": "#tdX",
+      "dy": 200,
+      "wait": 1.5,
+      "shot": "t12-closed-by-swipe",
+      "target": {
+        "text": "Close to-do list",
+        "x": 0,
+        "y": 503,
+        "w": 420,
+        "h": 28
+      },
+      "state": {
+        "open": [],
+        "focused": "pK",
+        "scrollY": 1035,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #bal @91798ms",
+          "touchstart #bal @91799ms",
+          "pointercancel(touch) #bal @91918ms",
+          "touchend #bal @94067ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/t12-closed-by-swipe.png"
+    },
+    {
+      "step": 152,
+      "js": "return DR()",
+      "js_result": {
+        "open": true,
+        "drawer": [
+          503,
+          746,
+          243
+        ],
+        "drawerScroll": 0,
+        "pageScroll": 1035,
+        "vv": [
+          0,
+          746
+        ],
+        "innerH": 746,
+        "kb": false,
+        "focus": "pK",
+        "pill": [
+          602,
+          658,
+          "0"
+        ],
+        "add": [
+          670,
+          726,
+          "0"
+        ],
+        "items": [
+          "Call the bank (done)"
+        ],
+        "dialogs": []
+      },
+      "state": {
+        "open": [],
+        "focused": "pK",
+        "scrollY": 1035,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 154,
+      "js": "scrollTo(0,700);return true",
+      "wait": 1.2,
+      "shot": "t13-scrolled",
+      "js_result": true,
+      "state": {
+        "open": [],
+        "focused": "pK",
+        "scrollY": 700,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/t13-scrolled.png"
+    },
+    {
+      "step": 155,
+      "js": "return DR()",
+      "js_result": {
+        "open": true,
+        "drawer": [
+          503,
+          746,
+          243
+        ],
+        "drawerScroll": 0,
+        "pageScroll": 700,
+        "vv": [
+          0,
+          746
+        ],
+        "innerH": 746,
+        "kb": false,
+        "focus": "pK",
+        "pill": [
+          602,
+          658,
+          "0"
+        ],
+        "add": [
+          670,
+          726,
+          "0"
+        ],
+        "items": [
+          "Call the bank (done)"
+        ],
+        "dialogs": []
+      },
+      "state": {
+        "open": [],
+        "focused": "pK",
+        "scrollY": 700,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 156,
+      "tap": "#tdP",
+      "wait": 1.5,
+      "shot": "t14-open-after-scroll",
+      "target": {
+        "text": "To-do",
+        "x": 347,
+        "y": 602,
+        "w": 56,
+        "h": 56
+      },
+      "state": {
+        "open": [],
+        "focused": "pK",
+        "scrollY": 700,
+        "vv": 746,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #pK @106073ms",
+          "touchstart #pK @106074ms",
+          "pointerup(touch) #pK @106116ms",
+          "touchend #pK @106116ms",
+          "click(mouse) #pK @106176ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/t14-open-after-scroll.png"
+    },
+    {
+      "step": 157,
+      "js": "return DR()",
+      "js_result": {
+        "open": true,
+        "drawer": [
+          503,
+          746,
+          243
+        ],
+        "drawerScroll": 0,
+        "pageScroll": 700,
+        "vv": [
+          0,
+          746
+        ],
+        "innerH": 746,
+        "kb": false,
+        "focus": "pK",
+        "pill": [
+          602,
+          658,
+          "0"
+        ],
+        "add": [
+          670,
+          726,
+          "0"
+        ],
+        "items": [
+          "Call the bank (done)"
+        ],
+        "dialogs": []
+      },
+      "state": {
+        "open": [],
+        "focused": "pK",
+        "scrollY": 700,
+        "vv": 746,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 158,
+      "swipe": "#tdL",
+      "dy": -150,
+      "wait": 1.2,
+      "shot": "t15-swiped-in-drawer",
+      "target": {
+        "text": "Call the bank\n30 min",
+        "x": 16,
+        "y": 631,
+        "w": 388,
+        "h": 55
+      },
+      "state": {
+        "open": [],
+        "focused": "pK",
+        "scrollY": 840,
+        "vv": 786,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #tdI @112289ms",
+          "touchstart #tdI @112289ms",
+          "pointercancel(touch) #tdI @112418ms",
+          "touchend #tdI @114550ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/t15-swiped-in-drawer.png"
+    },
+    {
+      "step": 159,
+      "js": "return DR()",
+      "js_result": {
+        "open": true,
+        "drawer": [
+          543,
+          786,
+          243
+        ],
+        "drawerScroll": 0,
+        "pageScroll": 840,
+        "vv": [
+          0,
+          786
+        ],
+        "innerH": 786,
+        "kb": false,
+        "focus": "pK",
+        "pill": [
+          642,
+          698,
+          "0"
+        ],
+        "add": [
+          710,
+          766,
+          "0"
+        ],
+        "items": [
+          "Call the bank (done)"
+        ],
+        "dialogs": []
+      },
+      "state": {
+        "open": [],
+        "focused": "pK",
+        "scrollY": 840,
+        "vv": 786,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 161,
+      "tap": "#tdI",
+      "wait": 1.5,
+      "shot": "t16-field-again",
+      "target": {
+        "text": "Book dentist",
+        "x": 16,
+        "y": 615,
+        "w": 336,
+        "h": 44
+      },
+      "state": {
+        "open": [],
+        "focused": "tdI",
+        "scrollY": 1264,
+        "vv": 426,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) #tdI @120392ms",
+          "touchstart #tdI @120392ms",
+          "pointerup(touch) #tdI @120450ms",
+          "touchend #tdI @120450ms",
+          "focusin #tdI @120545ms",
+          "click(mouse) #tdI @120552ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/t16-field-again.png"
+    },
+    {
+      "step": 162,
+      "js": "return DR()",
+      "js_result": {
+        "open": true,
+        "drawer": [
+          183,
+          426,
+          243
+        ],
+        "drawerScroll": 0,
+        "pageScroll": 1264,
+        "vv": [
+          360,
+          426
+        ],
+        "innerH": 786,
+        "kb": false,
+        "focus": "tdI",
+        "pill": [
+          282,
+          338,
+          "0"
+        ],
+        "add": [
+          350,
+          406,
+          "0"
+        ],
+        "items": [
+          "Call the bank (done)"
+        ],
+        "dialogs": []
+      },
+      "state": {
+        "open": [],
+        "focused": "tdI",
+        "scrollY": 1264,
+        "vv": 426,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    },
+    {
+      "step": 163,
+      "tap": ".tm",
+      "wait": 1.5,
+      "shot": "t17-tapped-schedule",
+      "target": {
+        "text": "6:00\nPM",
+        "x": 17,
+        "y": 194,
+        "w": 56,
+        "h": 37
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 621,
+        "vv": 786,
+        "errors": [],
+        "events": [
+          "pointerdown(touch) div.tm @127128ms",
+          "touchstart div.tm @127130ms",
+          "pointerup(touch) div.tm @127200ms",
+          "touchend div.tm @127200ms",
+          "click(mouse) div.tm @127242ms"
+        ],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true,
+      "screenshot": "ios-results/t17-tapped-schedule.png"
+    },
+    {
+      "step": 164,
+      "js": "return DR()",
+      "js_result": {
+        "open": true,
+        "drawer": [
+          543,
+          786,
+          243
+        ],
+        "drawerScroll": 0,
+        "pageScroll": 621,
+        "vv": [
+          0,
+          786
+        ],
+        "innerH": 786,
+        "kb": false,
+        "focus": "td-open",
+        "pill": [
+          642,
+          698,
+          "0"
+        ],
+        "add": [
+          710,
+          766,
+          "0"
+        ],
+        "items": [
+          "Call the bank (done)"
+        ],
+        "dialogs": []
+      },
+      "state": {
+        "open": [],
+        "focused": null,
+        "scrollY": 621,
+        "vv": 786,
+        "errors": [],
+        "events": [],
+        "title": "Sunday, Dec 6",
+        "pressed": [
+          "mT",
+          "",
+          "",
+          ""
+        ],
+        "btn": null
+      },
+      "ok": true
+    }
+  ],
+  "failed": 13
+}
