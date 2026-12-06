@@ -154,7 +154,7 @@ const roving=(box,sel)=>box.addEventListener("keydown",ev=>{
 // items: [{label, icon, danger, disabled, run}] or "sep"
 function menu({title,items,anchor,back}){
   const d=tempSheet(title||"Actions",`${title?`<div class="menu__hd">${esc(title)}</div>`:""}<div class="menu" role="menu" aria-label="${esc(title||"Actions")}">${
-    items.map((it,i)=>it==="sep"?`<div class="menu__sep" role="separator"></div>`:`<button type="button" class="menu__item${it.danger?" menu__item--danger":""}" role="menuitem" data-i="${i}"${it.disabled?" disabled":""}>${it.emo?`<span class="emo-i" aria-hidden="true">${esc(it.emo)}</span>`:it.icon?icon(it.icon):""}<span>${esc(it.label)}</span></button>`).join("")
+    items.map((it,i)=>it==="sep"?`<div class="menu__sep" role="separator"></div>`:`<button type="button" class="menu__item${it.danger?" menu__item--danger":""}" role="menuitem" data-i="${i}"${it.disabled?" disabled":""}>${it.icon?icon(it.icon):""}<span>${esc(it.label)}</span></button>`).join("")
   }</div><button type="button" class="btn btn--block menu__x" data-cancel>Cancel</button>`);
   const m=d.querySelector(".menu");roving(m,".menu__item");
   d.addEventListener("click",ev=>{
@@ -181,12 +181,12 @@ function confirmSheet({title,body,ok="OK",danger=false,back}){
 }
 
 /* ---------- picker (replaces <select>) ---------- */
-// options: [{value,label,sub,dot,emo}] (dot: a colour swatch before the label; emo: an emoji after it) -> resolves with the chosen value, or undefined if dismissed
+// options: [{value,label,sub,dot}] (dot: a colour swatch before the label) -> resolves with the chosen value, or undefined if dismissed
 function pick({title,options,value,back}){
   return new Promise(res=>{
     let out;
     const d=tempSheet(title,`<div class="sheet__hd"><h2 class="sheet__title">${esc(title)}</h2></div>
-      <div class="lb" role="listbox" aria-label="${esc(title)}">${options.map((o,i)=>`<div class="lb__opt" role="option" tabindex="-1" data-i="${i}" aria-selected="${o.value===value}"><span${o.dot?' class="lb__dot"':""}>${o.dot?`<i class="dot" style="background:${o.dot}" aria-hidden="true"></i>`:""}${o.emo?`<span class="emo-i" aria-hidden="true">${esc(o.emo)}</span>`:""}<span>${esc(o.label)}${o.sub?`<small>${esc(o.sub)}</small>`:""}</span></span>${icon(o.icon||"check",o.icon?"i--"+o.icon:"")}</div>`).join("")}</div>`);
+      <div class="lb" role="listbox" aria-label="${esc(title)}">${options.map((o,i)=>`<div class="lb__opt" role="option" tabindex="-1" data-i="${i}" aria-selected="${o.value===value}"><span${o.dot?' class="lb__dot"':""}>${o.dot?`<i class="dot" style="background:${o.dot}" aria-hidden="true"></i>`:""}<span>${esc(o.label)}${o.sub?`<small>${esc(o.sub)}</small>`:""}</span></span>${icon(o.icon||"check",o.icon?"i--"+o.icon:"")}</div>`).join("")}</div>`);
     const lb=d.querySelector(".lb"),opts=[...lb.children];
     let at=Math.max(0,options.findIndex(o=>o.value===value));
     const move=j=>{at=(j+opts.length)%opts.length;opts.forEach((o,k)=>o.tabIndex=k===at?0:-1);opts[at].focus();opts[at].scrollIntoView({block:"nearest"})};
