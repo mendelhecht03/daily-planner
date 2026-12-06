@@ -420,3 +420,28 @@ body.is-dragging #list>li.gap .gap__b{outline:1.5px dashed var(--c-line-2);outli
 .td__due.is-late{color:var(--c-warn);font-weight:600}
 .td__from{display:inline-flex;align-items:center;gap:3px;color:var(--c-ink-3)}
 .td__from .i{--icon:12px}
+/* phones: a pull-up drawer, opened from the To-do button beside Add */
+.td__grab{display:none}
+.td__pill{display:none}
+@media (max-width:860px){
+  #pK{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;border-radius:var(--r-xl) var(--r-xl) 0 0;background:var(--c-raised);box-shadow:0 -10px 40px rgb(0 0 0/.18);
+    max-height:min(56vh,520px);max-height:min(56dvh,520px);overflow:auto;overscroll-behavior:contain;padding:0 var(--s-4) calc(var(--s-5) + var(--safe-b));
+    transform:translateY(110%);visibility:hidden;transition:transform var(--m-slow) var(--ease-out),visibility 0s linear var(--m-slow)}
+  body.td-open #pK{transform:none;visibility:visible;transition:transform var(--m-slow) var(--ease-out)}
+  /* while a to-do is dragged the drawer sinks to its header, out of the way of the day */
+  body.td-open.is-dragging #pK{transform:translateY(calc(100% - 56px))}
+  #pK:focus{outline:none}
+  #pK .td__i,#pK .td__add .input,#pK .td__add .btn,#pK .td__src{background:var(--c-surface)}
+  .td__grab{display:block;position:sticky;top:0;z-index:1;width:calc(100% + 2 * var(--s-4));height:28px;margin:0 calc(-1 * var(--s-4));border:0;background:var(--c-raised);cursor:pointer;touch-action:none}
+  .td__grab::before{content:"";display:block;width:36px;height:5px;border-radius:3px;background:var(--c-line-2);margin:10px auto 0}
+  .td__pill{position:fixed;z-index:var(--z-sticky);left:calc(var(--gutter) + var(--safe-l));bottom:calc(var(--s-5) + var(--safe-b));display:inline-flex;align-items:center;gap:var(--s-2);
+    height:52px;padding:0 var(--s-5);border:1px solid var(--c-line);border-radius:var(--r-pill);background:var(--c-raised);color:var(--c-ink);box-shadow:var(--e-2);
+    font:inherit;font-size:var(--t-md);font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .td__pill[hidden]{display:none}
+  .td__pill .i{color:var(--c-accent)}
+  body.td-open .td__pill,body.td-open .addb{opacity:0;pointer-events:none}
+  /* room to scroll the end of the day above the open drawer */
+  body.td-open main{padding-bottom:min(56vh,520px)}
+  .td__grip{width:36px;margin-right:calc(-1 * var(--s-1))}
+}
+@media (max-width:860px) and (prefers-reduced-motion:reduce){#pK,body.td-open #pK{transition:none}}

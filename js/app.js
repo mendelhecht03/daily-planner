@@ -738,7 +738,7 @@ function tidyTasks(){
 const whenLabel=k=>k===today?"Today":k===plusDays(today,1)?"Tomorrow":k===plusDays(today,-1)?"Yesterday":parse(k).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
 const addTarget=()=>TK.active().find(s=>s.create&&s.ready());
 function drawTodo(){
-  const t=isT();$("pK").hidden=!t;if(!t)return;
+  const t=isT();$("pK").hidden=$("tdP").hidden=!t;if(!t){drawer(false);return}
   const list=todoItems(),open=list.filter(x=>!taskDone(x)),done=list.filter(taskDone);
   // open ones: those with a due date first (soonest first), then the rest as they came
   open.sort((a,b)=>(a.due||"9")<(b.due||"9")?-1:(a.due||"9")>(b.due||"9")?1:0);
@@ -759,6 +759,7 @@ function drawTodo(){
       ${dn?"":`<span class="td__grip" data-tdrag aria-hidden="true">${icon("grip")}</span>`}</li>`};
   $("tdL").innerHTML=open.map(row).join("")+done.map(row).join("");
   $("tdClr").hidden=!done.length;$("tdClr").textContent=`Clear ${done.length} done`;
+  $("tdP").innerHTML=icon("check","i-sm")+`<span>To-do${open.length?` · ${open.length}`:""}</span>`;
 }
 $("tdB").innerHTML=icon("plus");$("tdS").innerHTML=icon("link");
 $("tdF").addEventListener("submit",async ev=>{ev.preventDefault();const v=$("tdI").value.trim().slice(0,120);if(!v)return;
@@ -766,6 +767,18 @@ $("tdF").addEventListener("submit",async ev=>{ev.preventDefault();const v=$("tdI
   if(tg){try{await TK.create(tg.id,v)}catch(e){$("tdI").value=v;toast(`${tg.name}: ${e.message}`,false)}$("tdI").focus();return}
   push();tasks().unshift({id:"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:v,len:30});
   save();render();$("tdI").focus()});
+// On a phone the panel is a drawer that pulls up over the bottom of the day, so the schedule stays in view above
+// it: open it from the To-do button, drag a to-do up onto the day by its handle (the drawer drops out of the way
+// while you drag), and close it with the grab bar, Escape, or a swipe down on the bar.
+const narrowNow=()=>matchMedia("(max-width:860px)").matches;
+function drawer(on){document.body.classList.toggle("td-open",on);$("tdP").setAttribute("aria-expanded",on);
+  if(on&&narrowNow())$("pK").focus({preventScroll:true})}
+$("pK").tabIndex=-1;
+$("tdP").onclick=()=>drawer(true);
+$("tdX").onclick=()=>{drawer(false);$("tdP").focus({preventScroll:true})};
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&document.body.classList.contains("td-open")&&!sheetOpen()&&!(drag&&drag.on))drawer(false)});
+{let y0=null;$("tdX").addEventListener("touchstart",ev=>{y0=ev.touches[0].clientY;ev.stopPropagation()},{passive:true});
+  $("tdX").addEventListener("touchend",ev=>{if(y0!==null&&ev.changedTouches[0].clientY-y0>30)drawer(false);y0=null})}
 // Task apps: connect, refresh or disconnect each one.
 function sourcesMenu(back){
   const items=[];
@@ -848,10 +861,10 @@ function dragMove(ev){
     drag.on=true;const src=drag.el,rc=src.getBoundingClientRect();
     drag.gh=document.createElement("div");drag.gh.className="td__ghost";drag.gh.style.width=Math.min(rc.width,320)+"px";
     drag.gh.innerHTML=`<b>${esc(drag.x.t)}</b><small>${fh(drag.x.len)}</small>`;document.body.appendChild(drag.gh);
-    src.classList.add("is-lifted");document.body.classList.add("is-dragging");drag.ox=Math.min(ev.clientX-rc.left,300);drag.oy=ev.clientY-rc.top;
+    src.classList.add("is-lifted");document.body.classList.add("is-dragging");drag.ox=Math.min(ev.clientX-rc.left,300);drag.oy=ev.pointerType==="mouse"?ev.clientY-rc.top:drag.gh.offsetHeight+28; // a finger would hide it: float it above
     navigator.vibrate&&navigator.vibrate(6)}
   ev.preventDefault();drag.px=ev.clientX;drag.py=ev.clientY;
-  drag.gh.style.transform=`translate(${ev.clientX-drag.ox}px,${ev.clientY-drag.oy}px)`;
+  const gw=drag.gh.offsetWidth;drag.gh.style.transform=`translate(${Math.max(8,Math.min(innerWidth-gw-8,ev.clientX-drag.ox))}px,${ev.clientY-drag.oy}px)`;
   const t=dropAt(ev.clientX,ev.clientY);
   document.querySelectorAll("#list>li.is-drop").forEach(n=>{if(!t||n!==t.r)n.classList.remove("is-drop")});
   drag.t=t;
@@ -955,7 +968,7 @@ $("wdays").addEventListener("click",ev=>{const b=ev.target.closest("[data-w]");i
   const reset=ms=>{slide(0,reduced()?0:ms);if(ms&&!reduced())setTimeout(()=>{if(!g)main.style.transition=""},ms)};
   document.addEventListener("touchstart",ev=>{g=null;
     if(ev.touches.length!==1||sheetOpen())return;const t=ev.touches[0],w=innerWidth;
-    if(t.clientX<EDGE||t.clientX>w-EDGE||(typing(ev.target)&&ev.target===document.activeElement)||!ev.target.closest||!ev.target.closest(".wrap"))return;
+    if(t.clientX<EDGE||t.clientX>w-EDGE||(typing(ev.target)&&ev.target===document.activeElement)||!ev.target.closest||!ev.target.closest(".wrap")||(ev.target.closest("#pK")&&narrowNow()))return;
     g={x:t.clientX,y:t.clientY,t:ev.timeStamp,dx:0,axis:null}},{passive:true});
   document.addEventListener("touchmove",ev=>{if(!g)return;
     if(sheetOpen()){g=null;reset(0);return}
