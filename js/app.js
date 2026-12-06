@@ -58,7 +58,7 @@ function draw(){
   // header
   $("mT").setAttribute("aria-pressed",t);$("mD").setAttribute("aria-pressed",!t);
   $("step").classList.toggle("is-off",!t);
-  $("pP").hidden=$("pT").hidden=!t;
+  $("pP").hidden=!t;
   document.querySelector(".grid").classList.toggle("is-solo",!t&&!CATS_ON);
   $("tdy").hidden=!t||cur===today;
   $("rel").textContent=t?relName(cur,today):"Routine";
@@ -80,7 +80,6 @@ function draw(){
     :"The routine every new day starts from. To have a block only on some days, tap it and pick its days.";
 
   // ribbon: fitted to the planned blocks (see below), and today it always includes now
-  const pri=d.pri.map((p,i)=>({...p,n:i+1})).filter(p=>p.t&&p.at!=="");
   // calendar events (My day only): ones already added as blocks show as those blocks instead
   const evs=t?CAL.eventsOn(st,cur):[],taken=new Set(bs.filter(b=>b.ev).map(b=>b.ev));
   const tev=evs.filter(e=>!e.all&&!taken.has(e.id)),aev=evs.filter(e=>e.all);
@@ -162,7 +161,7 @@ function draw(){
     if(reach!==null&&b.s-reach>=5)rows+=`<li class="gap${isToday&&b.s<=nm?" past":""}" data-m="${b.s-reach}"><button type="button" class="row gap__b" data-s="${reach}" data-e="${b.s}" data-fk="gap-${reach}" aria-label="Open time, ${fmt(reach)} to ${fmt(b.s)}, ${fh(b.s-reach)}. Add a block">${tmHtml(reach).replace('class="tm"','class="tm" style="color:var(--c-ink-3)"')}<span class="gap__rail"></span><span class="gap__t"><b>${fh(b.s-reach)}</b> open</span><span class="gap__plus">${icon("plus")}</span></button></li>`;
     const over=bs.filter(x=>x!==b&&x.s<b.e&&x.e>b.s&&!x.skip&&!b.skip&&(t||shareDay(x,b)));
     const dn=!!d.done[b.id],isNow=b===nowB;
-    const tags=(isNow?`<span class="tag tag--now">Now</span>`:"")+pri.filter(p=>p.at===b.id).map(p=>`<span class="tag tag--ink">#${p.n}</span>`).join("")+
+    const tags=(isNow?`<span class="tag tag--now">Now</span>`:"")+
       (!t&&(b.dw||b.wk)?`<span class="tag tag--days">${esc(daysLabel(b))}</span>`:"")+(b.skip?`<span class="tag">Skipped</span>`:b.ev?`<span class="tag">From calendar</span>`:b.added?`<span class="tag">Added</span>`:b.ed?`<span class="tag">Changed</span>`:"");
     const moved=b.was&&(b.was.s!==b.s||b.was.e!==b.e);
     const usual=b.was&&!b.skip&&(b.was.a!==b.a||moved)?`<div class="meta">${b.was.a!==b.a?`Usually ${esc(b.was.a)}${moved?`, ${fmt(b.was.s)} to ${fmt(b.was.e)}`:""}`:`Usually ${fmt(b.was.s)} to ${fmt(b.was.e)}`}</div>`:"";
@@ -193,7 +192,6 @@ function draw(){
   const C=2*Math.PI*38;
   $("prog").innerHTML=`<svg viewBox="0 0 88 88" role="img" aria-label="${pct}% done"><circle cx="44" cy="44" r="38" fill="none" stroke="var(--c-line)" stroke-width="8"/>${f>0?`<circle cx="44" cy="44" r="38" fill="none" stroke="var(--c-accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C*f} ${C}" transform="rotate(-90 44 44)"/>`:""}</svg>
     <div><div class="prog__pct">${pct}%</div><div class="prog__sub">${fh(dm)} of ${fh(tm)} done</div><div class="meta">${doneB.length} of ${live.length} blocks${bs.length-live.length?` · ${bs.length-live.length} skipped`:""}</div></div>`;
-  drawPri(d,bs);
   drawTodo();
 
   // hours by category (only when categories are on)
@@ -252,16 +250,15 @@ function evRow(e,bs,isToday,nm,tmHtml){
 }
 const evByKey=k=>[...shownEv.values()].find(e=>evKey(e.id)===k);
 // Put something into the day as a block, making room for it like the editor does. Undo puts it all back.
-function addToDay({s,e,a,n="",ev},msg,pin){
+function addToDay({s,e,a,n="",ev},msg){
   push();const o=ops("t");o.carve(s,e,null);const id=o.add({s,e,a,c:DEF,n,ev});
-  if(pin!=null&&D().pri[pin])D().pri[pin].at=id;
   tidyPins(D());st.seen=true;save();render();toast(msg);
   const el=document.querySelector(`.body[data-id="${id}"]`);if(el&&!sheetOpen())el.focus({preventScroll:true});
 }
 const evTimes=e=>({s:e.s,e:e.e>e.s?e.e:Math.min(1440,e.s+30)});
 function addEvent(e){const tm=evTimes(e);addToDay({...tm,a:e.t,n:e.loc||"",ev:e.id},`Added “${e.t}” at ${fmt(tm.s)}`)}
 
-// Ideas for open time: calendar events that fit in it, Top 3 items without a time, and things you've
+// Ideas for open time: calendar events that fit in it, and things you've
 // added on several recent days. Each comes with a time that fits; Add puts it in, × hides it for the day.
 const LSG="daily-planner-hidden-ideas";
 const hiddenIdeas=()=>{try{return JSON.parse(store.get(LSG))||{}}catch(e){return {}}};
@@ -297,10 +294,6 @@ function drawSug(d,bs,tev,bed,isToday,nm){
     // calendar events that fit in open time
     tev.forEach(e=>{const tm=evTimes(e);if(tm.s<from||hid.has("ev:"+e.id))return;if(!slots.some(x=>x.s<=tm.s&&x.e>=tm.e))return;
       ideas.push({k:"ev:"+e.id,icon:"cal",t:e.t,sub:`${fmt(tm.s)} to ${fmt(tm.e)} · ${e.cal}${inFlex(tm.s,tm.e)}`,go:()=>addEvent(e),col:e.col});take(tm.s,tm.e)});
-    // Top 3 items with no time yet
-    d.pri.forEach((p,i)=>{const txt=p.t.trim(),pinned=p.at&&live.some(b=>b.id===p.at);if(!txt||p.d||pinned||hid.has("p:"+txt))return;
-      const x=slots.find(z=>z.e-z.s>=30);if(!x)return;const len=Math.min(60,Math.floor((x.e-x.s)/15)*15),s=x.s;
-      ideas.push({k:"p:"+txt,icon:"pin",t:txt,sub:`Top 3 · ${fh(len)} at ${fmt(s)}${inFlex(s,s+len)}`,go:()=>addToDay({s,e:s+len,a:txt},`Made time for “${txt}” at ${fmt(s)}`,i)});take(s,s+len)});
     // things you keep adding
     habits(bs).forEach(hb=>{if(hid.has("h:"+hb.a.toLowerCase()))return;
       let best=null;slots.forEach(x=>{if(x.e-x.s<hb.len)return;const s=Math.max(x.s,Math.min(hb.s,x.e-hb.len)),dist=Math.abs(s-hb.s);if(!best||dist<best.dist)best={s,dist}});
@@ -314,41 +307,6 @@ function drawSug(d,bs,tev,bed,isToday,nm){
     <span class="sug__t"><b>${esc(x.t)}</b><small>${esc(x.sub)}</small></span>
     <button type="button" class="btn btn--sm" data-sg="${i}" data-fk="sg-${evKey(x.k)}" aria-label="Add ${esc(x.t)}, ${esc(x.sub)}">Add</button>
     <button type="button" class="btn btn--sm btn--icon btn--ghost sug__x" data-sx="${i}" aria-label="Hide this idea for ${whenTxt()}">${icon("x")}</button></li>`).join("");
-}
-
-/* ---------- Top 3 ---------- */
-// Built once and then updated in place, so typing and Tab order survive every re-render.
-function drawPri(d,bs){
-  const box=$("pri");
-  if(!box.children.length)box.innerHTML=[0,1,2].map(i=>`<div class="pri">
-    <button type="button" class="check" data-p="${i}" data-fk="pk${i}" aria-pressed="false" aria-label="Priority ${i+1} done"><span class="check__box"><span class="check__n">${i+1}</span>${icon("check")}</span></button>
-    <input class="input" type="text" id="p${i}" data-pt="${i}" data-fk="pt${i}" aria-label="Priority ${i+1}" autocomplete="off" enterkeyhint="done">
-    <button type="button" class="pri__pin" data-pin="${i}" data-fk="pn${i}" aria-haspopup="dialog">${icon("pin")}<span></span></button></div>`).join("");
-  const live=bs.filter(x=>!x.skip),a=document.activeElement;
-  d.pri.slice(0,3).forEach((p,i)=>{
-    const row=box.children[i],ck=row.querySelector(".check"),inp=row.querySelector("input"),pin=row.querySelector(".pri__pin");
-    const dn=!!p.d&&!!p.t.trim();row.classList.toggle("is-done",dn);ck.setAttribute("aria-pressed",dn);
-    if(inp!==a)inp.value=p.t;
-    inp.placeholder=i?"Something else that matters":cur===today?"What matters most today?":"What matters most this day?";
-    const b=live.find(x=>x.id===p.at);
-    pin.classList.toggle("is-set",!!b);
-    pin.lastChild.textContent=b?`${fmt(b.s)} · ${b.a}`:"Pin to a block";
-    pin.setAttribute("aria-label",b?`${fmt(b.s)} · ${b.a}: when to do priority ${i+1}. Change`:`Pin to a block: priority ${i+1}`);
-    pin.hidden=!b&&!p.t.trim();
-  });
-  const set=d.pri.filter(p=>p.t.trim());
-  $("priN").textContent=set.length?`${set.filter(p=>p.d).length} of ${set.length}`:"";
-  $("priH").textContent=cur===today?"Top 3 today":cur===plusDays(today,1)?"Top 3 tomorrow":"Top 3";
-  const c=carryInfo();
-  $("carry").disabled=!c.todo.length;
-  $("carry").innerHTML=(c.left.length&&!c.todo.length?icon("check","i-sm")+`<span>${cur===today?"Carried to tomorrow":"Carried to the next day"}</span>`:icon("arrowR","i-sm")+`<span>${cur===today?"Carry unfinished to tomorrow":"Carry unfinished to the next day"}</span>`);
-  $("carry").hidden=!set.length;
-}
-function carryInfo(){
-  const d=D(),nk=plusDays(cur,1),n=st.days[nk],norm=s=>s.trim().toLowerCase();
-  const have=new Set((n&&Array.isArray(n.pri)?n.pri:[]).filter(q=>q&&q.t&&q.t.trim()).map(q=>norm(q.t)));
-  const left=d.pri.filter(p=>p.t.trim()&&!p.d),todo=left.filter(p=>!have.has(norm(p.t)));
-  return {nk,left,todo};
 }
 
 /* ---------- feedback ---------- */
@@ -712,7 +670,7 @@ $("addM").addEventListener("touchmove",ev=>{if(!ev.target.closest(".addm__list")
 // While a sheet pins the page (scrollY reads 0) it keeps its state.
 // The To-do button beside it on phones shrinks the same way, to its icon and count.
 // On wide screens it is always the round +: there the side panels reach the bottom right, and the wide label
-// sat over Top 3 and the to-do box. Its name shows as a tooltip (set in render).
+// sat over the side panels. Its name shows as a tooltip (set in render).
 {const fab=$("addB"),wide=matchMedia("(min-width:861px)"),set=()=>{if(document.body.style.position==="fixed")return;
     fab.classList.toggle("is-mini",wide.matches||scrollY>48);$("tdP").classList.toggle("is-mini",scrollY>48)};
   addEventListener("scroll",set,{passive:true});addEventListener("pageshow",set);wide.addEventListener("change",set);set()}
@@ -970,36 +928,6 @@ async function setBed(){
   toast(!t?`Lights out at ${fmt(m)} every day`:both?`Lights out at ${fmt(m)}, here and in your routine`:`Lights out at ${fmt(m)} ${whenTxt()}`);
 }
 
-/* ---------- Top 3 events ---------- */
-// Text is saved as you type, so nothing is lost if you switch apps before leaving the field.
-// Leaving the field does NOT re-render: a re-render between pointerdown and click would swallow the tap.
-let priPushed=-1;
-$("pri").addEventListener("focusin",ev=>{if(ev.target.dataset.pt!=null)priPushed=-1});
-$("pri").addEventListener("input",ev=>{const t=ev.target;if(t.dataset.pt==null)return;const i=+t.dataset.pt;
-  if(priPushed!==i){push();priPushed=i}
-  D().pri[i].t=t.value;if(!t.value.trim())D().pri[i].d=false;save();drawPri(D(),blocks())});
-$("pri").addEventListener("keydown",ev=>{if(ev.key==="Enter"&&ev.target.dataset.pt!=null)ev.target.blur()});
-$("pri").addEventListener("click",async ev=>{
-  const pn=ev.target.closest("[data-pin]");
-  if(pn){const i=+pn.dataset.pin,p=D().pri[i],live=blocks().filter(x=>!x.skip);
-    pn.setAttribute("aria-expanded","true");
-    const v=await ui.pick({title:`When to do “${p.t.trim()||"priority "+(i+1)}”`,value:live.some(x=>x.id===p.at)?p.at:"",back:pn,
-      options:[{value:"",label:"No time set"},...live.map(x=>({value:x.id,label:x.a,sub:`${fmt(x.s)} to ${fmt(x.e)}`}))]});
-    pn.setAttribute("aria-expanded","false");
-    if(v===undefined||v===p.at)return;
-    push();D().pri[i].at=v;save();render();return}
-  const b=ev.target.closest("[data-p]");if(!b)return;const p=D().pri[b.dataset.p];
-  if(!p.t.trim()&&!p.d){const inp=$("p"+b.dataset.p);inp&&inp.focus();return} // nothing to tick yet: start typing instead
-  push();p.d=!p.d;save();render()});
-$("carry").onclick=()=>{
-  const c=carryInfo();if(!c.todo.length)return;
-  push();const n=day(c.nk),moved=[],full=[];
-  c.todo.forEach(p=>{const slot=n.pri.find(q=>!q.t.trim());if(slot){slot.t=p.t;slot.d=false;slot.at="";moved.push(p.t)}else full.push(p.t)});
-  if(!moved.length){hist.pop();saveHist();toast("The next day's Top 3 is already full.",false);return}
-  save();render();
-  toast(`Moved ${moved.length} to ${cur===today?"tomorrow":"the next day"}${full.length?`. ${full.length} didn't fit`:""}`);
-};
-
 /* ---------- navigation and menu ---------- */
 const go=k=>{cur=k;earlier=false;render()};
 $("prev").onclick=()=>go(plusDays(cur,-1));
@@ -1067,7 +995,7 @@ $("undoM").onclick=()=>{closeMenu();undo()};
 $("rst").onclick=async()=>{
   $("menu")._noReturn=true;closeMenu();
   const t=isT();
-  const ok=await ui.confirm(t?{title:`Reset ${cur===today?"today":dayName(cur)}?`,body:"This clears its changes, check marks and Top 3. You can undo it.",ok:"Reset day",danger:true,back:menuAt()}
+  const ok=await ui.confirm(t?{title:`Reset ${cur===today?"today":dayName(cur)}?`,body:"This clears its changes and check marks. You can undo it.",ok:"Reset day",danger:true,back:menuAt()}
     :{title:"Reset your routine?",body:"Your routine goes back to the starter routine. Days you've already changed keep their own changes. You can undo it.",ok:"Reset routine",danger:true,back:menuAt()});
   if(!ok)return;
   push();if(t)delete st.days[cur];else{st.base=seed().base;delete st.bed}
