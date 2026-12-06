@@ -6,15 +6,7 @@
     "shot": "01-loaded"
   },
   {
-    "note": "QA pass (6 Dec): every main control by real finger taps. Top 3: ticking an empty row starts typing instead of ticking it."
-  },
-  {
-    "tap": "#pri [data-p='2']",
-    "wait": 1.5,
-    "shot": "q01-empty-top3-tap"
-  },
-  {
-    "js": "return {pressed:document.querySelector('#pri [data-p=\"2\"]').getAttribute('aria-pressed'),focus:document.activeElement.id,kb:document.documentElement.classList.contains('kb-open')}"
+    "note": "QA pass (6 Dec): every main control by real finger taps."
   },
   {
     "js": "document.activeElement.blur();scrollTo(0,0);return true",

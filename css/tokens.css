@@ -27,7 +27,7 @@
   --c-danger:#c62f4f;
   --c-warn:#a85a00;
   --c-focus:#3b4fd8;
-  --c-brand:#3b4fd8;          /* the one accent: today label, now marker, current block, Top 3 */
+  --c-brand:#3b4fd8;          /* the one accent: today label, now marker, current block */
   --c-on-brand:#ffffff;
   --c-brand-soft:color-mix(in srgb,var(--c-brand) 9%,var(--c-bg));
   --c-brand-tint:color-mix(in srgb,var(--c-brand) 5%,var(--c-bg));

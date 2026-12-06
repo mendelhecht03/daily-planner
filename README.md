@@ -12,7 +12,6 @@ A one-page daily planner built on my routine. It runs entirely in the browser wi
 - **Skip, undo, reset**: skip a block for a day, undo any change (from the toast, the ⋯ menu or Ctrl/Cmd+Z, and it survives a reload), or reset a day after confirming.
 - **Lights out**: set your bedtime on the time wheel by tapping "Lights out" at the bottom of the schedule. In My day it changes just that day (or switch on "Also change my routine"); in Routine it sets the bedtime every day starts from. Open time before bed shows as a gap you can fill, and blocks that run past it get a warning. Until you pick a time it uses when the routine's last block ends.
 - **Light or dark**: the sun/moon button in the header switches between light and dark mode and remembers the choice on that device. Until you tap it, the planner follows the system setting; switching back to whatever the system uses hands control back to the system.
-- **Top 3**: three priorities per day, saved as you type, each optionally pinned to a block, with "carry unfinished to tomorrow" that skips items already carried.
 - **Categories**: every block has a category, which sets its colour on the ribbon and in the schedule. Pick one in the block editor or straight from the Add button's menu, and see the split in the "Where this day's hours go" panel. Add your own (or remove them) from **Categories** in the ⋯ menu; removing one moves its blocks to Buffer / Open, and Undo brings it back. To hide categories altogether, set `CATS_ON` to `false` in `js/core.js`: saved category data is kept.
 
 ## Where data lives
@@ -21,7 +20,7 @@ Everything is saved in the browser's `localStorage` under the key `daily-planner
 
 ## Google sign-in and sync
 
-Signing in with Google (the button in the header, or the ⋯ menu) keeps a copy of the routine, every day's changes, check marks and Top 3 in the signed-in account, so a phone and a laptop show the same planner. It is built on Firebase Authentication and Cloud Firestore, both on Firebase's free plan.
+Signing in with Google (the button in the header, or the ⋯ menu) keeps a copy of the routine, every day's changes, and check marks in the signed-in account, so a phone and a laptop show the same planner. It is built on Firebase Authentication and Cloud Firestore, both on Firebase's free plan.
 
 - **Off until configured.** While `sync-config.js` sets `window.PLANNER_FIREBASE = null`, no sign-in button appears and the Firebase code isn't even downloaded.
 - **Signed out still works.** The planner keeps saving to `localStorage`, and edits are timestamped so they merge correctly later.
@@ -101,10 +100,9 @@ The calendar button in the header opens **Calendars**, where you can add:
 
 In **My day**, events show between your blocks with a dotted bar in the calendar's colour, as a thin band along the bottom of the ribbon, and all-day events as chips above the schedule. Tap **+** on an event to put it into your day as a block (it makes room the same way the editor does, and Undo puts things back), or tap the event to open the editor filled in and change it first. An added event shows "From calendar".
 
-**Ideas for your open time** (next to Top 3) suggests things to slot in, each with a time that fits:
+**Ideas for your open time** suggests things to slot in, each with a time that fits:
 
 - calendar events that fit in open time,
-- Top 3 items that don't have a time yet (adding one also pins it),
 - things you've added yourself on at least 2 of the last 28 days, near the time you usually do them.
 
 Blocks named like spare time ("Buffer", "Open", "Free") count as open for ideas. Tap × to hide an idea for that day.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Daily Planner</title>
-<meta name="description" content="A daily planner built on your routine: check off blocks, change today without touching your default day, and track your Top 3.">
+<meta name="description" content="A daily planner built on your routine: check off blocks, change today without touching your default day.">
 <meta name="theme-color" content="#ffffff">
 <!-- Light or dark: your choice from the header button if you made one, otherwise the system setting.
      Runs before any CSS so the page never flashes the wrong colours. js/app.js owns the button. -->
@@ -82,7 +82,6 @@ if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m
     </section>
     <aside>
       <section class="panel" id="pP" aria-labelledby="progH"><div class="panel__hd"><h2 id="progH">Progress</h2></div><div class="prog" id="prog"></div></section>
-      <section class="panel" id="pT" aria-labelledby="priH"><div class="panel__hd"><h2 id="priH">Top 3 today</h2><span id="priN"></span></div><div id="pri"></div><button type="button" id="carry" class="btn btn--sm btn--ghost carry"></button></section>
       <section class="panel" id="pS" aria-labelledby="sugH" hidden><div class="panel__hd"><h2 id="sugH">Ideas for your open time</h2></div><ul class="sug" id="sug"></ul></section>
       <section class="panel" id="pB" aria-labelledby="balH"><div class="panel__hd"><h2 id="balH">Where the hours go</h2></div><div id="bal"></div></section>
       <!-- To-do: things to do some time. Drag one onto open time in the schedule (or tap its clock) to give it a time. -->

@@ -238,21 +238,6 @@ body:has(.addm[open]) .addb:not(.addm__x),body:has(.addm[open]) .td__pill{opacit
 .prog__pct{font:700 var(--t-2xl)/1 var(--f-display);font-variant-numeric:tabular-nums}
 .prog__sub{font-size:var(--t-md);margin-top:var(--s-1)}
 
-/* ---------- Top 3 ---------- */
-.pri{display:grid;grid-template-columns:var(--tap) minmax(0,1fr);column-gap:var(--s-2);align-items:center}
-.pri+.pri{margin-top:var(--s-2)}
-.pri .input{background:var(--c-bg);border-color:transparent}
-.pri .input:focus{border-color:var(--c-focus)}
-.pri.is-done .input{text-decoration:line-through;text-decoration-color:var(--c-ink-3);color:var(--c-ink-2)}
-.pri__pin{grid-column:2;justify-self:start;display:inline-flex;align-items:center;gap:6px;min-height:32px;max-width:100%;margin-top:var(--s-1);padding:0 var(--s-3) 0 var(--s-2);
-  border:1px solid var(--c-line);border-radius:var(--r-pill);background:var(--c-bg);color:var(--c-ink-2);font-size:var(--t-sm);cursor:pointer}
-.pri__pin span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pri__pin .i{--icon:15px}
-.pri__pin.is-set{color:var(--c-ink);border-color:var(--c-line-2)}
-@media (hover:hover){.pri__pin:hover{border-color:var(--c-ink-3);color:var(--c-ink)}}
-.pri .check{justify-self:start;margin-left:-9px}
-.carry{margin:var(--s-3) 0 0 calc(var(--tap) + var(--s-2) - var(--s-3))}
-
 /* ---------- categories (shown only when categories are on) ---------- */
 .cat{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:var(--s-1) var(--s-3);align-items:center;margin-bottom:var(--s-3);font-size:var(--t-md)}
 .dot{width:12px;height:12px;border-radius:3px}
