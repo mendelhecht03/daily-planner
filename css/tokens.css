@@ -37,29 +37,33 @@
   /* colour: categories (used only when categories are on) */
   --c-cat-work:#7048e8;--c-cat-study:#e8590c;--c-cat-deep:#3b4fd8;--c-cat-meet:#b87800;--c-cat-health:#00a862;--c-cat-pers:#d94f78;--c-cat-buf:#8d939b;
 
+  /* scale: every length is a multiple of --u. Phones and touch screens use 1px; a desktop with a mouse
+     uses .8px, so the planner at 100% browser zoom looks the way it did at 80%. */
+  --u:1px;
+
   /* type */
   --f-sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-display:"Space Grotesk",Inter,system-ui,sans-serif;
-  --t-xs:12px;--t-sm:13px;--t-md:15px;--t-base:16px;--t-lg:17px;--t-xl:20px;--t-2xl:28px;--t-3xl:clamp(28px,6vw,40px);
+  --t-xs:max(11px,calc(12*var(--u)));--t-sm:calc(13*var(--u));--t-md:calc(15*var(--u));--t-base:calc(16*var(--u));--t-lg:calc(17*var(--u));--t-xl:calc(20*var(--u));--t-2xl:calc(28*var(--u));--t-3xl:clamp(calc(28*var(--u)),6vw,calc(40*var(--u)));
   --lh:1.45;--lh-tight:1.2;
 
   /* space: a 4px scale */
-  --s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:20px;--s-6:24px;--s-8:32px;--s-10:40px;
+  --s-1:calc(4*var(--u));--s-2:calc(8*var(--u));--s-3:calc(12*var(--u));--s-4:calc(16*var(--u));--s-5:calc(20*var(--u));--s-6:calc(24*var(--u));--s-8:calc(32*var(--u));--s-10:calc(40*var(--u));
 
   /* size */
-  --tap:44px;                 /* minimum touch target */
-  --ctl:40px;                 /* compact control height (header) */
-  --icon:20px;
+  --tap:calc(44*var(--u));                 /* minimum touch target */
+  --ctl:calc(40*var(--u));                 /* compact control height (header) */
+  --icon:calc(20*var(--u));
   --page:1180px;
   --gutter:max(16px,4vw);
 
   /* radius */
-  --r-xs:4px;--r-sm:8px;--r-md:12px;--r-lg:16px;--r-xl:22px;--r-pill:999px;
+  --r-xs:calc(4*var(--u));--r-sm:calc(8*var(--u));--r-md:calc(12*var(--u));--r-lg:calc(16*var(--u));--r-xl:calc(22*var(--u));--r-pill:calc(999*var(--u));
 
   /* elevation */
   --e-1:0 1px 2px rgb(0 0 0/.06);
-  --e-2:0 8px 24px rgb(0 0 0/.12),0 1px 2px rgb(0 0 0/.06);
-  --e-3:0 18px 48px rgb(0 0 0/.22);
+  --e-2:0 calc(8*var(--u)) calc(24*var(--u)) rgb(0 0 0/.12),0 1px 2px rgb(0 0 0/.06);
+  --e-3:0 calc(18*var(--u)) calc(48*var(--u)) rgb(0 0 0/.22);
 
   /* motion */
   --m-fast:120ms;--m-base:200ms;--m-slow:320ms;
@@ -73,6 +77,9 @@
   --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);
   --safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px);
 }
+@media (min-width:861px) and (pointer:fine){
+  :root{--u:.8px;--page:1560px;--gutter:max(calc(20*var(--u)),3vw)}
+}
 /* Dark. index.html sets data-theme on <html> before this loads: your choice from the header button,
    or the system setting if you haven't picked one. */
 :root[data-theme="dark"]{
@@ -84,7 +91,7 @@
     --c-danger:#ff6b86;--c-warn:#e0a040;--c-focus:#8c9bff;--c-block:#6f7685;--c-commute:#38bfd2;
     --c-cat-work:#9775fa;--c-cat-study:#ff8a4c;
     --c-brand:#8c9bff;--c-on-brand:#0f1012;--c-brand-soft:color-mix(in srgb,var(--c-brand) 14%,var(--c-bg));--c-brand-tint:color-mix(in srgb,var(--c-brand) 7%,var(--c-bg));
-    --e-2:0 8px 24px rgb(0 0 0/.5);--e-3:0 18px 48px rgb(0 0 0/.6);
+    --e-2:0 calc(8*var(--u)) calc(24*var(--u)) rgb(0 0 0/.5);--e-3:0 calc(18*var(--u)) calc(48*var(--u)) rgb(0 0 0/.6);
 }
 /* Switch all at once, not with each element's own colour transition. */
 :root.is-theming,:root.is-theming *,:root.is-theming *::before,:root.is-theming *::after{transition:none!important}
