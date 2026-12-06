@@ -84,3 +84,18 @@ test("picks stay inside the open time and can be none", () => {
   assert.deepEqual(cleanOutput({ summary: "Nothing fits.", picks: [] }, x), { summary: "Nothing fits.", picks: [] });
   assert.match(userMessage(cleanInput({ ...body, now: null })), /not today/);
 });
+
+test("a to-do with a place keeps its travel inside the open time", () => {
+  const x = cleanInput({ ...body, tasks: [{ id: "1", t: "Gym", len: 60, pl: "City Gym", go: 20, back: 25, mode: "drive" }, { id: "2", t: "Email Sam", len: 30, est: true }] });
+  assert.match(userMessage(x), /- 1 \| Gym \| 60 min \| no due date \| - \| at City Gym, 20 min drive there and 25 min back/);
+  assert.match(userMessage(x), /- 2 \| Email Sam \| estimate \(default 30 min\)/);
+  const pick = (start, end) => cleanOutput({ summary: "", picks: [{ task: "1", start, end, why: "" }] }, x).picks.map(p => [p.s, p.e]);
+  // open 10:00-12:00: leaving at 10:00 for an 10:20 start is fine, back by 11:45
+  assert.deepEqual(pick("10:20", "11:20"), [[620, 680]]);
+  // starting at 10:05 would mean leaving at 9:45, in the standup: dropped
+  assert.deepEqual(pick("10:05", "11:05"), []);
+  // runs long: cut so the drive home still ends by 12:00
+  assert.deepEqual(pick("10:30", "11:50"), [[630, 695]]);
+  // an estimated to-do may run longer than its default
+  assert.deepEqual(cleanOutput({ summary: "", picks: [{ task: "2", start: "13:00", end: "13:10", why: "" }] }, x).picks.map(p => [p.s, p.e]), [[780, 790]]);
+});

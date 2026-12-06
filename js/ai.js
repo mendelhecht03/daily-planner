@@ -198,7 +198,8 @@ function open(back){
 /* ---------- What should I do? ---------- */
 // Claude picks up to 3 open to-dos to put into the open time of the day being shown. The planner sends the day's
 // blocks (titles and times), its open time, the time now and the to-dos (title, length, due date, list), nothing else.
-// h (from app.js): {gather() -> {date, when, now, bed, plan, slots, tasks:[{id,t,len,due,list,key}]}, place([{key,s,e}])}
+// h (from app.js): {gather() -> Promise {date, when, now, bed, home, plan, slots, tasks:[{id,key,t,len,est,due,list,pl,go,back,mode,tr}]},
+//                   place([{key,s,e,tr}])}. A to-do with a place (pl) comes with its travel there (go) and back, in minutes.
 function next(h,back){
   if(!URL_)return;
   let res=null,keep=null,note="",err="",busy=false,data=null;
@@ -210,7 +211,7 @@ function next(h,back){
   const head=(t,sub)=>`<div class="sheet__hd"><div><h2 class="sheet__title" id="aiH">${icon("spark")}${t}</h2>${sub?`<div class="sheet__sub">${sub}</div>`:""}</div>
     <button type="button" class="btn btn--icon btn--ghost sheet__x" data-close aria-label="Close">${icon("x")}</button></div>`;
   const sentNote=`<details class="ai__sent"><summary>${icon("eye")}<span>What gets sent</span></summary>
-    <p>Your open to-dos (title, how long each takes, due date and list), this day's blocks (title, category and time), its open time, the time now and your note. It goes to Claude (Anthropic's AI) through the planner's own server, which keeps nothing.</p></details>`;
+    <p>Your open to-dos (title, how long each takes, due date, list, and the name of the place it's done with the travel time there), this day's blocks (title, category and time), its open time, the time now and your note. It goes to Claude (Anthropic's AI) through the planner's own server, which keeps nothing.</p></details>`;
   const ask_=`<label class="field ai__again"><span class="field__label">Not quite? Tell Claude <span class="ai__opt">Optional</span></span>
     <input class="input ai__note" type="text" maxlength="300" placeholder="Like: low energy, only 30 minutes, nothing for work" value="${esc(note)}" enterkeyhint="send"></label>`;
   function paintSignin(){
@@ -218,6 +219,8 @@ function next(h,back){
       `<div class="sheet__ft"><button type="button" class="btn btn--primary btn--block" data-a="signin">${icon("google")}<span>Sign in with Google to continue</span></button></div>`;
   }
   function paintBusy(){
+    if(!data){body.innerHTML=head("Thinking about your day…","Working out your open time and travel.")+`<div class="ai__wait" aria-hidden="true">${[70,46,58].map(w=>`<div class="ai__sk"><i></i><b style="width:${w}%"></b></div>`).join("")}</div>
+      <div class="sheet__ft"><button type="button" class="btn btn--block" data-close>Cancel</button></div>`;return}
     body.innerHTML=head("Thinking about your day…",`Weighing ${data.tasks.length} to-do${data.tasks.length===1?"":"s"} against ${data.slots.length?`${fh(data.slots.reduce((a,z)=>a+z.e-z.s,0))} of open time ${esc(data.when)}`:`a full day`}.`)+
       `<div class="ai__wait" aria-hidden="true">${[70,46,58].map(w=>`<div class="ai__sk"><i></i><b style="width:${w}%"></b></div>`).join("")}</div>
       <div class="sheet__ft"><button type="button" class="btn btn--block" data-close>Cancel</button></div>`;
@@ -230,8 +233,8 @@ function next(h,back){
     const by=new Map(data.tasks.map(t=>[t.id,t])),n=keep.size;
     const row=(p,i)=>{const t=by.get(p.id);return `<li class="ai__b${keep.has(i)?"":" is-out"}"><button type="button" class="ai__bb" data-i="${i}" role="checkbox" aria-checked="${keep.has(i)}">
       <span class="check" aria-hidden="true"><span class="check__box">${icon("check")}</span></span>
-      <span class="ai__bt"><span class="ai__tm">${i===0?"Next · ":""}${fmt(p.s)} – ${fmt(p.e%1440)} · ${fh(p.e-p.s)}</span><b>${esc(t.t)}</b>
-        ${t.due?`<span class="ai__meta">${esc(t.dueTxt||"")}</span>`:""}${p.why?`<small>${esc(p.why)}</small>`:""}</span></button></li>`};
+      <span class="ai__bt"><span class="ai__tm">${i===0?"Next · ":""}${fmt(p.s)} – ${fmt(p.e%1440)} · ${fh(p.e-p.s)}${t.go?` · leave ${fmt(p.s-t.go)}`:""}</span><b>${esc(t.t)}</b>
+        ${t.due||t.wayTxt?`<span class="ai__meta">${esc([t.dueTxt,t.wayTxt].filter(Boolean).join(" · "))}</span>`:""}${p.why?`<small>${esc(p.why)}</small>`:""}</span></button></li>`};
     body.innerHTML=head(res.picks.length?`What to do ${esc(data.when.toLowerCase())}`:"Nothing to slot in",esc(res.summary||""))+
       (res.picks.length?`<ul class="ai__list">${res.picks.map(row).join("")}</ul>`:"")+
       ask_+(res.left!==null&&res.left!==undefined&&res.left<=5?`<p class="ai__fine">${res.left} more suggestion${res.left===1?"":"s"} today.</p>`:"")+
@@ -240,18 +243,20 @@ function next(h,back){
   }
   async function go(){
     if(busy)return;busy=true;err="";
-    data=h.gather();
+    data=null;paintBusy();
+    try{data=await h.gather()}catch(e){console.error(e);err="Couldn't read your day.";busy=false;paintErr();return}
+    if(!d.open){busy=false;return}
     if(!data.tasks.length){err="No open to-dos without a time. Add one first.";busy=false;paintErr();return}
     paintBusy();
-    try{res=await ask({tz:Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC",date:data.date,now:data.now,bed:data.bed,note:note.trim(),
-        plan:data.plan,slots:data.slots,tasks:data.tasks.map(({id,t,len,due,list})=>({id,t,len,due,list}))},"next",j=>Array.isArray(j.picks));
+    try{res=await ask({tz:Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC",date:data.date,now:data.now,bed:data.bed,note:note.trim(),home:data.home,
+        plan:data.plan,slots:data.slots,tasks:data.tasks.map(({id,t,len,est,due,list,pl,go,back,mode})=>({id,t,len,est,due,list,pl,go,back,mode}))},"next",j=>Array.isArray(j.picks));
       res.picks=res.picks.filter(p=>data.tasks.some(t=>t.id===p.id));keep=new Set(res.picks.map((p,i)=>i))}
     catch(e){err=e.message||"Something went wrong.";res=null}
     busy=false;if(d.open)(res?paintResult():paintErr());
   }
   function use(){
     const by=new Map(data.tasks.map(t=>[t.id,t]));
-    const chosen=res.picks.filter((p,i)=>keep.has(i)).map(p=>({key:by.get(p.id).key,s:p.s,e:p.e}));
+    const chosen=res.picks.filter((p,i)=>keep.has(i)).map(p=>({key:by.get(p.id).key,s:p.s,e:p.e,tr:by.get(p.id).tr}));
     ui.closeSheet(d,{noReturn:true});
     h.place(chosen);
   }
@@ -268,7 +273,7 @@ function next(h,back){
       let k=0;const wait=()=>{if(signedIn()){if(d.open)go()}else if(k++<40)setTimeout(wait,250)};wait()}
   });
   d.addEventListener("sheetclosed",()=>d.remove());
-  if(signedIn()){data=h.gather();paintBusy()}else paintSignin();
+  if(signedIn())paintBusy();else paintSignin();
   ui.openSheet(d,{back});
   if(signedIn())go();
 }

@@ -467,6 +467,9 @@ body:has(.addm[open]) .addb:not(.addm__x),body:has(.addm[open]) .td__pill{opacit
 .td__at .i{--icon:13px}
 .td__len{border:0;background:var(--c-surface);color:var(--c-ink-2);font:inherit;font-size:var(--t-xs);padding:2px 8px;border-radius:var(--r-pill);cursor:pointer}
 @media (hover:hover){.td__len:hover{background:var(--c-surface-2);color:var(--c-ink)}}
+.td__pl{display:inline-flex;align-items:center;gap:3px;max-width:14em;color:var(--c-ink-3)}
+.td__pl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.td__pl.is-set{color:var(--c-ink-2)}
 .td__go,.td__x{width:36px;color:var(--c-ink-2)}
 .td__i.is-set .td__go{color:var(--c-brand)}
 .td__x{color:var(--c-ink-3)}
