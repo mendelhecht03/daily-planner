@@ -6,6 +6,44 @@
     "shot": "01-loaded"
   },
   {
+    "note": "Swipe sideways between My day and Routine: a real finger drag to the left goes to Routine, to the right back to My day. The touch log shows whether Safari let the page see the drag."
+  },
+  {
+    "js": "window.__tl=[];['touchstart','touchmove','touchend','touchcancel'].forEach(t=>document.addEventListener(t,e=>{const p=e.changedTouches[0];window.__tl.push([t,Math.round(p.clientX),Math.round(p.clientY),e.cancelable,e.defaultPrevented])},{capture:true,passive:true}));return true",
+    "wait": 0.3
+  },
+  {
+    "swipe": "#ribBox",
+    "dx": -240,
+    "shot": "01e-swiped-left"
+  },
+  {
+    "js": "return {view:document.getElementById('mT').getAttribute('aria-pressed')==='true'?'My day':'Routine',scrollY:scrollY,main:document.querySelector('main').style.cssText,addB:Math.round(document.getElementById('addB').getBoundingClientRect().bottom)+'/'+innerHeight,touches:(window.__tl||[]).splice(0)}"
+  },
+  {
+    "swipe": "#ribBox",
+    "dx": 240,
+    "shot": "01f-swiped-right"
+  },
+  {
+    "js": "return {view:document.getElementById('mT').getAttribute('aria-pressed')==='true'?'My day':'Routine',scrollY:scrollY,main:document.querySelector('main').style.cssText,addB:Math.round(document.getElementById('addB').getBoundingClientRect().bottom)+'/'+innerHeight,touches:(window.__tl||[]).splice(0)}"
+  },
+  {
+    "swipe": ".grid",
+    "dx": -240,
+    "shot": "01g-swiped-left-on-list"
+  },
+  {
+    "js": "return {view:document.getElementById('mT').getAttribute('aria-pressed')==='true'?'My day':'Routine',scrollY:scrollY,main:document.querySelector('main').style.cssText,addB:Math.round(document.getElementById('addB').getBoundingClientRect().bottom)+'/'+innerHeight,touches:(window.__tl||[]).splice(0)}"
+  },
+  {
+    "swipe": ".grid",
+    "dx": 240
+  },
+  {
+    "js": "return {view:document.getElementById('mT').getAttribute('aria-pressed')==='true'?'My day':'Routine',scrollY:scrollY,main:document.querySelector('main').style.cssText,addB:Math.round(document.getElementById('addB').getBoundingClientRect().bottom)+'/'+innerHeight,touches:(window.__tl||[]).splice(0)}"
+  },
+  {
     "note": "Light/dark button: one tap flips the theme, it survives a reload, and a second tap returns to the system setting (and forgets the choice)."
   },
   {

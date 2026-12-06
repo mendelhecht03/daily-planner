@@ -652,12 +652,15 @@ $("tdy").onclick=()=>go(today);
 $("mT").onclick=()=>{mode="t";render()};$("mD").onclick=()=>{mode="d";render()};
 /* ---------- swipe between My day and Routine ---------- */
 // The buttons read "My day | Routine", so swipe left (finger moves right to left) for Routine and right for My day.
-// The axis is decided after the first 10px: anything mostly vertical is left to the page scroll untouched.
+// The axis is decided after the first 10px: anything more vertical than sideways is left to the page scroll
+// (a 45° split, so a curved thumb swipe still counts).
 // Touches that start near either screen edge are ignored, so Safari's swipe-back/forward still works, and so
 // are touches in the text field being typed in or in open sheets. Moving past 10px already cancels press-and-hold on a block.
 (()=>{const main=document.querySelector("main"),EDGE=24,LOCK=10,DIST=64;let g=null;
-  const slide=(x,o,ms)=>{main.style.transition=ms?`transform ${ms}ms ease-out,opacity ${ms}ms ease-out`:"none";main.style.transform=x?`translateX(${x}px)`:"";main.style.opacity=o==null||o===1?"":o};
-  const reset=ms=>{slide(0,1,reduced()?0:ms);if(ms&&!reduced())setTimeout(()=>{if(!g)main.style.transition=""},ms)};
+  // Moved with left, not transform: a transform would make the floating Add button (position:fixed, inside
+  // main) follow main instead of the screen, so it jumped off the bottom while you swiped. No fade, for the same reason.
+  const slide=(x,ms)=>{main.style.transition=ms?`left ${ms}ms ease-out`:"none";main.style.left=x?`${x}px`:"0px"};
+  const reset=ms=>{slide(0,reduced()?0:ms);if(ms&&!reduced())setTimeout(()=>{if(!g)main.style.transition=""},ms)};
   document.addEventListener("touchstart",ev=>{g=null;
     if(ev.touches.length!==1||sheetOpen())return;const t=ev.touches[0],w=innerWidth;
     if(t.clientX<EDGE||t.clientX>w-EDGE||(typing(ev.target)&&ev.target===document.activeElement)||!ev.target.closest||!ev.target.closest(".wrap"))return;
@@ -667,19 +670,19 @@ $("mT").onclick=()=>{mode="t";render()};$("mD").onclick=()=>{mode="d";render()};
     if(ev.touches.length!==1){g=null;reset(150);return}
     const t=ev.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;
     if(!g.axis){if(Math.hypot(dx,dy)<LOCK)return;
-      g.axis=Math.abs(dx)>Math.abs(dy)*1.2?"x":"y";if(g.axis==="y"){g=null;return}
+      g.axis=Math.abs(dx)>Math.abs(dy)?"x":"y";if(g.axis==="y"){g=null;return}
       g.x+=Math.sign(dx)*LOCK}
     if(ev.cancelable)ev.preventDefault();
     g.dx=t.clientX-g.x;g.t1=ev.timeStamp;
     // Rubber-band when there's nothing that way (swiping right on My day, left on Routine).
     const ok=isT()?g.dx<0:g.dx>0,x=ok?g.dx*.6:g.dx*.15;
-    if(!reduced())slide(x,ok?1-Math.min(.35,Math.abs(g.dx)/600):1,0)},{passive:false});
+    if(!reduced())slide(x,0)},{passive:false});
   const end=ev=>{const s=g;g=null;if(!s||s.axis!=="x")return;suppressClick=performance.now()+350;
     const v=Math.abs(s.dx)/Math.max(1,(s.t1||ev.timeStamp)-s.t),ok=isT()?s.dx<0:s.dx>0;
     if(ev.type==="touchend"&&ok&&(Math.abs(s.dx)>DIST||(Math.abs(s.dx)>28&&v>.45))){
       mode=isT()?"d":"t";render();navigator.vibrate&&navigator.vibrate(6);
-      if(reduced()){slide(0,1,0);return}
-      slide(-Math.sign(s.dx)*40,0,0);main.offsetWidth;slide(0,1,180);setTimeout(()=>{if(!g)main.style.transition=""},200)
+      if(reduced()){slide(0,0);return}
+      slide(-Math.sign(s.dx)*40,0);main.offsetWidth;slide(0,180);setTimeout(()=>{if(!g)main.style.transition=""},200)
     }else reset(180)};
   document.addEventListener("touchend",end);document.addEventListener("touchcancel",end)})();
 /* ---------- light / dark ---------- */
