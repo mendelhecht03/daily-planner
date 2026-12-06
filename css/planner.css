@@ -73,6 +73,19 @@ aside{display:grid;gap:var(--s-5)}
 .bl.is-todo .bar{background:color-mix(in srgb,var(--rs) 42%,var(--c-bg))}
 .bl.is-done .bar{background:var(--c-accent)}
 .bl.is-skip .bar{background:repeating-linear-gradient(180deg,var(--c-line-2) 0 3px,transparent 3px 6px)}
+/* category touches: an emoji badge before the title, a soft tint from the category colour, and a bar pattern per category */
+.emo{display:inline-grid;place-items:center;width:26px;height:26px;margin:-2px var(--s-2) -2px 0;border-radius:8px;font-size:15px;line-height:1;vertical-align:-1px;
+  background:color-mix(in srgb,var(--rs) 16%,transparent);font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.bl.is-brief .emo{width:22px;height:22px;font-size:13px;border-radius:7px}
+.bl.is-skip .emo,.bl.is-done .emo{filter:grayscale(1);opacity:.6}
+.emo-i{margin-right:var(--s-2);font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.bl[data-pat]:not(.is-now):not(.is-skip):not(.is-done){background:linear-gradient(90deg,color-mix(in srgb,var(--rs) 7%,transparent),transparent 70%)}
+.bl[data-pat] .bar{width:5px;border-radius:3px}
+.bl[data-pat=dash]:not(.is-done):not(.is-skip):not(.is-now) .bar{background:repeating-linear-gradient(180deg,var(--rs) 0 10px,color-mix(in srgb,var(--rs) 55%,transparent) 10px 14px)}
+.bl[data-pat=dot]:not(.is-done):not(.is-skip):not(.is-now) .bar{background:radial-gradient(circle,var(--rs) 2.2px,transparent 2.4px) 50% 0/5px 8px,color-mix(in srgb,var(--rs) 35%,transparent)}
+.bl[data-pat=diag]:not(.is-done):not(.is-skip):not(.is-now) .bar{background:repeating-linear-gradient(135deg,var(--rs) 0 3px,color-mix(in srgb,var(--rs) 45%,transparent) 3px 6px)}
+.bl[data-pat=rungs]:not(.is-done):not(.is-skip):not(.is-now) .bar{background:repeating-linear-gradient(180deg,var(--rs) 0 2px,color-mix(in srgb,var(--rs) 40%,transparent) 2px 6px)}
+.bl[data-pat=gap]:not(.is-done):not(.is-skip):not(.is-now) .bar{background:repeating-linear-gradient(180deg,var(--rs) 0 3px,transparent 3px 7px)}
 .body{min-height:var(--tap);display:flex;flex-direction:column;justify-content:flex-start;border-radius:var(--r-sm);padding:0 var(--s-2);margin:0 calc(-1 * var(--s-2));cursor:pointer;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 @media (hover:hover){.body:hover{background:var(--c-surface)}}
