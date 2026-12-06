@@ -67,18 +67,21 @@ jobs:
       - name: Daily-limit storage
         if: env.HAS_SECRETS == 'true'
         run: |
-          id=$(npx wrangler kv namespace list | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s.slice(s.indexOf("[")));const n=j.find(x=>String(x.title).endsWith("planner-ai-usage"));console.log(n?n.id:"")})')
+          fail(){ echo "::error::Daily-limit storage: $1 $(tail -c 600 "$2" 2>/dev/null | tr '\n' ' ')"; exit 1; }
+          npx wrangler kv namespace list > kvlist.txt 2>&1 || fail "couldn't list KV namespaces (check the Cloudflare token's permissions)." kvlist.txt
+          id=$(node -e 'const s=require("fs").readFileSync("kvlist.txt","utf8");const j=JSON.parse(s.slice(s.indexOf("[")));const n=j.find(x=>String(x.title).endsWith("planner-ai-usage"));console.log(n?n.id:"")') || fail "couldn't read the KV list." kvlist.txt
           if [ -z "$id" ]; then
-            npx wrangler kv namespace create planner-ai-usage > kv.txt; cat kv.txt
+            npx wrangler kv namespace create planner-ai-usage > kv.txt 2>&1 || fail "couldn't create the KV namespace." kv.txt
             id=$(grep -oE '[0-9a-f]{32}' kv.txt | head -1)
           fi
-          [ -n "$id" ] || { echo "::error::Couldn't create the KV namespace"; exit 1; }
+          [ -n "$id" ] || fail "no KV namespace id." kv.txt
           printf '\n[[kv_namespaces]]\nbinding = "USAGE"\nid = "%s"\n' "$id" >> wrangler.toml
 
       - name: Deploy
         if: env.HAS_SECRETS == 'true'
         run: |
-          npx wrangler deploy 2>&1 | tee deploy.txt
+          npx wrangler deploy > deploy.txt 2>&1 || { cat deploy.txt; echo "::error::wrangler deploy failed: $(tail -c 800 deploy.txt | tr '\n' ' ')"; exit 1; }
+          cat deploy.txt
           url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.txt | head -1)
           [ -n "$url" ] || { echo "::error::Deployed, but no workers.dev address was printed. Open Workers & Pages in the Cloudflare dashboard once to pick a workers.dev subdomain, then re-run."; exit 1; }
           echo "URL=$url/" >> "$GITHUB_ENV"
@@ -89,16 +92,20 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           AI_ALLOWED_EMAILS: ${{ secrets.AI_ALLOWED_EMAILS }}
         run: |
-          printf '%s' "$ANTHROPIC_API_KEY" | npx wrangler secret put ANTHROPIC_API_KEY
-          printf '%s' "${AI_ALLOWED_EMAILS:-}" | npx wrangler secret put ALLOWED_EMAILS
-          sleep 5
-          curl -fsS "${URL}health" | tee health.json
-          grep -q '"key":true' health.json || { echo "::error::The Worker doesn't see the API key."; exit 1; }
+          printf '%s' "$ANTHROPIC_API_KEY" | npx wrangler secret put ANTHROPIC_API_KEY > s1.txt 2>&1 || { echo "::error::Setting ANTHROPIC_API_KEY failed: $(tail -c 600 s1.txt | tr '\n' ' ')"; exit 1; }
+          if [ -n "${AI_ALLOWED_EMAILS:-}" ]; then
+            printf '%s' "$AI_ALLOWED_EMAILS" | npx wrangler secret put ALLOWED_EMAILS > s2.txt 2>&1 || { echo "::error::Setting ALLOWED_EMAILS failed: $(tail -c 600 s2.txt | tr '\n' ' ')"; exit 1; }
+          fi
+          # a brand-new workers.dev address can take a minute to answer
+          for i in $(seq 1 24); do curl -sS "${URL}health" > health.json 2>&1 && grep -q '"key":true' health.json && break; sleep 5; done
+          grep -q '"key":true' health.json || { echo "::error::The Worker at ${URL} didn't answer its health check: $(head -c 300 health.json)"; exit 1; }
 
       - name: Switch the feature on
         if: env.HAS_SECRETS == 'true'
         working-directory: .
         run: |
+          trap 'echo "::error::Switching the feature on failed at: $BASH_COMMAND"' ERR
+          echo "::notice::Deployed to $URL"
           echo "### Deployed: $URL" >> "$GITHUB_STEP_SUMMARY"
           grep -qF "url: \"$URL\"" ai-config.js && exit 0
           sed -i "s#^window.PLANNER_AI = .*#window.PLANNER_AI = { url: \"$URL\" };#" ai-config.js
