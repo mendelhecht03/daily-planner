@@ -21,5 +21,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      # A file that doesn't parse (like a half-written vendor bundle) stops the deploy instead of
+      # quietly breaking sign-in on the live site. ES modules are checked as modules.
+      - name: Check every script parses
+        run: |
+          set -e
+          for f in js/*.js sw.js sync-config.js maps-config.js calendar-config.js vendor/ical.js; do node --check "$f"; done
+          for f in sync.js vendor/firebase.js; do cp "$f" /tmp/check.mjs; node --check /tmp/check.mjs || { echo "::error file=$f::does not parse"; exit 1; }; done
       - name: Copy main to gh-pages
         run: git push --force origin HEAD:refs/heads/gh-pages
