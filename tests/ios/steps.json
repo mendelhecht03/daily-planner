@@ -168,29 +168,29 @@
     "js": "return {view:document.getElementById('mT').getAttribute('aria-pressed')==='true'?'My day':'Routine',scrollY:scrollY,main:document.querySelector('main').style.cssText,addB:Math.round(document.getElementById('addB').getBoundingClientRect().bottom)+'/'+innerHeight,touches:(window.__tl||[]).splice(0)}"
   },
   {
-    "note": "Light/dark button: one tap flips the theme, it survives a reload, and a second tap returns to the system setting (and forgets the choice)."
+    "note": "Appearance in the menu: picking the opposite of the system flips the theme, it survives a reload, and Auto returns to the system setting (and forgets the choice)."
   },
   {
-    "tap": "#themeB",
+    "js": "document.querySelector('#thS [data-th='+(plannerTheme.system()==='dark'?'light':'dark')+']').click();return true",
     "shot": "01b-theme-flipped"
   },
   {
-    "js": "return {theme:document.documentElement.dataset.theme,saved:localStorage.getItem('planner-theme'),bg:getComputedStyle(document.body).backgroundColor,colorScheme:getComputedStyle(document.documentElement).colorScheme,themeColor:document.querySelector('meta[name=theme-color]').content,button:document.getElementById('themeB').getAttribute('aria-label')}"
+    "js": "return {theme:document.documentElement.dataset.theme,saved:localStorage.getItem('planner-theme'),bg:getComputedStyle(document.body).backgroundColor,colorScheme:getComputedStyle(document.documentElement).colorScheme,themeColor:document.querySelector('meta[name=theme-color]').content,picked:document.querySelector('#thS [aria-pressed=true]').dataset.th}"
   },
   {
     "js": "location.reload();return true",
     "wait": 2.5
   },
   {
-    "js": "return {theme:document.documentElement.dataset.theme,saved:localStorage.getItem('planner-theme'),bg:getComputedStyle(document.body).backgroundColor,colorScheme:getComputedStyle(document.documentElement).colorScheme,themeColor:document.querySelector('meta[name=theme-color]').content,button:document.getElementById('themeB').getAttribute('aria-label')}",
+    "js": "return {theme:document.documentElement.dataset.theme,saved:localStorage.getItem('planner-theme'),bg:getComputedStyle(document.body).backgroundColor,colorScheme:getComputedStyle(document.documentElement).colorScheme,themeColor:document.querySelector('meta[name=theme-color]').content,picked:document.querySelector('#thS [aria-pressed=true]').dataset.th}",
     "shot": "01c-theme-after-reload"
   },
   {
-    "tap": "#themeB",
+    "js": "document.querySelector('#thS [data-th=auto]').click();return true",
     "shot": "01d-theme-back-to-system"
   },
   {
-    "js": "return {theme:document.documentElement.dataset.theme,saved:localStorage.getItem('planner-theme'),bg:getComputedStyle(document.body).backgroundColor,colorScheme:getComputedStyle(document.documentElement).colorScheme,themeColor:document.querySelector('meta[name=theme-color]').content,button:document.getElementById('themeB').getAttribute('aria-label')}"
+    "js": "return {theme:document.documentElement.dataset.theme,saved:localStorage.getItem('planner-theme'),bg:getComputedStyle(document.body).backgroundColor,colorScheme:getComputedStyle(document.documentElement).colorScheme,themeColor:document.querySelector('meta[name=theme-color]').content,picked:document.querySelector('#thS [aria-pressed=true]').dataset.th}"
   },
   {
     "tap": "#list .body[data-id]",

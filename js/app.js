@@ -1113,19 +1113,18 @@ $("wdays").addEventListener("click",ev=>{const b=ev.target.closest("[data-w]");i
     }else reset(180)};
   document.addEventListener("touchend",end);document.addEventListener("touchcancel",end)})();
 /* ---------- light / dark ---------- */
-// The header button flips between light and dark and remembers it on this device (not synced: each
-// device has its own screen and system setting). Picking the same as the system forgets the choice,
-// so the planner follows the system again. index.html's head script does the applying.
+// Appearance in the ⋯ menu: Auto follows the system, Light or Dark is remembered on this device (not synced:
+// each device has its own screen and system setting). index.html's head script does the applying.
 const TH=window.plannerTheme;
-const themeNow=()=>document.documentElement.getAttribute("data-theme")==="dark"?"dark":"light";
-const paintThemeB=()=>{const d=themeNow()==="dark";$("themeB").innerHTML=icon(d?"sun":"moon");$("themeB").setAttribute("aria-label",d?"Switch to light mode":"Switch to dark mode");$("themeB").title=d?"Light mode":"Dark mode"};
-$("themeB").onclick=()=>{
-  const next=themeNow()==="dark"?"light":"dark",root=document.documentElement;
-  try{if(next===TH.system())localStorage.removeItem(TH.key);else localStorage.setItem(TH.key,next)}catch(e){}
+const themePref=()=>{let p=null;try{p=localStorage.getItem(TH.key)}catch(e){}return p==="light"||p==="dark"?p:"auto"};
+const paintTheme=()=>{const p=themePref();$("thS").querySelectorAll("[data-th]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.th===p)))};
+$("thS").addEventListener("click",ev=>{
+  const b=ev.target.closest("[data-th]");if(!b)return;const root=document.documentElement;
+  try{if(b.dataset.th==="auto")localStorage.removeItem(TH.key);else localStorage.setItem(TH.key,b.dataset.th)}catch(e){}
   root.classList.add("is-theming");TH.apply();
   requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove("is-theming")));
-};
-document.addEventListener("planner-theme",paintThemeB);paintThemeB();
+});
+document.addEventListener("planner-theme",paintTheme);paintTheme();
 addEventListener("storage",ev=>{if(ev.key===TH.key)TH.apply()}); // another tab changed it
 const closeMenu=()=>ui.closeSheet($("menu"));
 // Signed in, the account avatar stands in for the ⋯ button: it opens this menu and focus returns to it.

@@ -49,7 +49,6 @@ if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m
     <div class="hd__eyebrow"><span id="rel">Today</span><button type="button" id="tdy" class="btn btn--sm" hidden>Back to today</button></div>
     <div class="hd__acts">
       <button type="button" class="btn btn--ctl btn--icon btn--ghost" id="calB" aria-label="Calendars" aria-haspopup="dialog" title="Calendars"></button>
-      <button type="button" class="btn btn--ctl btn--icon btn--ghost" id="themeB"></button>
       <span id="syncSlot"></span>
       <button type="button" class="btn btn--ctl btn--icon btn--ghost" id="menuB" aria-label="More actions" aria-haspopup="dialog"></button>
     </div>
@@ -109,6 +108,8 @@ if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m
       <button type="button" role="menuitem" class="menu__item menu__item--danger" id="rst"></button>
       <div id="acctSlot"></div>
     </div>
+    <!-- Light or dark lives here rather than in the header. Auto follows the phone's own setting. -->
+    <div class="menu__app"><span id="thL">Appearance</span><div class="seg seg--th" id="thS" role="group" aria-labelledby="thL"><button type="button" data-th="auto" aria-pressed="false">Auto</button><button type="button" data-th="light" aria-pressed="false">Light</button><button type="button" data-th="dark" aria-pressed="false">Dark</button></div></div>
     <button type="button" class="btn btn--block menu__x" data-close>Cancel</button>
   </div>
 </dialog>
