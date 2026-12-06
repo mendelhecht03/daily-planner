@@ -137,7 +137,21 @@ function draw(){
   const tmHtml=m=>`<div class="tm">${fmt(m).replace(/ (AM|PM)/,"")}<small>${fmt(m).slice(-2)}</small></div>`;
   // calendar events sit in the list by their start time, between the blocks
   let ei=0;const evUntil=ok=>{while(ei<tev.length&&ok(tev[ei].s))rows+=evRow(tev[ei++],bs,isToday,nm,tmHtml)};
+  // lights out: open time up to bedtime, then the bedtime row itself (tap it to change). It sits in time order, so a
+  // block that runs late comes after it; time past lights out isn't open time.
+  const bedOv=t&&Number.isFinite(d.bed),late=bs.filter(b=>!b.skip&&b.e>bed);
+  let bedDone=false;
+  const placeBed=()=>{bedDone=true;
+    if(reach!==null)evUntil(x=>x<Math.min(reach,bed));
+    if(reach!==null&&bed-reach>=5)rows+=`<li class="gap${isToday&&bed<=nm?" past":""}" data-m="${Math.min(bed,1440)-reach}"><button type="button" class="row gap__b" data-s="${reach}" data-e="${Math.min(bed,1440)}" data-fk="gap-${reach}" aria-label="Open time, ${fmt(reach)} to ${fmt(bed)}, ${fh(bed-reach)}. Add a block">${tmHtml(reach).replace('class="tm"','class="tm" style="color:var(--c-ink-3)"')}<span class="gap__rail"></span><span class="gap__t"><b>${fh(bed-reach)}</b> open</span><span class="gap__plus">${icon("plus")}</span></button></li>`;
+    evUntil(x=>x<bed);
+    rows+=`<li class="row end">${tmHtml(bed)}<div></div><div class="body" data-bed="1" data-fk="bed" tabindex="0" role="button" aria-haspopup="dialog" aria-label="Lights out at ${fmt(bed)}${bedOv?`, usually ${fmt(routineBed(st))}`:""}. Change">
+    <div class="ttl">Lights out</div>
+    <div class="meta">${bedOv?`<span>Usually ${fmt(routineBed(st))}</span><span class="tag">Changed</span>`:`<span>Sleep isn't counted as a task or in the hours.</span>`}</div>
+    ${late.length?`<div class="meta warn">${late.length===1?`${esc(late[0].a)} runs`:`${late.length} blocks run`} past lights out</div>`:""}</div>
+    <div class="ra end__i">${icon("moon")}</div></li>`;reach=null};
   bs.forEach(b=>{
+    if(!bedDone&&b.s>=bed)placeBed();
     if(reach!==null)evUntil(x=>x<reach);
     if(reach!==null&&b.s-reach>=5)rows+=`<li class="gap${isToday&&b.s<=nm?" past":""}" data-m="${b.s-reach}"><button type="button" class="row gap__b" data-s="${reach}" data-e="${b.s}" data-fk="gap-${reach}" aria-label="Open time, ${fmt(reach)} to ${fmt(b.s)}, ${fh(b.s-reach)}. Add a block">${tmHtml(reach).replace('class="tm"','class="tm" style="color:var(--c-ink-3)"')}<span class="gap__rail"></span><span class="gap__t"><b>${fh(b.s-reach)}</b> open</span><span class="gap__plus">${icon("plus")}</span></button></li>`;
     const over=bs.filter(x=>x!==b&&x.s<b.e&&x.e>b.s&&!x.skip&&!b.skip&&(t||shareDay(x,b)));
@@ -153,22 +167,16 @@ function draw(){
     rows+=`<li class="row bl ${cls}" style="--rs:${colB(b)}"${b.k==="commute"?"":` data-m="${b.e-b.s}"`}>${tmHtml(b.s)}<div class="bar"></div>
       <div class="body" data-id="${b.id}" data-fk="b-${b.id}" tabindex="0" role="button" aria-haspopup="dialog">
         <div class="ttl">${esc(b.a)}</div>
-        <div class="meta"><span><span class="vh">${fmt(b.s)} </span>until ${fmt(b.e)} · ${fh(b.e-b.s)}</span><span class="catn">· ${esc(b.c)}</span>${tags}</div>${trips[b.id]?tripMeta(b,trips[b.id]):""}
+        <div class="meta"><span><span class="vh">${fmt(b.s)} </span>until ${fmt(b.e)} · ${fh(b.e-b.s)}<span class="catn">&nbsp;· <span>${esc(b.c)}</span></span></span>${tags}</div>${trips[b.id]?tripMeta(b,trips[b.id]):""}
         ${over.length?`<div class="meta warn">Overlaps ${over.map(x=>esc(x.a)).join(", ")}</div>`:""}${usual}${b.n?`<div class="note">${esc(b.n)}</div>`:""}</div>
       <div class="ra">${t?(b.skip?`<button type="button" class="btn btn--sm" data-un="${b.id}" data-fk="un-${b.id}" aria-label="Unskip ${esc(b.a)}">Unskip</button>`
         :`<button type="button" class="check" data-ck="${b.id}" data-fk="ck-${b.id}" aria-pressed="${dn}" aria-label="Done: ${esc(b.a)}, ${fmt(b.s)}"><span class="check__box">${icon("check")}</span></button>`):""}</div></li>`;
     reach=reach===null?b.e:Math.max(reach,b.e);
   });
-  // lights out: open time up to bedtime, then the bedtime row itself (tap it to change)
-  if(reach!==null)evUntil(x=>x<reach);
-  if(reach!==null&&bed-reach>=5)rows+=`<li class="gap${isToday&&bed<=nm?" past":""}" data-m="${Math.min(bed,1440)-reach}"><button type="button" class="row gap__b" data-s="${reach}" data-e="${Math.min(bed,1440)}" data-fk="gap-${reach}" aria-label="Open time, ${fmt(reach)} to ${fmt(bed)}, ${fh(bed-reach)}. Add a block">${tmHtml(reach).replace('class="tm"','class="tm" style="color:var(--c-ink-3)"')}<span class="gap__rail"></span><span class="gap__t"><b>${fh(bed-reach)}</b> open</span><span class="gap__plus">${icon("plus")}</span></button></li>`;
-  const bedOv=t&&Number.isFinite(d.bed),late=bs.filter(b=>!b.skip&&b.e>bed);
+  // no block starts after lights out: it goes last
+  if(!bedDone)placeBed();
   evUntil(()=>true);
-  $("list").innerHTML=rows+`<li class="row end">${tmHtml(bed)}<div></div><div class="body" data-bed="1" data-fk="bed" tabindex="0" role="button" aria-haspopup="dialog" aria-label="Lights out at ${fmt(bed)}${bedOv?`, usually ${fmt(routineBed(st))}`:""}. Change">
-    <div class="ttl">Lights out</div>
-    <div class="meta">${bedOv?`<span>Usually ${fmt(routineBed(st))}</span><span class="tag">Changed</span>`:`<span>Sleep isn't counted as a task or in the hours.</span>`}</div>
-    ${late.length?`<div class="meta warn">${late.length===1?`${esc(late[0].a)} runs`:`${late.length} blocks run`} past lights out</div>`:""}</div>
-    <div class="ra end__i">${icon("moon")}</div></li>`;
+  $("list").innerHTML=rows;
   $("list").classList.toggle("is-folded",isToday&&!earlier);
   $("allday").hidden=!aev.length;
   $("allday").innerHTML=aev.length?`<span class="allday__l">All day</span>${aev.map(e=>`<span class="allday__e" style="--ev:${esc(e.col)}" title="${esc(e.cal)}">${esc(e.t)}</span>`).join("")}`:"";
@@ -189,7 +197,7 @@ function draw(){
     const first=live.length?Math.min(...live.map(b=>b.s)):DAY0,last=live.length?Math.max(...live.map(b=>b.e)):DAY1;
     $("balH").textContent=t?"Where this day's hours go":"Where a default day goes";
     // only the categories this day or the routine actually uses, so a long list of your own doesn't crowd the panel
-    $("bal").innerHTML=CATS.filter(([c])=>cm[c]||bm[c]).map(([c])=>{const h=cm[c]||0,df=h-(bm[c]||0);return `<div class="cat"><i class="dot" style="background:${col(c)}"></i><b>${esc(c)}</b><span>${fh(h)} · ${tot?Math.round(h/tot*100):0}%</span><div class="tr"><i style="width:${tot?h/tot*100:0}%;background:${col(c)}"></i></div>${t&&df?`<div class="diff">${df>0?"+":"−"}${fh(Math.abs(df))} vs. your routine</div>`:""}</div>`}).join("")+`<div class="meta">${fh(tot)} planned between ${fmt(first)} and ${fmt(last)}.</div>`;
+    $("bal").innerHTML=CATS.filter(([c])=>cm[c]||bm[c]).map(([c])=>{const h=cm[c]||0,df=h-(bm[c]||0);return `<div class="cat"><i class="dot" style="background:${col(c)}"></i><b>${esc(c)}</b><span>${fh(h)} · ${tot?Math.round(h/tot*100):0}%</span><div class="tr"><i style="width:${tot?h/tot*100:0}%;background:${col(c)}"></i></div>${t&&df?`<div class="diff">${df>0?"+":"−"}${fh(Math.abs(df))} vs. your routine</div>`:""}</div>`}).join("")+`<div class="meta">${fh(tot)} planned between ${fmt(first)} and ${last>=1440?"midnight":fmt(last)}.</div>`;
   }
 }
 
@@ -312,7 +320,7 @@ function drawPri(d,bs){
   const live=bs.filter(x=>!x.skip),a=document.activeElement;
   d.pri.slice(0,3).forEach((p,i)=>{
     const row=box.children[i],ck=row.querySelector(".check"),inp=row.querySelector("input"),pin=row.querySelector(".pri__pin");
-    row.classList.toggle("is-done",!!p.d);ck.setAttribute("aria-pressed",!!p.d);
+    const dn=!!p.d&&!!p.t.trim();row.classList.toggle("is-done",dn);ck.setAttribute("aria-pressed",dn);
     if(inp!==a)inp.value=p.t;
     inp.placeholder=i?"Something else that matters":cur===today?"What matters most today?":"What matters most this day?";
     const b=live.find(x=>x.id===p.at);
@@ -326,7 +334,7 @@ function drawPri(d,bs){
   $("priH").textContent=cur===today?"Top 3 today":cur===plusDays(today,1)?"Top 3 tomorrow":"Top 3";
   const c=carryInfo();
   $("carry").disabled=!c.todo.length;
-  $("carry").innerHTML=(c.left.length&&!c.todo.length?icon("check","i-sm")+"<span>Carried to the next day</span>":icon("arrowR","i-sm")+`<span>${cur===today?"Carry unfinished to tomorrow":"Carry unfinished to the next day"}</span>`);
+  $("carry").innerHTML=(c.left.length&&!c.todo.length?icon("check","i-sm")+`<span>${cur===today?"Carried to tomorrow":"Carried to the next day"}</span>`:icon("arrowR","i-sm")+`<span>${cur===today?"Carry unfinished to tomorrow":"Carry unfinished to the next day"}</span>`);
   $("carry").hidden=!set.length;
 }
 function carryInfo(){
@@ -341,7 +349,7 @@ const toast=(msg,canUndo=true)=>ui.toast(msg,{undo:canUndo&&hist.length?undo:nul
 function undo(){if(!hist.length)return;st=load(hist.pop())||st;saveHist();save();render();ui.toast("Undone")}
 
 /* ---------- block editor ---------- */
-let ed=null;
+let ed=null,focusAfter=null;
 const tv={s:0,e:0}; // the editor's From and Until, in minutes
 function paintTimes(){
   $("fF").firstChild.textContent=fmt(tv.s);$("fU").firstChild.textContent=fmt(tv.e%1440);
@@ -375,7 +383,7 @@ function openEd(id,gap){
   $("fBothL").hidden=!t;$("fBoth").checked=false;$("fBothT").textContent=b?"Also change my routine":"Also add to my routine";
   const ovd=b&&t&&b.kind==="base"&&D().ov[b.id];
   const sb=(x,label,cls="")=>`<button type="button" class="btn btn--ghost ${cls}" data-x="${x}">${label}</button>`;
-  $("dL").innerHTML=b?sb("del","Delete","btn--danger")+(t&&!b.added?sb("skip","Skip"):"")+(ovd?sb("revert","Back to routine"):""):"";
+  $("dL").innerHTML=b?sb("del","Delete","btn--danger")+(t&&!b.added?sb("skip",b.skip?"Unskip":"Skip"):"")+(ovd?sb("revert","Back to routine"):""):"";
   $("dSave").textContent=b?"Save":"Add";
   // With a mouse or keyboard, a new block starts in Activity. On a phone the keyboard would pop up with the sheet
   // and hide most of it (times, category, the Add button), so the whole sheet shows first and a tap starts typing.
@@ -405,8 +413,8 @@ $("fRQ").addEventListener("click",ev=>{const q=ev.target.closest("[data-q]");if(
 $("fW").addEventListener("change",()=>{ed.wk=$("fW").checked?weekStart(today):"";paintRep()});
 $("fWS").addEventListener("click",ev=>{const x=ev.target.closest("[data-wk]");if(!x)return;ed.wk=plusDays(weekStart(today),x.dataset.wk==="1"?7:0);paintRep()});
 $("ov").addEventListener("sheetclosed",()=>{
-  const id=ed&&ed.id;ed=null;
-  if(id&&!$("ov")._back?.isConnected){const n=document.querySelector(`.body[data-id="${id}"]`);n&&n.focus({preventScroll:true})}
+  const id=ed&&ed.id;ed=null;const nx=focusAfter;focusAfter=null;
+  if(id&&!$("ov")._back?.isConnected){const n=document.querySelector(`.body[data-id="${id}"]`)||nx&&document.querySelector(`.body[data-id="${nx}"]`);n&&n.focus({preventScroll:true})}
 });
 async function pickTime(which){
   const lbl=which==="s"?"From":"Until",btn=$(which==="s"?"fF":"fU");
@@ -458,9 +466,10 @@ function catsMenu(back){
 // Delete straight away and offer Undo, rather than asking first. From a day it only leaves that day; in Routine it leaves the routine.
 function delBlock(id){
   const b=blocks().find(x=>x.id===id);if(!b)return;
-  const all=blocks(),nxt=all[all.indexOf(b)+1]||all[all.indexOf(b)-1];
+  const all=blocks(),i=all.findIndex(x=>x.id===id),nxt=all[i+1]||all[i-1];
   push();ops(mode).remove(id);tidyPins(D());st.seen=true;save();render();
   const f=nxt&&document.querySelector(`.body[data-id="${nxt.id}"]`);if(f&&!typing(document.activeElement)&&!sheetOpen())f.focus({preventScroll:true});
+  else if(nxt&&$("ov").open)focusAfter=nxt.id; // deleted from the editor: focus the next block once it has closed
   toast(`Deleted “${b.a}”${isT()?` from ${whenTxt()}`:" from your routine"}`);
 }
 // Drop Top 3 pins whose block no longer exists on that day.
@@ -470,7 +479,7 @@ function apply(x){
   if(x==="del"){const i=id;closeEd();delBlock(i);return}
   if(x==="skip"||x==="revert"){
     push();const o=ops(mode);
-    if(x==="skip"){o.update(id,{skip:true});msg="Skipped"}
+    if(x==="skip"){const on=!(ed.b&&ed.b.skip);o.update(id,{skip:on});msg=on?`Skipped for ${whenTxt()}`:"Unskipped"}
     else{delete d.ov[id];const b=o.baseOf(id);if(b)o.carve(b.s,b.e,id);msg="Back to your routine"}
   }else{
     const s=tv.s;let e=tv.e;
@@ -932,7 +941,7 @@ let priPushed=-1;
 $("pri").addEventListener("focusin",ev=>{if(ev.target.dataset.pt!=null)priPushed=-1});
 $("pri").addEventListener("input",ev=>{const t=ev.target;if(t.dataset.pt==null)return;const i=+t.dataset.pt;
   if(priPushed!==i){push();priPushed=i}
-  D().pri[i].t=t.value;save();drawPri(D(),blocks())});
+  D().pri[i].t=t.value;if(!t.value.trim())D().pri[i].d=false;save();drawPri(D(),blocks())});
 $("pri").addEventListener("keydown",ev=>{if(ev.key==="Enter"&&ev.target.dataset.pt!=null)ev.target.blur()});
 $("pri").addEventListener("click",async ev=>{
   const pn=ev.target.closest("[data-pin]");
@@ -943,7 +952,9 @@ $("pri").addEventListener("click",async ev=>{
     pn.setAttribute("aria-expanded","false");
     if(v===undefined||v===p.at)return;
     push();D().pri[i].at=v;save();render();return}
-  const b=ev.target.closest("[data-p]");if(!b)return;push();const p=D().pri[b.dataset.p];p.d=!p.d;save();render()});
+  const b=ev.target.closest("[data-p]");if(!b)return;const p=D().pri[b.dataset.p];
+  if(!p.t.trim()&&!p.d){const inp=$("p"+b.dataset.p);inp&&inp.focus();return} // nothing to tick yet: start typing instead
+  push();p.d=!p.d;save();render()});
 $("carry").onclick=()=>{
   const c=carryInfo();if(!c.todo.length)return;
   push();const n=day(c.nk),moved=[],full=[];
