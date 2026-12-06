@@ -572,6 +572,30 @@ $("fO").addEventListener("click",async()=>{
   ed.f=v;ed.fixedE=false;paintKind();
 });
 $("fM").addEventListener("click",ev=>{const b=ev.target.closest("[data-m]");if(!b)return;ed.m=b.dataset.m;ed.fixedE=false;CM.setLastMode(ed.m);paintKind()});
+/* ---------- trips ---------- */
+// Plan a trip (js/trip.js): it finds a time for travel there, the stay and travel back. What's in the day decides
+// where it can go: open time (gaps, Buffer blocks) is free, routine blocks can give up time, and calendar events,
+// blocks you added for this day and other commutes stay put.
+function tripItems(){
+  const bs=blocks().filter(b=>!b.skip),taken=new Set(bs.filter(b=>b.ev).map(b=>b.ev));
+  const fixed=b=>b.k==="commute"||!!b.ev||(b.kind==="add"&&!b.of&&!flex(b));
+  return [...bs.map(b=>({s:b.s,e:b.e,a:b.a,w:fixed(b)?Infinity:flex(b)||b.c===DEF?0:1})),
+    ...CAL.eventsOn(st,cur).filter(e=>!e.all&&!taken.has(e.id)).map(e=>({s:e.s,e:Math.max(e.e,e.s+5),a:e.t,w:Infinity}))];
+}
+function openTrip(back){
+  if(!CM.on||!isT())return;
+  const live=blocks().filter(b=>!b.skip),first=live.length?Math.min(DAY0,...live.map(b=>b.s)):DAY0;
+  const from=cur===today?Math.max(first,Math.ceil((nowMin()+5)/5)*5):first,to=Math.min(bedOf(st,D(),true),1440);
+  window.DP.trip.sheet({st,dayKey:cur,dayLabel:cur===today?"Today":dayName(cur),from,to,items:tripItems(),recent:recentPlaces(),
+    back:back||$("addB"),setHome,
+    commit(list,defaults,info){
+      push();const o=ops("t");let id0=null;
+      list.forEach(b=>{o.carve(b.s,b.e,null);const id=o.add(b);if(!id0)id0=id});
+      st.trip=defaults;tidyPins(D());st.seen=true;save();render();
+      toast(`Trip added: leave at ${fmt(info.leave)}`);
+      const el=document.querySelector(`.body[data-id="${id0}"]`);if(el){el.scrollIntoView({block:"center",behavior:reduced()?"auto":"smooth"});el.focus({preventScroll:true})}
+    }});
+}
 $("catM").onclick=()=>{$("menu")._noReturn=true;closeMenu();catsMenu(menuAt())};
 $("homeM").onclick=()=>{$("menu")._noReturn=true;closeMenu();setHome(menuAt())};
 
@@ -632,6 +656,7 @@ function addMenu(){
   const item=(attrs,inner,cls="")=>`<button type="button" class="addm__i ${cls}" ${attrs}>${inner}</button>`;
   $("addML").innerHTML=cats.map(c=>item(`data-c="${esc(c.n)}" aria-label="Add a ${esc(c.n)} block"`,`<span class="addm__dot" style="--cc:${col(c.n)}"></span>${esc(c.n)}`)).join("")
     +(CM.on?item(`data-k="commute" aria-label="Add a commute"`,icon("car")+"Commute"):"")
+    +(CM.on&&isT()?item(`data-k="trip" aria-label="Plan a trip: travel there and back, fitted into the day"`,icon("route")+"Trip"):"")
     +item(`data-c="" aria-label="Add something else"`,icon("plus")+"Something else","addm__i--soft");
   $("addML").querySelectorAll(".addm__i").forEach((x,i)=>x.style.setProperty("--n",i));
   dlg.classList.remove("is-closing");dlg.showModal();$("addML").scrollTop=$("addML").scrollHeight;
@@ -648,6 +673,7 @@ $("addM").addEventListener("cancel",ev=>{ev.preventDefault();closeAddMenu()});
 $("addM").addEventListener("click",ev=>{
   const it=ev.target.closest(".addm__i");
   if(!it){if(!ev.target.closest(".addm__x"))closeAddMenu();return}
+  if(it.dataset.k==="trip"){closeAddMenu(()=>openTrip());return}
   const g=it.dataset.k==="commute"?{k:"commute"}:it.dataset.c?{c:it.dataset.c}:null;
   closeAddMenu(()=>openEd(null,g));
 });

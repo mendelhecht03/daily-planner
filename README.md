@@ -62,6 +62,15 @@ A **Commute** is its own kind of block, in its own colour. Tap **Add a block**, 
 - Driving uses Google's traffic prediction for the time you leave; transit uses the timetable. For a day in the past, the same weekday and hour next week stands in.
 - The home address syncs with the rest of the planner. Travel times are cached on each device (30 days, per hour for driving and transit).
 
+### Plan a trip
+
+Tap **Add a block**, then **Trip** (My day only). Pick where you're going and how long you'll stay, and the planner works out the travel there and back and finds a time in the day that fits all of it.
+
+- **Leaving from / Coming back to**: Home unless you change them. Change either for one trip, or switch on **Use these places for every trip** to make them your defaults. The travel mode and stay length you used last are remembered too.
+- **When**: up to three times to leave, each with when you'd be back. Times in open time (gaps and Buffer / Open blocks) come first; otherwise a time can take time from routine blocks, and it says which. Calendar events, blocks you added for that day and other commutes are never moved. **Another time…** lets you pick the leave time yourself.
+- **Add trip** puts three blocks in the day: a commute there, the visit (in Personal & Rest), and a commute back, making room the same way the editor does. Undo takes all three back out.
+- Travel times are looked up for the start of the day's open window; once added, each commute block shows the live time for its own hour and warns if it no longer fits.
+
 It uses Google's Routes API and Places API (New), called straight from the browser. It's off until `maps-config.js` has a key; while it's `null` nothing changes and no request is made.
 
 ### Turning it on (about 10 minutes)
@@ -133,6 +142,7 @@ While the app is in Testing, Google shows an "unverified app" screen the first t
 - `css/planner.css`: the planner's own layout (header, day ribbon, schedule, panels).
 - `js/core.js`: data model, formatting, dates and the `store` storage wrapper (no DOM).
 - `js/calendar.js`: calendars: reading .ics links and files (with `vendor/ical.js`, Mozilla's ical.js, MPL-2.0), Google Calendar, the device cache of events, and the Calendars sheet. `calendar-config.js` holds the proxy address.
+- `js/trip.js`: Plan a trip: the slot finder (`DP.trip.plan`) and the trip sheet.
 - `js/commute.js`: places and travel times (Google Places search, Routes travel time, the device cache, and the legs of a day). `maps-config.js` holds the key.
 - `js/ui.js`: component behaviour, with keyboard and screen-reader support: bottom sheets (a centred dialog on wide screens), action menus, a picker that replaces `<select>`, a time wheel that replaces `<input type=time>`, a confirm sheet and the toast.
 - `js/app.js`: state, rendering and events. It sets `window.planner` (`store`, `state()`, `replace()`, `ui`, `closeMenu()`) for the sync layer.

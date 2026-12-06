@@ -147,6 +147,11 @@ function load(raw){
     Array.isArray(b.dw)?b.dw.filter(Number.isInteger):null,typeof b.wk==="string"&&/^\d{4}-\d\d-\d\d$/.test(b.wk)?b.wk:""));
   if(!s.days||typeof s.days!=="object"||Array.isArray(s.days))s.days={};
   if(s.home&&!(typeof s.home==="object"&&s.home.lp))delete s.home;
+  // trip defaults: where trips leave from (f: "" Home, "here", "place" with fl/flp) and come back to (b: "" Home or
+  // "place" with bl/blp), the last travel mode (m) and how long the last stay was (stay, minutes)
+  if("trip" in s){const t=s.trip;if(!t||typeof t!=="object"||Array.isArray(t))delete s.trip;
+    else{if(!/^(|here|place)$/.test(t.f||"")||(t.f==="place"&&!t.flp))t.f="";if(!/^(|place)$/.test(t.b||"")||(t.b==="place"&&!t.blp))t.b="";
+      if(!Number.isFinite(t.stay)||t.stay<15||t.stay>720)delete t.stay}}
   let max=0;const seen=id=>{const m=/^b(\d+)/.exec(id||"");if(m)max=Math.max(max,+m[1])};
   s.base.forEach(b=>seen(b.id));Object.values(s.days).forEach(d=>d&&Array.isArray(d.add)&&d.add.forEach(b=>seen(b&&b.id)));
   if(!Number.isFinite(s.nid)||s.nid<=max)s.nid=max+1;
