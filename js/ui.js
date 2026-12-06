@@ -60,8 +60,15 @@ const slow=()=>parseFloat(getComputedStyle(document.documentElement).getProperty
 // iOS doesn't shrink the page for the on-screen keyboard; it covers the bottom of it. Track the visible
 // area so a bottom sheet sits on top of the keyboard instead of behind it, and never taller than what's visible.
 const vv=window.visualViewport;
+// Where the bottom of a position:fixed element really is. On iOS 26 innerHeight shrinks with the keyboard while
+// fixed elements still reach the old bottom, so innerHeight under-measured the keyboard by ~40px and the sheet's
+// Add button ended up under the bar above the keyboard, where a tap only closes the keyboard.
+let probe=null;
+const fixedBottom=()=>{if(!probe){probe=document.createElement("div");probe.setAttribute("aria-hidden","true");
+    probe.style.cssText="position:fixed;left:0;bottom:0;width:0;height:0;visibility:hidden;pointer-events:none";document.body.appendChild(probe)}
+  return probe.getBoundingClientRect().bottom};
 function syncVV(){if(!vv)return;
-  const kb=Math.max(0,Math.round(innerHeight-(vv.height+vv.offsetTop)));
+  const kb=Math.max(0,Math.round(fixedBottom()-(vv.height+vv.offsetTop)));
   root.style.setProperty("--kb",kb+"px");root.style.setProperty("--vvh",Math.round(vv.height)+"px");
   root.classList.toggle("kb-open",kb>80);
   // Keep the field being typed in above the keyboard by scrolling the sheet itself. (scrollIntoView also
