@@ -7,6 +7,17 @@ main{position:relative;left:0}
 
 /* ---------- header ---------- */
 .hd{display:grid;gap:var(--s-3)}
+/* Scene (js/scene.js): a landscape drawn behind the header, with room below the controls for the land to show */
+.scene{position:absolute;left:0;right:0;top:0;z-index:0;pointer-events:none;overflow:hidden;border-radius:0 0 calc(28*var(--u)) calc(28*var(--u))}
+.scene svg{display:block;width:100%;height:100%}
+.has-scene .wrap{position:relative;z-index:1}
+.has-scene .hd{padding-bottom:calc(64*var(--u))}
+.has-scene .hd .seg,.has-scene .hd .btn--ctl{background:color-mix(in srgb,var(--c-bg) 50%,transparent);-webkit-backdrop-filter:blur(calc(10*var(--u)));backdrop-filter:blur(calc(10*var(--u)))}
+.has-scene .hd .seg>button:not([aria-pressed=true]){background:transparent}
+.scene-ink.has-scene .hd h1,.scene-ink.has-scene .hd__eyebrow,.scene-ink.has-scene .hd .btn--ctl{color:#fff}
+.scene-ink.has-scene .hd .seg,.scene-ink.has-scene .hd .btn--ctl{background:rgb(255 255 255/.16)}
+.scene-ink.has-scene .hd .seg>button{color:#fff}
+.scene-ink.has-scene .hd .seg>button[aria-pressed=true]{background:rgb(255 255 255/.92);color:#1a1d3a}
 .hd__top{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-height:var(--ctl)}
 .hd__eyebrow{display:flex;align-items:center;gap:var(--s-2);font-size:var(--t-sm);font-weight:600;color:var(--c-brand);text-transform:uppercase;letter-spacing:.06em}
 .hd__eyebrow .btn{text-transform:none;letter-spacing:0;color:var(--c-ink)}
@@ -73,6 +84,19 @@ aside{display:grid;gap:var(--s-5)}
 .bl.is-todo .bar{background:color-mix(in srgb,var(--rs) 42%,var(--c-bg))}
 .bl.is-done .bar{background:var(--c-accent)}
 .bl.is-skip .bar{background:repeating-linear-gradient(180deg,var(--c-line-2) 0 calc(3*var(--u)),transparent calc(3*var(--u)) calc(6*var(--u)))}
+/* category touches: an emoji badge before the title, a soft tint from the category colour, and a bar pattern per category */
+.emo{display:inline-grid;place-items:center;width:calc(26*var(--u));height:calc(26*var(--u));margin:-2px var(--s-2) -2px 0;border-radius:calc(8*var(--u));font-size:calc(15*var(--u));line-height:1;vertical-align:-1px;
+  background:color-mix(in srgb,var(--rs) 16%,transparent);font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.bl.is-brief .emo{width:calc(22*var(--u));height:calc(22*var(--u));font-size:calc(13*var(--u));border-radius:calc(7*var(--u))}
+.bl.is-skip .emo,.bl.is-done .emo{filter:grayscale(1);opacity:.6}
+.emo-i{margin-right:var(--s-2);font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.bl[data-pat]:not(.is-now):not(.is-skip):not(.is-done){background:linear-gradient(90deg,color-mix(in srgb,var(--rs) 7%,transparent),transparent 70%)}
+.bl[data-pat] .bar{width:calc(5*var(--u));border-radius:calc(3*var(--u))}
+.bl[data-pat=dash]:not(.is-done):not(.is-skip):not(.is-now) .bar{background:repeating-linear-gradient(180deg,var(--rs) 0 calc(10*var(--u)),color-mix(in srgb,var(--rs) 55%,transparent) calc(10*var(--u)) calc(14*var(--u)))}
+.bl[data-pat=dot]:not(.is-done):not(.is-skip):not(.is-now) .bar{background:radial-gradient(circle,var(--rs) calc(2.2*var(--u)),transparent calc(2.4*var(--u))) 50% 0/calc(5*var(--u)) calc(8*var(--u)),color-mix(in srgb,var(--rs) 35%,transparent)}
+.bl[data-pat=diag]:not(.is-done):not(.is-skip):not(.is-now) .bar{background:repeating-linear-gradient(135deg,var(--rs) 0 calc(3*var(--u)),color-mix(in srgb,var(--rs) 45%,transparent) calc(3*var(--u)) calc(6*var(--u)))}
+.bl[data-pat=rungs]:not(.is-done):not(.is-skip):not(.is-now) .bar{background:repeating-linear-gradient(180deg,var(--rs) 0 calc(2*var(--u)),color-mix(in srgb,var(--rs) 40%,transparent) calc(2*var(--u)) calc(6*var(--u)))}
+.bl[data-pat=gap]:not(.is-done):not(.is-skip):not(.is-now) .bar{background:repeating-linear-gradient(180deg,var(--rs) 0 calc(3*var(--u)),transparent calc(3*var(--u)) calc(7*var(--u)))}
 .body{min-height:var(--tap);display:flex;flex-direction:column;justify-content:flex-start;border-radius:var(--r-sm);padding:0 var(--s-2);margin:0 calc(-1 * var(--s-2));cursor:pointer;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 @media (hover:hover){.body:hover{background:var(--c-surface)}}

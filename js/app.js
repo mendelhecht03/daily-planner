@@ -1,7 +1,7 @@
 /* The planner: state, rendering and event wiring. Builds on DP (core.js) and DP.ui (ui.js). */
 (function(){
 "use strict";
-const {CATS,CATS0,DEF,setCats,nextCatCol,CATS_ON,col,colB,DAY0,DAY1,esc,fmt,short,fh,hhmm,todayK,plusDays,nowMin,dayName,relName,
+const {CATS,CATS0,DEF,setCats,nextCatCol,CATS_ON,col,colB,emo,pat,DAY0,DAY1,esc,fmt,short,fh,hhmm,todayK,plusDays,nowMin,dayName,relName,
   blank,seed,normBed,routineBed,bedOf,eff,onDate,onWeekday,daysOf,setDays,shareDay,weekInfo,wdName,daysLabel,weekStart,parse,migrate,load,repairDay,isEmptyDay,makeOps,own,store,ui}=window.DP;
 const {icon}=ui,CM=window.DP.commute,CAL=window.DP.cal,AI=window.DP.ai;
 const $=id=>document.getElementById(id);
@@ -170,9 +170,11 @@ function draw(){
     // data-m (minutes) sets the row's height in sizeRows(), so a block's size on screen matches its share of the day.
     // A commute has none: it keeps a standard size, just tall enough for its route and travel time.
     evUntil(x=>x<=b.s);
-    rows+=`<li class="row bl ${cls}" style="--rs:${colB(b)}"${b.k==="commute"?"":` data-m="${b.e-b.s}"`}>${tmHtml(b.s)}<div class="bar"></div>
+    // each category has its own emoji and bar pattern (commutes keep their own look)
+    const cat=CATS_ON&&b.k!=="commute";
+    rows+=`<li class="row bl ${cls}" style="--rs:${colB(b)}"${cat?` data-pat="${pat(b.c)}"`:""}${b.k==="commute"?"":` data-m="${b.e-b.s}"`}>${tmHtml(b.s)}<div class="bar"></div>
       <div class="body" data-id="${b.id}" data-fk="b-${b.id}" tabindex="0" role="button" aria-haspopup="dialog">
-        <div class="ttl">${esc(b.a)}</div>
+        <div class="ttl">${cat?`<span class="emo" aria-hidden="true">${esc(emo(b.c))}</span>`:""}${esc(b.a)}</div>
         <div class="meta"><span><span class="vh">${fmt(b.s)} </span>until ${fmt(b.e)} · ${fh(b.e-b.s)}<span class="catn">&nbsp;· <span>${esc(b.c)}</span></span></span>${tags}</div>${trips[b.id]?tripMeta(b,trips[b.id]):""}
         ${over.length?`<div class="meta warn">Overlaps ${over.map(x=>esc(x.a)).join(", ")}</div>`:""}${usual}${b.n?`<div class="note">${esc(b.n)}</div>`:""}</div>
       <div class="ra">${t?(b.skip?`<button type="button" class="btn btn--sm" data-un="${b.id}" data-fk="un-${b.id}" aria-label="Unskip ${esc(b.a)}">Unskip</button>`
@@ -202,7 +204,7 @@ function draw(){
     const first=live.length?Math.min(...live.map(b=>b.s)):DAY0,last=live.length?Math.max(...live.map(b=>b.e)):DAY1;
     $("balH").textContent=t?"Where this day's hours go":"Where a default day goes";
     // only the categories this day or the routine actually uses, so a long list of your own doesn't crowd the panel
-    $("bal").innerHTML=CATS.filter(([c])=>cm[c]||bm[c]).map(([c])=>{const h=cm[c]||0,df=h-(bm[c]||0);return `<div class="cat"><i class="dot" style="background:${col(c)}"></i><b>${esc(c)}</b><span>${fh(h)} · ${tot?Math.round(h/tot*100):0}%</span><div class="tr"><i style="width:${tot?h/tot*100:0}%;background:${col(c)}"></i></div>${t&&df?`<div class="diff">${df>0?"+":"−"}${fh(Math.abs(df))} vs. your routine</div>`:""}</div>`}).join("")+`<div class="meta">${fh(tot)} planned between ${fmt(first)} and ${last>=1440?"midnight":fmt(last)}.</div>`;
+    $("bal").innerHTML=CATS.filter(([c])=>cm[c]||bm[c]).map(([c])=>{const h=cm[c]||0,df=h-(bm[c]||0);return `<div class="cat"><i class="dot" style="background:${col(c)}"></i><b><span class="emo-i" aria-hidden="true">${esc(emo(c))}</span>${esc(c)}</b><span>${fh(h)} · ${tot?Math.round(h/tot*100):0}%</span><div class="tr"><i style="width:${tot?h/tot*100:0}%;background:${col(c)}"></i></div>${t&&df?`<div class="diff">${df>0?"+":"−"}${fh(Math.abs(df))} vs. your routine</div>`:""}</div>`}).join("")+`<div class="meta">${fh(tot)} planned between ${fmt(first)} and ${last>=1440?"midnight":fmt(last)}.</div>`;
   }
 }
 
@@ -398,11 +400,11 @@ async function pickTime(which){
 }
 $("fF").addEventListener("click",()=>pickTime("s"));
 $("fU").addEventListener("click",()=>pickTime("e"));
-const paintCat=()=>{$("fC").firstChild.innerHTML=`<i class="dot" style="background:${col(ed.c)}" aria-hidden="true"></i>${esc(ed.c)}`};
+const paintCat=()=>{$("fC").firstChild.innerHTML=`<i class="dot" style="background:${col(ed.c)}" aria-hidden="true"></i><span class="emo-i" aria-hidden="true">${esc(emo(ed.c))}</span>${esc(ed.c)}`};
 const NEWCAT="\u0000new";
 $("fC").addEventListener("click",async()=>{
   setCats(st.cats);
-  const opts=CATS.map(([c])=>({value:c,label:c,dot:col(c)}));
+  const opts=CATS.map(([c])=>({value:c,label:c,dot:col(c),emo:emo(c)}));
   // a block can be in a category you've since removed: keep it listed so it still shows as chosen
   if(!CATS.some(x=>x[0]===ed.c))opts.push({value:ed.c,label:ed.c,dot:col(ed.c),sub:"Removed"});
   opts.push({value:NEWCAT,label:"New category…",icon:"plus"});
@@ -426,10 +428,19 @@ function removeCat(n){
   st.base.forEach(fix);Object.values(st.days).forEach(d=>{if(!d)return;(d.add||[]).forEach(fix);Object.values(d.ov||{}).forEach(fix)});
   setCats(st.cats);save();render();toast(`Removed “${n}”. Its blocks are now in ${DEF}`);
 }
+// Pick the emoji for one of your own categories (until you do, it shows one guessed from its name).
+async function catEmoji(n,back){
+  const v=await ui.ask({title:`Emoji for “${n}”`,label:"Emoji",value:emo(n),placeholder:"Type or pick an emoji",ok:"Save",back,
+    check:v=>[...v.trim()].length>8?"Use a single emoji.":""});
+  if(!v)return;
+  push();st.cats=(st.cats||[]).map(c=>{if(c.n!==n)return c;return {...c,em:v.trim()}});
+  setCats(st.cats);save();render();toast(`“${n}” now shows ${emo(n)}`);
+}
 function catsMenu(back){
   const mine=st.cats||[];
   ui.menu({title:mine.length?"Your categories":"Categories",back,items:[
     {label:"New category…",icon:"plus",noReturn:true,run:()=>newCat(back)},
+    ...(mine.length?["sep",...mine.map(c=>({label:`Change “${c.n}” emoji…`,emo:emo(c.n),noReturn:true,run:()=>catEmoji(c.n,back)}))]:[]),
     ...(mine.length?["sep",...mine.map(c=>({label:`Remove “${c.n}”`,icon:"x",danger:true,run:()=>removeCat(c.n)}))]:[])]});
 }
 // Delete straight away and offer Undo, rather than asking first. From a day it only leaves that day; in Routine it leaves the routine.
@@ -1234,19 +1245,22 @@ $("wdays").addEventListener("click",ev=>{const b=ev.target.closest("[data-w]");i
     }else reset(180)};
   document.addEventListener("touchend",end);document.addEventListener("touchcancel",end)})();
 /* ---------- light / dark ---------- */
-// The header button flips between light and dark and remembers it on this device (not synced: each
-// device has its own screen and system setting). Picking the same as the system forgets the choice,
-// so the planner follows the system again. index.html's head script does the applying.
+// Appearance in the ⋯ menu: Auto follows the system, Light or Dark is remembered on this device (not synced:
+// each device has its own screen and system setting). index.html's head script does the applying.
 const TH=window.plannerTheme;
-const themeNow=()=>document.documentElement.getAttribute("data-theme")==="dark"?"dark":"light";
-const paintThemeB=()=>{const d=themeNow()==="dark";$("themeB").innerHTML=icon(d?"sun":"moon");$("themeB").setAttribute("aria-label",d?"Switch to light mode":"Switch to dark mode");$("themeB").title=d?"Light mode":"Dark mode"};
-$("themeB").onclick=()=>{
-  const next=themeNow()==="dark"?"light":"dark",root=document.documentElement;
-  try{if(next===TH.system())localStorage.removeItem(TH.key);else localStorage.setItem(TH.key,next)}catch(e){}
+const themePref=()=>{let p=null;try{p=localStorage.getItem(TH.key)}catch(e){}return p==="light"||p==="dark"?p:"auto"};
+const paintTheme=()=>{const p=themePref();$("thS").querySelectorAll("[data-th]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.th===p)))};
+$("thS").addEventListener("click",ev=>{
+  const b=ev.target.closest("[data-th]");if(!b)return;const root=document.documentElement;
+  try{if(b.dataset.th==="auto")localStorage.removeItem(TH.key);else localStorage.setItem(TH.key,b.dataset.th)}catch(e){}
   root.classList.add("is-theming");TH.apply();
   requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove("is-theming")));
-};
-document.addEventListener("planner-theme",paintThemeB);paintThemeB();
+});
+document.addEventListener("planner-theme",paintTheme);paintTheme();
+// Scene: a landscape behind the header (js/scene.js draws it).
+const paintScene=()=>{const v=DP.scene.get();$("scS").querySelectorAll("[data-sc]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.sc===v)))};
+$("scS").addEventListener("click",ev=>{const b=ev.target.closest("[data-sc]");if(b)DP.scene.set(b.dataset.sc)});
+document.addEventListener("planner-scene",paintScene);paintScene();
 addEventListener("storage",ev=>{if(ev.key===TH.key)TH.apply()}); // another tab changed it
 const closeMenu=()=>ui.closeSheet($("menu"));
 // Signed in, the account avatar stands in for the ⋯ button: it opens this menu and focus returns to it.
