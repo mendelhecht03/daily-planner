@@ -663,13 +663,15 @@ function addMenu(){
     +(CM.on&&isT()?item(`data-k="trip" aria-label="Plan a trip: travel there and back, fitted into the day"`,icon("route")+"Trip"):"")
     +item(`data-c="" aria-label="Add something else"`,icon("plus")+"Something else","addm__i--soft");
   $("addML").querySelectorAll(".addm__i").forEach((x,i)=>x.style.setProperty("--n",i));
+  // the × takes the Add button's current shape and label, then turns into a round ×
+  const fab=$("addB");$("addMX").classList.toggle("from-wide",!fab.classList.contains("is-mini"));$("addMX").lastChild.textContent=fab.lastChild.textContent;
   dlg.classList.remove("is-closing");dlg.showModal();$("addML").scrollTop=$("addML").scrollHeight;
   const first=$("addML").firstElementChild;first.focus({preventScroll:true});
 }
 function closeAddMenu(then){const dlg=$("addM");if(!dlg.open)return;
   const fin=()=>{dlg.close();dlg.classList.remove("is-closing");if(then)then()};
-  if(then||reduced())fin();else{dlg.classList.add("is-closing");setTimeout(fin,120)}}
-$("addMX").innerHTML=icon("plus");$("addMX").firstChild.style.transform="rotate(45deg)";
+  if(then||reduced())fin();else{dlg.classList.add("is-closing");setTimeout(fin,220)}}
+$("addMX").innerHTML=icon("plus")+"<span></span>";
 $("addB").onclick=addMenu;
 $("addMX").onclick=()=>closeAddMenu();
 $("addM").addEventListener("cancel",ev=>{ev.preventDefault();closeAddMenu()});
