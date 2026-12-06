@@ -703,10 +703,11 @@ $("addM").addEventListener("touchmove",ev=>{if(!ev.target.closest(".addm__list")
 // scrolled: on iPhone the rubber-band bounce at either end, momentum and Safari's toolbar resizing all reverse
 // the scroll for a moment, which flipped the old scroll-direction version back to the big label at random.
 // While a sheet pins the page (scrollY reads 0) it keeps its state.
+// The To-do button beside it on phones shrinks the same way, to its icon and count.
 // On wide screens it is always the round +: there the side panels reach the bottom right, and the wide label
 // sat over Top 3 and the to-do box. Its name shows as a tooltip (set in render).
 {const fab=$("addB"),wide=matchMedia("(min-width:861px)"),set=()=>{if(document.body.style.position==="fixed")return;
-    fab.classList.toggle("is-mini",wide.matches||scrollY>48)};
+    fab.classList.toggle("is-mini",wide.matches||scrollY>48);$("tdP").classList.toggle("is-mini",scrollY>48)};
   addEventListener("scroll",set,{passive:true});addEventListener("pageshow",set);wide.addEventListener("change",set);set()}
 // calendar events in the list: + adds one as it is; tapping it opens the editor filled in, to change it first
 $("list").addEventListener("click",ev=>{
@@ -776,7 +777,8 @@ function drawTodo(){
       ${dn?"":`<span class="td__grip" data-tdrag aria-hidden="true">${icon("grip")}</span>`}</li>`};
   $("tdL").innerHTML=open.map(row).join("")+done.map(row).join("");
   $("tdClr").hidden=!done.length;$("tdClr").textContent=`Clear ${done.length} done`;
-  $("tdP").innerHTML=icon("check","i-sm")+`<span>To-do${open.length?` · ${open.length}`:""}</span>`;
+  $("tdP").innerHTML=icon("todo")+`<span class="td__pill-l">To-do</span>`+(open.length?`<span class="td__pill-n">${open.length}</span>`:"");
+  $("tdP").setAttribute("aria-label",`To-do${open.length?`, ${open.length} open`:""}`);
 }
 $("tdB").innerHTML=icon("plus");$("tdS").innerHTML=icon("link");
 $("tdF").addEventListener("submit",async ev=>{ev.preventDefault();const v=$("tdI").value.trim().slice(0,120);if(!v)return;
