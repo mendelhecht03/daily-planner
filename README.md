@@ -13,7 +13,7 @@ A one-page daily planner built on my routine. It runs entirely in the browser wi
 - **Lights out**: set your bedtime on the time wheel by tapping "Lights out" at the bottom of the schedule. In My day it changes just that day (or switch on "Also change my routine"); in Routine it sets the bedtime every day starts from. Open time before bed shows as a gap you can fill, and blocks that run past it get a warning. Until you pick a time it uses when the routine's last block ends.
 - **Light or dark**: the sun/moon button in the header switches between light and dark mode and remembers the choice on that device. Until you tap it, the planner follows the system setting; switching back to whatever the system uses hands control back to the system.
 - **Top 3**: three priorities per day, saved as you type, each optionally pinned to a block, with "carry unfinished to tomorrow" that skips items already carried.
-- **Categories** are switched off for now. Saved category data is kept; set `CATS_ON` to `true` in `index.html` to bring back category colours, the picker and the "Where the hours go" panel.
+- **Categories**: every block has a category, which sets its colour on the ribbon and in the schedule. Pick one in the block editor or straight from the Add button's menu, and see the split in the "Where this day's hours go" panel. Add your own (or remove them) from **Categories** in the ⋯ menu; removing one moves its blocks to Buffer / Open, and Undo brings it back. To hide categories altogether, set `CATS_ON` to `false` in `js/core.js`: saved category data is kept.
 
 ## Where data lives
 

@@ -164,9 +164,14 @@ aside{display:grid;gap:var(--s-5)}
   transition:max-width var(--m-base) var(--ease),margin var(--m-base) var(--ease),opacity var(--m-fast)}
 .addb.is-mini{padding:0 17px}
 .addb.is-mini span{max-width:0;margin-left:0;opacity:0}
-@media (hover:hover){.addb:hover{filter:brightness(1.08)}}
+@media (hover:hover){.addb:hover{background:var(--c-brand);filter:brightness(1.08)}}
 .addb:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.addb,.addb span{transition:none}}
+/* Wide enough that the page leaves a margin of at least the round button plus breathing room on each side:
+   the button (and the menu that fans out of it) moves into that margin, clear of the side panels. */
+@media (min-width:1360px){
+  .addb,.addm__list{right:calc((100vw - var(--page)) / 2 - 56px - var(--s-5))}
+}
 
 /* Tapping Add fans the button out into categories, most used nearest your thumb. The × sits where the button was. */
 .addm{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:hidden;
@@ -196,7 +201,7 @@ aside{display:grid;gap:var(--s-5)}
 .addm.is-closing .addm__x.from-wide{padding:0 22px 0 18px}
 .addm.is-closing .addm__x.from-wide span{max-width:12em;margin-left:var(--s-2);opacity:1}
 .addm.is-closing .addm__i{opacity:0;transform:translateY(8px) scale(.96);transition-delay:0s}
-body:has(.addm[open]) .addb:not(.addm__x){opacity:0}
+body:has(.addm[open]) .addb:not(.addm__x),body:has(.addm[open]) .td__pill{opacity:0}
 @media (prefers-reduced-motion:reduce){.addm,.addm::backdrop,.addm__i,.addm__x,.addm__x .i,.addm__x span{transition:none}}
 
 /* Plan a trip: the stay stepper, the times that fit, and the three legs of the chosen one */
@@ -520,14 +525,27 @@ body.is-dragging #list>li.gap .gap__b{outline:1.5px dashed var(--c-line-2);outli
   #pK .td__i,#pK .td__add .input,#pK .td__add .btn,#pK .td__src{background:var(--c-surface)}
   .td__grab{display:block;position:sticky;top:0;z-index:1;width:calc(100% + 2 * var(--s-4));height:28px;margin:0 calc(-1 * var(--s-4));border:0;background:var(--c-raised);cursor:pointer;touch-action:none}
   .td__grab::before{content:"";display:block;width:36px;height:5px;border-radius:3px;background:var(--c-line-2);margin:10px auto 0}
-  .td__pill{position:fixed;z-index:var(--z-sticky);left:calc(var(--gutter) + var(--safe-l));bottom:calc(var(--s-5) + var(--safe-b));display:inline-flex;align-items:center;gap:var(--s-2);
-    height:52px;padding:0 var(--s-5);border:1px solid var(--c-line);border-radius:var(--r-pill);background:var(--c-raised);color:var(--c-ink);box-shadow:var(--e-2);
-    font:inherit;font-size:var(--t-md);font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  /* The Add button's companion, stacked right above it: same height, shape, shadow and type, white instead of blue,
+     and it shrinks to its icon (and count) on scroll just as Add shrinks to its +. */
+  .td__pill{position:fixed;z-index:var(--z-sticky);right:calc(var(--gutter) + var(--safe-r));bottom:calc(var(--s-5) + var(--safe-b) + 56px + var(--s-3));display:inline-flex;align-items:center;
+    height:56px;padding:0 18px 0 17px;border:0;border-radius:28px;background:var(--c-raised);color:var(--c-ink);box-shadow:var(--e-2),inset 0 0 0 1px var(--c-line);
+    font:inherit;font-size:var(--t-md);font-weight:600;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;
+    transition:padding var(--m-base) var(--ease),opacity var(--m-fast)}
   .td__pill[hidden]{display:none}
-  .td__pill .i{color:var(--c-accent)}
+  /* room to scroll the end of the day clear of both stacked buttons */
+  .wrap:has(.td__pill:not([hidden])){padding-bottom:calc(var(--s-10) + 56px + var(--s-3) + 64px + var(--safe-b))}
+  .td__pill .i{--icon:22px;color:var(--c-brand)}
+  .td__pill-l{display:inline-block;max-width:6em;margin-left:var(--s-2);overflow:hidden;white-space:nowrap;
+    transition:max-width var(--m-base) var(--ease),margin var(--m-base) var(--ease),opacity var(--m-fast)}
+  .td__pill-n{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:var(--s-2);padding:0 6px;border-radius:11px;
+    background:var(--c-brand-soft);color:var(--c-brand);font-size:var(--t-sm);font-variant-numeric:tabular-nums}
+  .td__pill.is-mini{padding:0 17px}
+  .td__pill.is-mini .td__pill-l{max-width:0;margin-left:0;opacity:0}
+  .td__pill.is-mini .td__pill-n{margin-left:6px}
+  .td__pill:active{transform:scale(.97)}
   body.td-open .td__pill,body.td-open .addb{opacity:0;pointer-events:none}
   /* room to scroll the end of the day above the open drawer */
   body.td-open main{padding-bottom:min(56vh,520px)}
   .td__grip{width:36px;margin-right:calc(-1 * var(--s-1))}
 }
-@media (max-width:860px) and (prefers-reduced-motion:reduce){#pK,body.td-open #pK{transition:none}}
+@media (max-width:860px) and (prefers-reduced-motion:reduce){#pK,body.td-open #pK,.td__pill,.td__pill-l{transition:none}}
