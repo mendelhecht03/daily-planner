@@ -135,7 +135,8 @@ While the app is in Testing, Google shows an "unverified app" screen the first t
 The **To-do** panel sits beside the schedule on a computer (it stays in view while you scroll the day) and lists things to do some time, from the planner's own list and from any task app you connect.
 
 - **Drag a to-do onto the day** to give it a time. Over open time (or a Buffer, Open or Free block) it keeps to that time, shortened if the time is shorter; over another block it says which block it cuts into before you let go. Undo puts things back.
-- **Or tap its clock** for a list of open times that fit (on a phone, or from the keyboard).
+- **On a phone** the panel is a drawer: tap **To-do** (bottom left, beside Add) to pull it up over the bottom of the day. Drag a to-do by its handle and the drawer sinks out of the way while you drop it onto the day; close it with the grab bar or a swipe down.
+- **Or tap its clock** for a list of open times that fit (also from the keyboard).
 - Each to-do has a length (30 min to start; tap it to change). Once it has a time it shows "Today · 10:30 AM", and ticking either the to-do or its block ticks both. Dragging it again moves it.
 - **Task apps**: the link button on the panel connects one. Its open tasks show in the panel with their due dates, ticking one off ticks it off in the app, and new to-dos typed into the panel go to the app. The tasks themselves stay in the app; the planner keeps only their length and when they're planned (that part syncs). Without a task app, the planner's own list is used.
 
