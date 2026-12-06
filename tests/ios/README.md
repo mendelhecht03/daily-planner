@@ -29,6 +29,7 @@ Each entry in `steps.json` can have:
 | `js` | run JavaScript; its return value goes in the report |
 | `wait` | seconds to wait after the step (default 1.2) |
 | `shot` | screenshot name, taken after the step |
+| `include` | a step that is replaced by another steps file's steps (`steps.json` ends with `todo-steps.json`) |
 
 ## Limits
 

@@ -447,5 +447,11 @@
   },
   {
     "js": "const k=Object.keys(window.planner.state().days).sort().pop();const a=(window.planner.state().days[k].add||[]).slice(-3);return {blocks:a.map(b=>[b.a,b.s,b.e,b.k||'']),toast:document.querySelector('#toast').innerText,sheetOpen:!!document.querySelector('dialog[open]')}"
+  },
+  {
+    "note": "Then the to-do drawer walkthrough (starts from a cleared planner)."
+  },
+  {
+    "include": "todo-steps.json"
   }
 ]

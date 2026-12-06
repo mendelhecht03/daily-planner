@@ -15,7 +15,16 @@ from selenium.webdriver.safari.options import Options
 DRIVER = os.environ.get("DRIVER", "appium")
 
 URL = sys.argv[1]
-STEPS = json.load(open(sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(__file__), "steps.json")))
+def load_steps(path):
+    """A step {"include": "other.json"} is replaced by that file's steps (path relative to this one)."""
+    out = []
+    for st in json.load(open(path)):
+        if "include" in st:
+            out += load_steps(os.path.join(os.path.dirname(path), st["include"]))
+        else:
+            out.append(st)
+    return out
+STEPS = load_steps(sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(__file__), "steps.json"))
 UDID = sys.argv[3] if len(sys.argv) > 3 else os.environ.get("SIM_UDID")
 OUT = os.environ.get("OUT_DIR", "ios-results")
 os.makedirs(OUT, exist_ok=True)
