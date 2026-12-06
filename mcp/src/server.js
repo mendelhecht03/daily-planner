@@ -177,7 +177,7 @@ tool("get_days", {
 
 tool("get_routine", {
   title: "Get the routine",
-  description: "The routine: the blocks every new day starts from, with ids.",
+  description: "The routine: the blocks every new day starts from, with ids. A block that only happens on some days has a days field (e.g. \"Mon, Wed\"); get_day already leaves out blocks that don't happen that date.",
   inputSchema: {},
   annotations: RO
 }, async () => {
@@ -204,9 +204,9 @@ tool("add_block", {
     const d = day(k);
     let id;
     if (scope === "routine") { const o = P.makeOps(st, d, false); o.carve(s, e, null); id = o.add(v); }
-    else if (scope === "day") { const o = P.makeOps(st, d, true); o.carve(s, e, null); id = o.add(v); }
-    else { const ob = P.makeOps(st, d, false); ob.carve(s, e, null); id = ob.add(v); P.makeOps(st, d, true).carve(s, e, id); }
-    P.tidyPins(st.base, d);
+    else if (scope === "day") { const o = P.makeOps(st, d, true, P.onDate(k)); o.carve(s, e, null); id = o.add(v); }
+    else { const ob = P.makeOps(st, d, false); ob.carve(s, e, null); id = ob.add(v); P.makeOps(st, d, true, P.onDate(k)).carve(s, e, id); }
+    P.tidyPins(st.base, d, P.onDate(k));
     return dayResult(k, st, d, { block_id: id });
   });
 });
@@ -225,15 +225,15 @@ tool("update_block", {
   const k = P.resolveDate(date);
   return mutate(`Changed block ${block_id} (${scope === "day" ? k : scope})`, [k], ({ st, day }) => {
     const d = day(k);
-    const cur = findBlock(P.eff(st.base, d, scope !== "routine"), block_id, scope === "routine" ? "in the routine" : `on ${k}`);
+    const cur = findBlock(P.eff(st.base, d, scope !== "routine", scope !== "routine" ? P.onDate(k) : null), block_id, scope === "routine" ? "in the routine" : `on ${k}`);
     const { s, e } = times(start, end, cur);
     const v = { s, e, a: name != null ? name.trim() : cur.a, c: cur.c, n: note != null ? note.trim() : cur.n || "" };
-    if (scope === "routine") { const o = P.makeOps(st, d, false); o.carve(s, e, block_id); o.update(block_id, v); }
-    else if (scope === "day") { const o = P.makeOps(st, d, true); o.carve(s, e, block_id); o.update(block_id, v); }
+    if (scope === "routine") { const o = P.makeOps(st, d, false); o.carve(s, e, block_id, o.baseOf(block_id)); o.update(block_id, v); }
+    else if (scope === "day") { const o = P.makeOps(st, d, true, P.onDate(k)); o.carve(s, e, block_id); o.update(block_id, v); }
     else {
       // Same as the app's "Also change my routine".
       const ob = P.makeOps(st, d, false), isBase = !!ob.baseOf(block_id);
-      ob.carve(s, e, isBase ? block_id : null);
+      ob.carve(s, e, isBase ? block_id : null, isBase ? ob.baseOf(block_id) : null);
       let keep = block_id;
       if (isBase) { ob.update(block_id, v); delete d.ov[block_id]; }
       else {
@@ -242,9 +242,9 @@ tool("update_block", {
         if (d.done[block_id]) { d.done[keep] = true; delete d.done[block_id]; }
         d.pri.forEach(p => { if (p.at === block_id) p.at = keep; });
       }
-      P.makeOps(st, d, true).carve(s, e, keep);
+      P.makeOps(st, d, true, P.onDate(k)).carve(s, e, keep);
     }
-    P.tidyPins(st.base, d);
+    P.tidyPins(st.base, d, P.onDate(k));
     return dayResult(k, st, d);
   });
 });
@@ -258,9 +258,9 @@ tool("delete_block", {
   const k = P.resolveDate(date);
   return mutate(`Deleted block ${block_id} (${scope === "day" ? k : "routine"})`, [k], ({ st, day }) => {
     const d = day(k), inDay = scope === "day";
-    const b = findBlock(P.eff(st.base, d, inDay), block_id, inDay ? `on ${k}` : "in the routine");
-    P.makeOps(st, d, inDay).remove(block_id);
-    P.tidyPins(st.base, d);
+    const b = findBlock(P.eff(st.base, d, inDay, inDay ? P.onDate(k) : null), block_id, inDay ? `on ${k}` : "in the routine");
+    P.makeOps(st, d, inDay, P.onDate(k)).remove(block_id);
+    P.tidyPins(st.base, d, P.onDate(k));
     return dayResult(k, st, d, { deleted: b.a });
   });
 });
@@ -274,7 +274,7 @@ tool("set_block_done", {
   const k = P.resolveDate(date);
   return mutate(`${done ? "Checked off" : "Unchecked"} ${block_id} on ${k}`, [k], ({ st, day }) => {
     const d = day(k);
-    const b = findBlock(P.eff(st.base, d, true), block_id, `on ${k}`);
+    const b = findBlock(P.eff(st.base, d, true, P.onDate(k)), block_id, `on ${k}`);
     if (b.skip && done) throw new Error(`"${b.a}" is skipped on ${k}. Unskip it first.`);
     if (done) d.done[block_id] = true; else delete d.done[block_id];
     return dayResult(k, st, d);
@@ -290,10 +290,10 @@ tool("skip_block", {
   const k = P.resolveDate(date);
   return mutate(`${skipped ? "Skipped" : "Unskipped"} ${block_id} on ${k}`, [k], ({ st, day }) => {
     const d = day(k);
-    findBlock(P.eff(st.base, d, true), block_id, `on ${k}`);
-    P.makeOps(st, d, true).update(block_id, { skip: skipped });
+    findBlock(P.eff(st.base, d, true, P.onDate(k)), block_id, `on ${k}`);
+    P.makeOps(st, d, true, P.onDate(k)).update(block_id, { skip: skipped });
     if (skipped) delete d.done[block_id];
-    P.tidyPins(st.base, d);
+    P.tidyPins(st.base, d, P.onDate(k));
     return dayResult(k, st, d);
   });
 });
@@ -306,11 +306,11 @@ tool("revert_block", {
 }, async ({ date, block_id }) => {
   const k = P.resolveDate(date);
   return mutate(`Put ${block_id} back to the routine on ${k}`, [k], ({ st, day }) => {
-    const d = day(k), o = P.makeOps(st, d, true), b = o.baseOf(block_id);
+    const d = day(k), o = P.makeOps(st, d, true, P.onDate(k)), b = o.baseOf(block_id);
     if (!b) throw new Error(`"${block_id}" isn't a routine block. Call get_routine for routine ids.`);
     delete d.ov[block_id];
     o.carve(b.s, b.e, block_id);
-    P.tidyPins(st.base, d);
+    P.tidyPins(st.base, d, P.onDate(k));
     return dayResult(k, st, d);
   });
 });
@@ -333,7 +333,7 @@ tool("set_priority", {
     if (text != null) { p.t = text; if (!text.trim()) { p.d = false; p.at = ""; } }
     if (done != null) p.d = done;
     if (block_id != null) {
-      if (block_id) { const b = findBlock(P.eff(st.base, d, true), block_id, `on ${k}`); if (b.skip) throw new Error(`"${b.a}" is skipped that day.`); }
+      if (block_id) { const b = findBlock(P.eff(st.base, d, true, P.onDate(k)), block_id, `on ${k}`); if (b.skip) throw new Error(`"${b.a}" is skipped that day.`); }
       p.at = block_id;
     }
     return dayResult(k, st, d);

@@ -63,3 +63,21 @@ test("times and dates", () => {
   assert.equal(P.resolveDate(undefined, now), "2026-12-31");
   assert.throws(() => P.resolveDate("2026-02-30"));
 });
+
+test("routine blocks only show on their days, and only make room on shared days", () => {
+  const st = { base: [
+    { id: "w", s: 540, e: 720, a: "Work", c: "Work", n: "", dw: [1, 2, 3, 4, 5] },
+    { id: "b", s: 600, e: 660, a: "Brunch", c: "Work", n: "", dw: [0] },
+    { id: "x", s: 780, e: 840, a: "Sync", c: "Work", n: "", dw: [2], wk: "2026-11-29" }
+  ] };
+  const names = k => P.dayView(k, st.base, P.blankDay()).blocks.map(b => b.name);
+  assert.deepEqual(names("2026-12-06"), ["Brunch"]);           // a Sunday
+  assert.deepEqual(names("2026-12-01"), ["Work", "Sync"]);     // a Tuesday in an "on" week
+  assert.deepEqual(names("2026-12-08"), ["Work"]);             // the "off" week
+  const o = P.makeOps(st, P.blankDay(), false);
+  o.carve(600, 660, null, { dw: [0] }); o.add({ s: 600, e: 660, a: "Walk", c: "Work", dw: [0] });
+  assert.equal(st.base.find(b => b.id === "w").e, 720);         // weekday work untouched
+  assert.equal(st.base.some(b => b.id === "b"), false);         // the Sunday block it covered is gone
+  assert.deepEqual(st.base.find(b => b.a === "Walk").dw, [0]);
+  assert.equal(P.blockView(st.base.find(b => b.id === "x")).days.startsWith("Tue, every other week"), true);
+});

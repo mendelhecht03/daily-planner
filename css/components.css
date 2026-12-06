@@ -104,7 +104,13 @@ html,button,[role=button],.sheet,.lb,.wheel__col{touch-action:manipulation}
 .tag--now{background:var(--c-accent-strong);color:#fff}
 
 /* ---------- sheet: bottom sheet on phones, centred dialog on wide screens ---------- */
-.sheet{position:fixed;inset:auto 0 var(--kb,0px) 0;margin:0;width:100%;max-width:none;max-height:calc(var(--vvh,100dvh) - var(--safe-t) - 24px);padding:0;border:0;
+/* The sheet always reaches the bottom of the screen. When the iPhone keyboard is up it covers the bottom part,
+   and on iOS 26 the strip above it (address pill, arrows, Done) is see-through: a sheet that stopped at the
+   keyboard let the planner show through there, as if the sheet were cut in half. So the sheet runs on behind the
+   keyboard and pads its own bottom by the keyboard's height (--kb), which keeps every field and the Add button
+   reachable by scrolling inside the sheet, and its top never higher than the visible area. */
+.sheet{position:fixed;inset:auto 0 0 0;margin:0;width:100%;max-width:none;max-height:calc(var(--vvh,100dvh) + var(--kb,0px) - var(--safe-t) - 24px);
+  padding:0 0 var(--kb,0px);scroll-padding-bottom:calc(var(--kb,0px) + 12px);border:0;
   background:var(--c-raised);color:var(--c-ink);border-radius:var(--r-xl) var(--r-xl) 0 0;box-shadow:var(--e-3);overflow:auto;overscroll-behavior:contain;
   transform:translateY(100%);transition:transform var(--m-slow) var(--ease-out),opacity var(--m-base),overlay var(--m-slow) allow-discrete,display var(--m-slow) allow-discrete}
 .sheet[open]{transform:none}
@@ -127,7 +133,7 @@ html,button,[role=button],.sheet,.lb,.wheel__col{touch-action:manipulation}
 .sheet__ft{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-2)}
 .sheet__ft .grow{flex:1 1 140px}
 @media (min-width:640px){
-  .sheet{inset:0;margin:auto;width:min(440px,calc(100% - 32px));height:fit-content;max-height:calc(100dvh - 64px);border-radius:var(--r-xl);
+  .sheet{inset:0;margin:auto;width:min(440px,calc(100% - 32px));height:fit-content;max-height:calc(100dvh - 64px);padding:0;scroll-padding-bottom:0;border-radius:var(--r-xl);
     transform:translateY(8px) scale(.98);opacity:0}
   .sheet[open]{transform:none;opacity:1}
   @starting-style{.sheet[open]{transform:translateY(8px) scale(.98);opacity:0}}

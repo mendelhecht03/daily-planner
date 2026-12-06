@@ -3,6 +3,7 @@
 .wrap{max-width:var(--page);margin:0 auto;padding:calc(var(--s-4) + var(--safe-t)) calc(var(--gutter) + var(--safe-r)) calc(var(--s-10) + 64px + var(--safe-b)) calc(var(--gutter) + var(--safe-l))}
 /* Sideways swipes switch My day / Routine (js/app.js), so the browser only pans vertically here. */
 .wrap{touch-action:pan-y pinch-zoom}
+main{position:relative;left:0}
 
 /* ---------- header ---------- */
 .hd{display:grid;gap:var(--s-3)}
@@ -164,6 +165,60 @@ aside{display:grid;gap:var(--s-5)}
 @media (hover:hover){.addb:hover{filter:brightness(1.08)}}
 .addb:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.addb,.addb span{transition:none}}
+
+/* Tapping Add fans the button out into categories, most used nearest your thumb. The × sits where the button was. */
+.addm{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:hidden;
+  touch-action:none;opacity:1;transition:opacity var(--m-fast),overlay var(--m-fast) allow-discrete,display var(--m-fast) allow-discrete}
+.addm::backdrop{background:var(--c-scrim);opacity:1;transition:opacity var(--m-base),overlay var(--m-base) allow-discrete,display var(--m-base) allow-discrete}
+@starting-style{.addm[open]::backdrop{opacity:0}}
+.addm.is-closing,.addm.is-closing::backdrop{opacity:0}
+.addm__list{position:absolute;right:calc(var(--gutter) + var(--safe-r));bottom:calc(var(--s-5) + var(--safe-b) + 56px + var(--s-3));
+  max-height:calc(100% - var(--s-5) - var(--safe-b) - 56px - var(--s-3) - var(--safe-t) - var(--s-4));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+  display:flex;flex-direction:column-reverse;align-items:flex-end;gap:var(--s-2);padding:var(--s-1)}
+.addm__i{display:inline-flex;align-items:center;gap:var(--s-2);flex:none;height:46px;padding:0 var(--s-4) 0 var(--s-3);border:0;border-radius:23px;
+  background:var(--c-raised);color:var(--c-ink);font:inherit;font-weight:600;box-shadow:var(--e-2);cursor:pointer;white-space:nowrap;
+  transition:transform var(--m-base) var(--ease-out),opacity var(--m-base);transition-delay:calc(var(--n,0) * 22ms)}
+@starting-style{.addm[open] .addm__i{transform:translateY(12px) scale(.96);opacity:0}}
+.addm__i:active{transform:scale(.97);background:var(--c-surface)}
+@media (hover:hover){.addm__i:hover{background:var(--c-surface)}}
+.addm__dot{width:12px;height:12px;border-radius:50%;background:var(--cc);flex:none}
+.addm__i .i{--icon:18px;color:var(--c-ink-2)}
+.addm__i--soft{background:var(--c-surface-2);box-shadow:none;font-weight:500}
+.addm__x{position:absolute;right:calc(var(--gutter) + var(--safe-r));bottom:calc(var(--s-5) + var(--safe-b));width:56px;height:56px;padding:0;border:0;border-radius:28px;
+  display:grid;place-items:center;background:var(--c-brand);color:var(--c-on-brand);box-shadow:var(--e-2);cursor:pointer;
+  transition:transform var(--m-base) var(--ease-out)}
+.addm__x .i{--icon:22px;stroke-width:2.25}
+@starting-style{.addm[open] .addm__x{transform:rotate(-90deg)}}
+body:has(.addm[open]) .addb{opacity:0}
+@media (prefers-reduced-motion:reduce){.addm,.addm::backdrop,.addm__i,.addm__x{transition:none}}
+
+/* Plan a trip: the stay stepper, the times that fit, and the three legs of the chosen one */
+.trip__stay{grid-template-columns:1fr auto;align-items:center}
+.stepper{display:flex;align-items:center;gap:var(--s-2)}
+.stepper output{min-width:6.5em;text-align:center;font-weight:600;font-variant-numeric:tabular-nums;font-size:var(--t-md)}
+.stepper .btn{border:1px solid var(--c-line)}
+.stepper .i{--icon:18px}
+.trip__opts{display:grid;gap:var(--s-2)}
+.trip__opt{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);width:100%;min-height:var(--tap);padding:var(--s-2) var(--s-3);
+  border:1px solid var(--c-line);border-radius:var(--r-md);background:var(--c-bg);color:var(--c-ink);font:inherit;text-align:left;cursor:pointer}
+.trip__opt>span{display:grid;gap:2px;min-width:0}
+.trip__opt b{font-weight:600}
+.trip__opt small{font-size:var(--t-sm);color:var(--c-ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trip__opt.is-free small{color:var(--c-ok,var(--c-ink-2))}
+.trip__opt>.i{--icon:18px;color:var(--c-brand);opacity:0;flex:none}
+.trip__opt[aria-checked=true]{border-color:var(--c-brand);background:var(--c-brand-soft)}
+.trip__opt[aria-checked=true]>.i{opacity:1}
+.trip__opt:active{transform:scale(.99)}
+.trip__opt--other{justify-content:flex-start;border-style:dashed;color:var(--c-ink-2)}
+.trip__opt--other>.i{opacity:1;order:-1;color:var(--c-ink-3)}
+.trip__opt--other b{font-weight:500}
+.trip__st{margin:0;font-size:var(--t-sm);color:var(--c-ink-2)}
+.trip__st:empty{display:none}
+.trip__legs{list-style:none;margin:var(--s-1) 0 0;padding:0;display:grid;gap:6px}
+.trip__legs li{display:grid;grid-template-columns:18px 5.2em 1fr;align-items:baseline;gap:var(--s-2)}
+.trip__legs .i{--icon:16px;color:var(--c-commute);align-self:center}
+.trip__legs li:nth-child(2) .i{color:var(--c-ink-3)}
+.trip__tm{font-variant-numeric:tabular-nums;color:var(--c-ink)}
 
 /* ---------- progress ---------- */
 .prog{display:flex;gap:var(--s-4);align-items:center}
@@ -357,3 +412,26 @@ aside{display:grid;gap:var(--s-5)}
 .ai [aria-checked=true] .check__box{background:var(--c-accent-strong);border-color:var(--c-accent-strong)}
 .ai [aria-checked=true] .check__box .i{opacity:1;transform:none}
 .ai__card .check__box{width:22px;height:22px}
+/* ---------- days a routine block happens on ---------- */
+/* Routine view: which weekday's routine you're looking at */
+.wdays{display:flex;gap:4px;margin-top:var(--s-3)}
+.wdays[hidden]{display:none}
+.wdays>button{flex:1 1 0;min-width:0;height:36px;padding:0;border:1px solid var(--c-line);border-radius:var(--r-pill);background:var(--c-bg);
+  color:var(--c-ink-2);font:inherit;font-size:var(--t-sm);font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;position:relative}
+.wdays>button[aria-pressed=true]{background:var(--c-brand);border-color:var(--c-brand);color:var(--c-on-brand,#fff)}
+.wdays>button.is-today::after{content:"";position:absolute;left:50%;bottom:3px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor;opacity:.6}
+/* block editor: Repeats on */
+.ed__rep[hidden]{display:none}
+.wchips{display:flex;justify-content:space-between;gap:4px}
+.wchips>button{flex:0 1 44px;aspect-ratio:1;max-width:44px;min-width:0;padding:0;border:1px solid var(--c-line);border-radius:50%;background:var(--c-bg);
+  color:var(--c-ink-2);font:inherit;font-size:var(--t-sm);font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wchips>button[aria-pressed=true]{background:var(--c-brand);border-color:var(--c-brand);color:var(--c-on-brand,#fff)}
+.wquick{display:flex;flex-wrap:wrap;gap:6px}
+.wquick>button{min-height:32px;padding:0 12px;border:0;border-radius:var(--r-pill);background:var(--c-surface);color:var(--c-ink-2);
+  font:inherit;font-size:var(--t-sm);font-weight:500;cursor:pointer}
+.wquick>button[aria-pressed=true]{background:var(--c-brand-soft);color:var(--c-brand)}
+.ed__rep .switch{font-size:var(--t-sm)}
+.seg--wk{display:flex;margin-bottom:var(--s-1)}
+.seg--wk[hidden]{display:none}
+.seg--wk>button{flex:1;font-size:var(--t-sm)}
+.tag--days{background:var(--c-brand-soft);color:var(--c-brand)}

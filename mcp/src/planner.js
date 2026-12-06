@@ -6,7 +6,9 @@
 // front end can be rewritten without touching this. If the stored format ever changes, change it here too.
 //
 // Stored format (all times are minutes after midnight, 0 to 1440):
-//   routine ("base"): [{ id, s, e, a: name, c: category, n: note, skip? }]
+//   routine ("base"): [{ id, s, e, a: name, c: category, n: note, skip?,
+//              dw?: weekdays it happens on (0 Sunday to 6 Saturday; missing means every day),
+//              wk?: every other week, the first day (YYYY-MM-DD) of a week it happens in }]
 //   a day: { ov: { [routineBlockId]: { s?, e?, a?, c?, n?, skip?, hide? } },
 //            add: [{ id, s, e, a, c, n, skip?, of?: routineBlockId }],
 //            done: { [blockId]: true },
@@ -44,9 +46,26 @@ export function repairBase(base) {
 export const isEmptyDay = d => !d || (!Number.isFinite(d.bed) && !Object.keys(d.ov || {}).length && !(d.add || []).length &&
   !Object.keys(d.done || {}).length && !(d.pri || []).some(p => p && (p.t || p.d)));
 
+/* ---------- which days a routine block happens on (mirrors js/core.js) ---------- */
+const ALLW = [0, 1, 2, 3, 4, 5, 6];
+const dayNo = k => Math.round(Date.UTC(...k.split("-").map((x, i) => i === 1 ? x - 1 : +x)) / 864e5);
+const daysOf = b => Array.isArray(b.dw) && b.dw.length ? b.dw : ALLW;
+const weekOn = (b, k) => !b.wk || ((Math.floor((dayNo(k) - dayNo(b.wk)) / 7) % 2) + 2) % 2 === 0;
+export const onDate = k => { const w = parseKey(k).getDay(); return b => daysOf(b).includes(w) && weekOn(b, k); };
+// Could two routine blocks ever land on the same day? Only then does one make room for the other.
+export const shareDay = (x, y) => {
+  if (!daysOf(x).some(w => daysOf(y).includes(w))) return false;
+  if (x.wk && y.wk && Math.abs(Math.floor((dayNo(x.wk) - dayNo(y.wk)) / 7)) % 2 === 1) return false;
+  return true;
+};
+const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+export const daysText = b => (b.dw ? b.dw.map(w => WD[w]).join(", ") : "every day") + (b.wk ? `, every other week (weeks starting ${b.wk}, then every 2 weeks)` : "");
+
 // The blocks a day actually shows: the routine with the day's changes laid over it, plus blocks added just for that day.
-export function eff(base, d, withDay) {
+// on, if given, picks the routine blocks that happen that day (onDate).
+export function eff(base, d, withDay, on) {
   const out = [];
+  if (on) base = base.filter(on);
   base.forEach(b => {
     const o = withDay && d.ov[b.id];
     if (!o) { out.push({ ...b, kind: "base" }); return; }
@@ -67,8 +86,8 @@ export const newId = () => "m" + Date.now().toString(36) + Math.random().toStrin
 
 // The same edit operations the app uses, aimed at one day's changes (inDay) or at the routine.
 // st = { base: [...] }, d = a repaired day.
-export function makeOps(st, d, inDay) {
-  const list = () => eff(st.base, d, inDay);
+export function makeOps(st, d, inDay, on) {
+  const list = () => eff(st.base, d, inDay, inDay ? on : null);
   const baseOf = id => st.base.find(b => b.id === id);
   function update(id, f) {
     if (!inDay) { Object.assign(baseOf(id), f); const b = baseOf(id); if (!b.skip) delete b.skip; return; }
@@ -89,13 +108,17 @@ export function makeOps(st, d, inDay) {
     const b = { id: newId(), s: f.s, e: f.e, a: f.a, c: f.c, n: f.n || "" };
     if (f.skip) b.skip = true;
     if (inDay && f.of) b.of = f.of;
+    if (!inDay && Array.isArray(f.dw) && f.dw.length && f.dw.length < 7) b.dw = [...f.dw];
+    if (!inDay && f.wk) b.wk = f.wk;
     (inDay ? d.add : st.base).push(b);
     return b.id;
   }
   // Make room for s..e: blocks it fully covers go, blocks it cuts into are shortened, a block it lands inside is split in two.
-  function carve(s, e, keep) {
+  // In the routine, like gives the days the new time is for ({ dw, wk }; none means every day): blocks on other days stay.
+  function carve(s, e, keep, like) {
     list().forEach(y => {
       if (y.id === keep || y.s >= e || y.e <= s) return;
+      if (!inDay && !shareDay(y, like || {})) return;
       if (y.s >= s && y.e <= e) remove(y.id);
       else if (y.s < s && y.e > e) {
         update(y.id, { e: s });
@@ -109,8 +132,8 @@ export function makeOps(st, d, inDay) {
 }
 
 // Drop Top 3 pins whose block no longer exists on that day.
-export function tidyPins(base, d) {
-  const ids = new Set(eff(base, d, true).filter(b => !b.skip).map(b => b.id));
+export function tidyPins(base, d, on) {
+  const ids = new Set(eff(base, d, true, on).filter(b => !b.skip).map(b => b.id));
   d.pri.forEach(p => { if (p.at && !ids.has(p.at)) p.at = ""; });
 }
 
@@ -180,6 +203,7 @@ export function blockView(b, d) {
   if (b.n) v.note = b.n;
   if (d) v.done = !!d.done[b.id];
   if (b.skip) v.skipped = true;
+  if (!d && (b.dw || b.wk)) v.days = daysText(b);
   if (d && b.added) v.added_for_this_day = true;
   else if (d && b.ed) v.changed_for_this_day = true;
   if (d && b.was && !b.skip && (b.was.a !== b.a || b.was.s !== b.s || b.was.e !== b.e))
@@ -188,7 +212,7 @@ export function blockView(b, d) {
 }
 
 export function dayView(date, base, d, now = new Date()) {
-  const bs = eff(base, d, true);
+  const bs = eff(base, d, true, onDate(date));
   const mins = own(bs), live = bs.filter(b => !b.skip), doneB = live.filter(b => d.done[b.id]);
   const tm = live.reduce((a, b) => a + mins[b.id], 0), dm = doneB.reduce((a, b) => a + mins[b.id], 0);
   const out = {

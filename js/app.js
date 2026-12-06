@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const {CATS,CATS0,DEF,setCats,nextCatCol,CATS_ON,col,colB,DAY0,DAY1,esc,fmt,short,fh,hhmm,todayK,plusDays,nowMin,dayName,relName,
-  blank,seed,normBed,routineBed,bedOf,eff,migrate,load,repairDay,isEmptyDay,makeOps,own,store,ui}=window.DP;
+  blank,seed,normBed,routineBed,bedOf,eff,onDate,onWeekday,daysOf,setDays,shareDay,weekInfo,wdName,daysLabel,weekStart,parse,migrate,load,repairDay,isEmptyDay,makeOps,own,store,ui}=window.DP;
 const {icon}=ui,CM=window.DP.commute,CAL=window.DP.cal,AI=window.DP.ai;
 const $=id=>document.getElementById(id);
 const LS=store.keys.state,LS1=store.keys.legacy,LSH=store.keys.undo,HMAX=20;
@@ -12,6 +12,8 @@ let st=load(store.get(LS));
 if(!st){let old=null;try{old=JSON.parse(store.get(LS1))}catch(e){}
   try{st=old&&Array.isArray(old.base)&&old.base.length?migrate(old):seed()}catch(e){st=seed()}}
 let mode="t",cur=todayK(),today=cur,hist=[],earlier=false;
+// The weekday the Routine view shows (0 Sunday to 6 Saturday). Switching to Routine starts on the day you were looking at.
+let rw=parse(cur).getDay(),drawnMode=mode;
 const save=()=>{for(const k in st.days)if(isEmptyDay(st.days[k]))delete st.days[k];try{store.set(LS,JSON.stringify(st))}catch(e){}};
 save();
 // Undo history is kept in storage too, so a reload or the phone closing the app doesn't make a reset permanent.
@@ -21,8 +23,10 @@ const push=()=>{hist.push(JSON.stringify(st));if(hist.length>HMAX)hist.shift();s
 const day=k=>{let d=st.days[k];if(!d||typeof d!=="object")d=st.days[k]=blank();return repairDay(d)};
 const D=()=>day(cur);
 const isT=()=>mode==="t";
-const blocks=()=>eff(st.base,D(),isT());
-const ops=t=>makeOps(st,D(),t==="t");
+// Only the routine blocks that happen on this day: by date in My day, by weekday in Routine.
+const onNow=()=>isT()?onDate(cur):onWeekday(rw);
+const blocks=()=>eff(st.base,D(),isT(),onNow());
+const ops=t=>makeOps(st,D(),t==="t",onDate(cur));
 const whenTxt=()=>cur===today?"today":"this day";
 const typing=t=>t&&t.matches&&t.matches("input,textarea");
 const sheetOpen=()=>!!document.querySelector("dialog[open]");
@@ -57,7 +61,12 @@ function draw(){
   document.querySelector(".grid").classList.toggle("is-solo",!t&&!CATS_ON);
   $("tdy").hidden=!t||cur===today;
   $("rel").textContent=t?relName(cur,today):"Routine";
-  $("h").textContent=t?dayName(cur):"Your default day";
+  if(!t&&drawnMode==="t")rw=parse(cur).getDay();drawnMode=mode;
+  const anyDays=st.base.some(b=>b.dw||b.wk);
+  $("h").textContent=t?dayName(cur):anyDays?`${wdName(rw,"long")}s`:"Your default day";
+  $("wdays").hidden=t;
+  if(!t){const tw=parse(today).getDay();
+    $("wdays").innerHTML=weekInfo.order.map(w=>`<button type="button" data-w="${w}" data-fk="wd-${w}" aria-pressed="${w===rw}" class="${w===tw?"is-today":""}" aria-label="${wdName(w,"long")}${w===tw?", today":""}">${wdName(w)}</button>`).join("")}
   $("rst").innerHTML=icon("reset")+`<span>${t?(cur===today?"Reset today":"Reset this day"):"Reset to starter routine"}</span>`;
   $("undoM").disabled=!hist.length;
   $("aiCard").hidden=!AI.offer(st);
@@ -66,7 +75,8 @@ function draw(){
   const nCh=bs.filter(b=>b.ed).length+Object.values(d.ov).filter(o=>o.hide).length;
   $("hint").textContent=st.seen&&t?(nCh?`${nCh} block${nCh>1?"s":""} changed from your routine.`:"")
     :t?(nCh?`${nCh} block${nCh>1?"s":""} changed from your routine. A dot on the ribbon marks each one.`:`Tap a block to change it for this day only. ${matchMedia("(pointer:fine)").matches?"Right-click":"Press and hold"} for more, like Skip or Delete.`)
-    :"The routine every new day starts from. Changes apply to days you haven't changed.";
+    :anyDays?`What a ${wdName(rw,"long")} starts from. Blocks with days on them only happen on those days.`
+    :"The routine every new day starts from. To have a block only on some days, tap it and pick its days.";
 
   // ribbon: always 6 AM to 10 PM at least, wider for earlier or later blocks, and today it always includes now
   const pri=d.pri.map((p,i)=>({...p,n:i+1})).filter(p=>p.t&&p.at!=="");
@@ -130,10 +140,10 @@ function draw(){
   bs.forEach(b=>{
     if(reach!==null)evUntil(x=>x<reach);
     if(reach!==null&&b.s-reach>=5)rows+=`<li class="gap${isToday&&b.s<=nm?" past":""}" data-m="${b.s-reach}"><button type="button" class="row gap__b" data-s="${reach}" data-e="${b.s}" data-fk="gap-${reach}" aria-label="Open time, ${fmt(reach)} to ${fmt(b.s)}, ${fh(b.s-reach)}. Add a block">${tmHtml(reach).replace('class="tm"','class="tm" style="color:var(--c-ink-3)"')}<span class="gap__rail"></span><span class="gap__t"><b>${fh(b.s-reach)}</b> open</span><span class="gap__plus">${icon("plus")}</span></button></li>`;
-    const over=bs.filter(x=>x!==b&&x.s<b.e&&x.e>b.s&&!x.skip&&!b.skip);
+    const over=bs.filter(x=>x!==b&&x.s<b.e&&x.e>b.s&&!x.skip&&!b.skip&&(t||shareDay(x,b)));
     const dn=!!d.done[b.id],isNow=b===nowB;
     const tags=(isNow?`<span class="tag tag--now">Now</span>`:"")+pri.filter(p=>p.at===b.id).map(p=>`<span class="tag tag--ink">#${p.n}</span>`).join("")+
-      (b.skip?`<span class="tag">Skipped</span>`:b.ev?`<span class="tag">From calendar</span>`:b.added?`<span class="tag">Added</span>`:b.ed?`<span class="tag">Changed</span>`:"");
+      (!t&&(b.dw||b.wk)?`<span class="tag tag--days">${esc(daysLabel(b))}</span>`:"")+(b.skip?`<span class="tag">Skipped</span>`:b.ev?`<span class="tag">From calendar</span>`:b.added?`<span class="tag">Added</span>`:b.ed?`<span class="tag">Changed</span>`:"");
     const moved=b.was&&(b.was.s!==b.s||b.was.e!==b.e);
     const usual=b.was&&!b.skip&&(b.was.a!==b.a||moved)?`<div class="meta">${b.was.a!==b.a?`Usually ${esc(b.was.a)}${moved?`, ${fmt(b.was.s)} to ${fmt(b.was.e)}`:""}`:`Usually ${fmt(b.was.s)} to ${fmt(b.was.e)}`}</div>`:"";
     const cls=[b.skip?"is-skip":t&&dn?"is-done":t?"is-todo":"",past(b)?"past":"",isNow?"is-now":"",b.e-b.s<30&&b.k!=="commute"?"is-brief":""].join(" ");
@@ -174,7 +184,7 @@ function draw(){
   // hours by category (only when categories are on)
   if(CATS_ON){
     const sum=list=>{const o=own(list),m={};list.forEach(x=>{if(!x.skip)m[x.c]=(m[x.c]||0)+o[x.id]});return m};
-    const cm=sum(bs),bm=sum(eff(st.base,d,false)),tot=Object.values(cm).reduce((a,b)=>a+b,0);
+    const cm=sum(bs),bm=sum(eff(st.base,d,false,onNow())),tot=Object.values(cm).reduce((a,b)=>a+b,0);
     const first=live.length?Math.min(...live.map(b=>b.s)):DAY0,last=live.length?Math.max(...live.map(b=>b.e)):DAY1;
     $("balH").textContent=t?"Where this day's hours go":"Where a default day goes";
     // only the categories this day or the routine actually uses, so a long list of your own doesn't crowd the panel
@@ -343,27 +353,56 @@ function openEd(id,gap){
   const b=id?blocks().find(x=>x.id===id):null;if(id&&!b)return;
   const t=isT();ed={id:b?b.id:null,b};
   if(b){tv.s=b.s;tv.e=b.e}
-  else if(gap){tv.s=gap.s;tv.e=gap.e}
+  else if(gap&&gap.s!=null){tv.s=gap.s;tv.e=gap.e}
   else{const bs=blocks();tv.s=bs.length?Math.min(Math.max(...bs.map(x=>x.e)),1410):DAY0;tv.e=Math.min(tv.s+30,1440)}
   const when=cur===today?"today":"on "+dayName(cur);
   $("dH").textContent=b?(t?"Change this block":"Change a routine block"):(t?"Add a block":"Add to your routine");
   $("dS").textContent=b?`${fmt(b.s)} to ${fmt(b.e)}${t?", "+when:""}`:t?`Just for ${when}, unless you switch on the option below`:"Every day you haven't changed";
   $("fA").value=b?b.a:gap&&gap.a||"";$("fN").value=b?b.n||"":gap&&gap.n||"";ed.ev=!b&&gap&&gap.ev||"";$("fA").removeAttribute("aria-invalid");
-  ed.c=b?b.c:DEF;paintCat();
+  ed.c=b?b.c:gap&&gap.c||DEF;paintCat();
+  // Picked from the Add menu: an empty Activity takes the category's name, so one more tap on Add is enough.
+  ed.pc=!b&&gap&&gap.c||"";$("fA").placeholder=ed.pc;
   // commute fields (only shown for a commute, and only once Google Maps is set up)
-  ed.k=b&&b.k==="commute"?"commute":"";ed.l=b?b.l||"":"";ed.lp=b?b.lp||"":"";ed.f=b?b.f||"":"";ed.fl=b?b.fl||"":"";ed.flp=b?b.flp||"":"";
+  ed.k=b&&b.k==="commute"||!b&&gap&&gap.k==="commute"&&CM.on?"commute":"";ed.l=b?b.l||"":"";ed.lp=b?b.lp||"":"";ed.f=b?b.f||"":"";ed.fl=b?b.fl||"":"";ed.flp=b?b.flp||"":"";
   ed.m=b&&CM.modeOf(b.m)?b.m:CM.lastMode();ed.fixedE=!!b;ed.autoName=!b&&!ed.ev;
+  if(!b&&ed.k==="commute"&&ed.autoName&&!$("fA").value)$("fA").value="Commute";
   // the Block/Commute switch shows when adding, and on a block that is (or is named like) a commute
   $("fK").hidden=!CM.on||!!b&&!ed.k&&!/commute/i.test(b.a);paintKind();
   paintTimes();["fF","fU"].forEach(k=>$(k).removeAttribute("aria-invalid"));$("fErr").textContent="";
+  // which days (Routine only): a block's own days, or every day for a new one
+  $("fRL").hidden=t;ed.dw=b&&b.kind==="base"?[...daysOf(b)]:[0,1,2,3,4,5,6];ed.wk=b&&b.kind==="base"?b.wk||"":"";paintRep();
   $("fBothL").hidden=!t;$("fBoth").checked=false;$("fBothT").textContent=b?"Also change my routine":"Also add to my routine";
   const ovd=b&&t&&b.kind==="base"&&D().ov[b.id];
   const sb=(x,label,cls="")=>`<button type="button" class="btn btn--ghost ${cls}" data-x="${x}">${label}</button>`;
   $("dL").innerHTML=b?sb("del","Delete","btn--danger")+(t&&!b.added?sb("skip","Skip"):"")+(ovd?sb("revert","Back to routine"):""):"";
   $("dSave").textContent=b?"Save":"Add";
-  ui.openSheet($("ov"),{focus:b||ed.k?null:"#fA"});
+  // With a mouse or keyboard, a new block starts in Activity. On a phone the keyboard would pop up with the sheet
+  // and hide most of it (times, category, the Add button), so the whole sheet shows first and a tap starts typing.
+  ui.openSheet($("ov"),{focus:b||ed.k||matchMedia("(pointer:coarse)").matches?null:"#fA"});
 }
 const closeEd=()=>ui.closeSheet($("ov"));
+/* ---------- which days a routine block happens on ---------- */
+// Seven day chips in the order your week runs, a few quick picks, and every other week.
+const workdays=()=>weekInfo.order.filter(w=>!weekInfo.weekend.includes(w));
+const QUICK=[["Every day",()=>[0,1,2,3,4,5,6]],["Weekdays",workdays],["Weekends",()=>weekInfo.order.filter(w=>weekInfo.weekend.includes(w))]];
+const sameSet=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
+function paintRep(){
+  $("fR").innerHTML=weekInfo.order.map(w=>`<button type="button" data-w="${w}" aria-pressed="${ed.dw.includes(w)}" aria-label="${wdName(w,"long")}">${wdName(w,"narrow")}</button>`).join("");
+  $("fRQ").innerHTML=QUICK.map(([l,f],i)=>`<button type="button" data-q="${i}" aria-pressed="${sameSet(ed.dw,f())}">${l}</button>`).join("");
+  $("fW").checked=!!ed.wk;$("fWS").hidden=!ed.wk;
+  // the "this week" choice is whichever of this week and next the block is on
+  if(ed.wk){const n=Math.round((Date.parse(weekStart(today))-Date.parse(ed.wk))/6048e5),on=n%2===0;
+    $("fWS").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String((x.dataset.wk==="0")===on)))}
+  // spell out the next two dates, so "this week" is never a guess
+  const nx=[],on=onDate,blk={dw:ed.dw,wk:ed.wk};
+  if(ed.wk&&ed.dw.length)for(let i=0;i<35&&nx.length<2;i++){const k=plusDays(today,i);if(on(k)(blk))nx.push(parse(k).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}))}
+  $("fWN").textContent=ed.wk&&nx.length?`Next on ${nx[0]}${nx[1]?`, then ${nx[1]}`:""}`:"";$("fWN").hidden=!ed.wk;
+}
+$("fR").addEventListener("click",ev=>{const c=ev.target.closest("[data-w]");if(!c)return;const w=+c.dataset.w;
+  ed.dw=ed.dw.includes(w)?ed.dw.filter(x=>x!==w):[...ed.dw,w];if(ed.dw.length&&$("fErr").textContent.startsWith("Pick"))$("fErr").textContent="";paintRep()});
+$("fRQ").addEventListener("click",ev=>{const q=ev.target.closest("[data-q]");if(!q)return;ed.dw=QUICK[+q.dataset.q][1]();$("fErr").textContent="";paintRep()});
+$("fW").addEventListener("change",()=>{ed.wk=$("fW").checked?weekStart(today):"";paintRep()});
+$("fWS").addEventListener("click",ev=>{const x=ev.target.closest("[data-wk]");if(!x)return;ed.wk=plusDays(weekStart(today),x.dataset.wk==="1"?7:0);paintRep()});
 $("ov").addEventListener("sheetclosed",()=>{
   const id=ed&&ed.id;ed=null;
   if(id&&!$("ov")._back?.isConnected){const n=document.querySelector(`.body[data-id="${id}"]`);n&&n.focus({preventScroll:true})}
@@ -424,7 +463,7 @@ function delBlock(id){
   toast(`Deleted “${b.a}”${isT()?` from ${whenTxt()}`:" from your routine"}`);
 }
 // Drop Top 3 pins whose block no longer exists on that day.
-const tidyPins=d=>{const ids=new Set(eff(st.base,d,true).filter(b=>!b.skip).map(b=>b.id));d.pri.forEach(p=>{if(p.at&&!ids.has(p.at))p.at=""})};
+const tidyPins=d=>{const ids=new Set(eff(st.base,d,true,onDate(cur)).filter(b=>!b.skip).map(b=>b.id));d.pri.forEach(p=>{if(p.at&&!ids.has(p.at))p.at=""})};
 function apply(x){
   const d=D(),id=ed.id;let msg;
   if(x==="del"){const i=id;closeEd();delBlock(i);return}
@@ -436,7 +475,7 @@ function apply(x){
     const s=tv.s;let e=tv.e;
     if(e===0&&s>0)e=1440; // "until 12:00 AM" means midnight at the end of the day
     const err=(m,f)=>{$("fErr").textContent=m;if(f){f.setAttribute("aria-invalid","true");f.focus()}};
-    const name=$("fA").value.trim();
+    const name=$("fA").value.trim()||(!id&&ed.pc)||"";
     if(!name){err("Give the block a name.",$("fA"));return}
     if(e<=s){err("The end time has to be after the start time.",$("fU"));return}
     const v={s,e,a:name,c:CATS_ON?ed.c:(ed.b?ed.b.c:DEF),n:$("fN").value.trim()};
@@ -444,12 +483,19 @@ function apply(x){
     if(cm&&!ed.lp){err("Pick where you're going.",$("fP"));return}
     if(CM.on)Object.assign(v,cm?{k:"commute",l:ed.l,lp:ed.lp,f:ed.f,fl:ed.f==="place"?ed.fl:"",flp:ed.f==="place"?ed.flp:"",m:ed.m}:{k:"",l:"",lp:"",f:"",fl:"",flp:"",m:""});
     if(!id&&ed.ev)v.ev=ed.ev;
+    if(x==="base"&&!ed.dw.length){err("Pick at least one day.");return}
     push();
-    if(x==="base"){const o=ops("d");o.carve(s,e,id);if(id)o.update(id,v);else o.add(v);msg=id?"Routine updated":"Added to your routine"}
+    if(x==="base"){
+      const like=setDays({},ed.dw,ed.wk),o=ops("d");
+      o.carve(s,e,id,like);if(id){o.update(id,v);setDays(o.baseOf(id),ed.dw,ed.wk)}else o.add({...v,...like});
+      msg=id?"Routine updated":"Added to your routine";
+      // Show a day the block is on, so it doesn't seem to vanish.
+      if(!daysOf(like).includes(rw))rw=weekInfo.order.find(w=>daysOf(like).includes(w));
+    }
     else if(x==="today"){const o=ops("t");o.carve(s,e,id);if(id)o.update(id,v);else o.add(v);msg=id?`Saved for ${whenTxt()}`:"Added"}
     else if(x==="both"){
       const ob=ops("d"),ot=ops("t"),isBase=!!(id&&ob.baseOf(id));
-      ob.carve(s,e,isBase?id:null);
+      ob.carve(s,e,isBase?id:null,isBase?ob.baseOf(id):null);
       let keep=id;
       if(isBase){ob.update(id,v);delete d.ov[id]}
       else{keep=ob.add(v);
@@ -528,6 +574,30 @@ $("fO").addEventListener("click",async()=>{
   ed.f=v;ed.fixedE=false;paintKind();
 });
 $("fM").addEventListener("click",ev=>{const b=ev.target.closest("[data-m]");if(!b)return;ed.m=b.dataset.m;ed.fixedE=false;CM.setLastMode(ed.m);paintKind()});
+/* ---------- trips ---------- */
+// Plan a trip (js/trip.js): it finds a time for travel there, the stay and travel back. What's in the day decides
+// where it can go: open time (gaps, Buffer blocks) is free, routine blocks can give up time, and calendar events,
+// blocks you added for this day and other commutes stay put.
+function tripItems(){
+  const bs=blocks().filter(b=>!b.skip),taken=new Set(bs.filter(b=>b.ev).map(b=>b.ev));
+  const fixed=b=>b.k==="commute"||!!b.ev||(b.kind==="add"&&!b.of&&!flex(b));
+  return [...bs.map(b=>({s:b.s,e:b.e,a:b.a,w:fixed(b)?Infinity:flex(b)||b.c===DEF?0:1})),
+    ...CAL.eventsOn(st,cur).filter(e=>!e.all&&!taken.has(e.id)).map(e=>({s:e.s,e:Math.max(e.e,e.s+5),a:e.t,w:Infinity}))];
+}
+function openTrip(back){
+  if(!CM.on||!isT())return;
+  const live=blocks().filter(b=>!b.skip),first=live.length?Math.min(DAY0,...live.map(b=>b.s)):DAY0;
+  const from=cur===today?Math.max(first,Math.ceil((nowMin()+5)/5)*5):first,to=Math.min(bedOf(st,D(),true),1440);
+  window.DP.trip.sheet({st,dayKey:cur,dayLabel:cur===today?"Today":dayName(cur),from,to,items:tripItems(),recent:recentPlaces(),
+    back:back||$("addB"),setHome,
+    commit(list,defaults,info){
+      push();const o=ops("t");let id0=null;
+      list.forEach(b=>{o.carve(b.s,b.e,null);const id=o.add(b);if(!id0)id0=id});
+      st.trip=defaults;tidyPins(D());st.seen=true;save();render();
+      toast(`Trip added: leave at ${fmt(info.leave)}`);
+      const el=document.querySelector(`.body[data-id="${id0}"]`);if(el){el.scrollIntoView({block:"center",behavior:reduced()?"auto":"smooth"});el.focus({preventScroll:true})}
+    }});
+}
 $("catM").onclick=()=>{$("menu")._noReturn=true;closeMenu();catsMenu(menuAt())};
 $("aiM").onclick=()=>{$("menu")._noReturn=true;closeMenu();AI.open(menuAt())};
 $("homeM").onclick=()=>{$("menu")._noReturn=true;closeMenu();setHome(menuAt())};
@@ -579,7 +649,43 @@ $("rib").addEventListener("click",ev=>{if(performance.now()<suppressClick)return
   let el=document.querySelector(`.body[data-id="${r.dataset.id}"]`);
   if(el&&el.closest(".past")&&!earlier){earlier=true;render();el=document.querySelector(`.body[data-id="${r.dataset.id}"]`)}
   if(!el)return;el.scrollIntoView({block:"center",behavior:reduced()?"auto":"smooth"});el.focus({preventScroll:true})});
-$("addB").onclick=()=>openEd(null);
+/* ---------- Add menu ---------- */
+// Add fans out into your categories, the ones you use most nearest the button, then Commute (when travel times
+// are set up) and "Something else" for a blank block. Picking one opens the editor already in that category.
+function addMenu(){
+  const dlg=$("addM"),use={};
+  [...st.base,...blocks()].forEach(b=>{if(b&&b.k!=="commute"&&b.c)use[b.c]=(use[b.c]||0)+1});
+  const cats=CATS_ON?CATS.map((c,i)=>({n:c[0],i,u:use[c[0]]||0})).sort((x,y)=>y.u-x.u||x.i-y.i):[];
+  const item=(attrs,inner,cls="")=>`<button type="button" class="addm__i ${cls}" ${attrs}>${inner}</button>`;
+  $("addML").innerHTML=cats.map(c=>item(`data-c="${esc(c.n)}" aria-label="Add a ${esc(c.n)} block"`,`<span class="addm__dot" style="--cc:${col(c.n)}"></span>${esc(c.n)}`)).join("")
+    +(CM.on?item(`data-k="commute" aria-label="Add a commute"`,icon("car")+"Commute"):"")
+    +(CM.on&&isT()?item(`data-k="trip" aria-label="Plan a trip: travel there and back, fitted into the day"`,icon("route")+"Trip"):"")
+    +item(`data-c="" aria-label="Add something else"`,icon("plus")+"Something else","addm__i--soft");
+  $("addML").querySelectorAll(".addm__i").forEach((x,i)=>x.style.setProperty("--n",i));
+  dlg.classList.remove("is-closing");dlg.showModal();$("addML").scrollTop=$("addML").scrollHeight;
+  const first=$("addML").firstElementChild;first.focus({preventScroll:true});
+}
+function closeAddMenu(then){const dlg=$("addM");if(!dlg.open)return;
+  const fin=()=>{dlg.close();dlg.classList.remove("is-closing");if(then)then()};
+  if(then||reduced())fin();else{dlg.classList.add("is-closing");setTimeout(fin,120)}}
+$("addMX").innerHTML=icon("plus");$("addMX").firstChild.style.transform="rotate(45deg)";
+$("addB").onclick=addMenu;
+$("addMX").onclick=()=>closeAddMenu();
+$("addM").addEventListener("cancel",ev=>{ev.preventDefault();closeAddMenu()});
+// a tap on the dimmed page (not a button) closes it
+$("addM").addEventListener("click",ev=>{
+  const it=ev.target.closest(".addm__i");
+  if(!it){if(!ev.target.closest(".addm__x"))closeAddMenu();return}
+  if(it.dataset.k==="trip"){closeAddMenu(()=>openTrip());return}
+  const g=it.dataset.k==="commute"?{k:"commute"}:it.dataset.c?{c:it.dataset.c}:null;
+  closeAddMenu(()=>openEd(null,g));
+});
+// Up and Down move along the list the way it looks: the bottom one is first.
+$("addM").addEventListener("keydown",ev=>{if(ev.key!=="ArrowUp"&&ev.key!=="ArrowDown")return;
+  const o=[...$("addML").children].reverse().concat($("addMX")),j=o.indexOf(document.activeElement);if(j<0)return;
+  ev.preventDefault();const n=o[(j+(ev.key==="ArrowDown"?1:-1)+o.length)%o.length];n.focus();n.scrollIntoView({block:"nearest"})});
+// iOS ignores overflow:hidden on the page; keep a drag on the dimmed area from scrolling the planner behind.
+$("addM").addEventListener("touchmove",ev=>{if(!ev.target.closest(".addm__list"))ev.preventDefault()},{passive:false});
 // The floating Add button shows its label only at the top of the page and is a round + everywhere else, so it
 // never sits over a block's text while you read the day. It goes by where you are, not which way you last
 // scrolled: on iPhone the rubber-band bounce at either end, momentum and Safari's toolbar resizing all reverse
@@ -652,15 +758,19 @@ const go=k=>{cur=k;earlier=false;render()};
 $("prev").onclick=()=>go(plusDays(cur,-1));
 $("next").onclick=()=>go(plusDays(cur,1));
 $("tdy").onclick=()=>go(today);
-$("mT").onclick=()=>{mode="t";render()};$("mD").onclick=()=>{mode="d";render()};
+$("mT").onclick=()=>{mode="t";render()};
+$("wdays").addEventListener("click",ev=>{const b=ev.target.closest("[data-w]");if(!b)return;rw=+b.dataset.w;render()});$("mD").onclick=()=>{mode="d";render()};
 /* ---------- swipe between My day and Routine ---------- */
 // The buttons read "My day | Routine", so swipe left (finger moves right to left) for Routine and right for My day.
-// The axis is decided after the first 10px: anything mostly vertical is left to the page scroll untouched.
+// The axis is decided after the first 10px: anything more vertical than sideways is left to the page scroll
+// (a 45° split, so a curved thumb swipe still counts).
 // Touches that start near either screen edge are ignored, so Safari's swipe-back/forward still works, and so
 // are touches in the text field being typed in or in open sheets. Moving past 10px already cancels press-and-hold on a block.
 (()=>{const main=document.querySelector("main"),EDGE=24,LOCK=10,DIST=64;let g=null;
-  const slide=(x,o,ms)=>{main.style.transition=ms?`transform ${ms}ms ease-out,opacity ${ms}ms ease-out`:"none";main.style.transform=x?`translateX(${x}px)`:"";main.style.opacity=o==null||o===1?"":o};
-  const reset=ms=>{slide(0,1,reduced()?0:ms);if(ms&&!reduced())setTimeout(()=>{if(!g)main.style.transition=""},ms)};
+  // Moved with left, not transform: a transform would make the floating Add button (position:fixed, inside
+  // main) follow main instead of the screen, so it jumped off the bottom while you swiped. No fade, for the same reason.
+  const slide=(x,ms)=>{main.style.transition=ms?`left ${ms}ms ease-out`:"none";main.style.left=x?`${x}px`:"0px"};
+  const reset=ms=>{slide(0,reduced()?0:ms);if(ms&&!reduced())setTimeout(()=>{if(!g)main.style.transition=""},ms)};
   document.addEventListener("touchstart",ev=>{g=null;
     if(ev.touches.length!==1||sheetOpen())return;const t=ev.touches[0],w=innerWidth;
     if(t.clientX<EDGE||t.clientX>w-EDGE||(typing(ev.target)&&ev.target===document.activeElement)||!ev.target.closest||!ev.target.closest(".wrap"))return;
@@ -670,19 +780,19 @@ $("mT").onclick=()=>{mode="t";render()};$("mD").onclick=()=>{mode="d";render()};
     if(ev.touches.length!==1){g=null;reset(150);return}
     const t=ev.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;
     if(!g.axis){if(Math.hypot(dx,dy)<LOCK)return;
-      g.axis=Math.abs(dx)>Math.abs(dy)*1.2?"x":"y";if(g.axis==="y"){g=null;return}
+      g.axis=Math.abs(dx)>Math.abs(dy)?"x":"y";if(g.axis==="y"){g=null;return}
       g.x+=Math.sign(dx)*LOCK}
     if(ev.cancelable)ev.preventDefault();
     g.dx=t.clientX-g.x;g.t1=ev.timeStamp;
     // Rubber-band when there's nothing that way (swiping right on My day, left on Routine).
     const ok=isT()?g.dx<0:g.dx>0,x=ok?g.dx*.6:g.dx*.15;
-    if(!reduced())slide(x,ok?1-Math.min(.35,Math.abs(g.dx)/600):1,0)},{passive:false});
+    if(!reduced())slide(x,0)},{passive:false});
   const end=ev=>{const s=g;g=null;if(!s||s.axis!=="x")return;suppressClick=performance.now()+350;
     const v=Math.abs(s.dx)/Math.max(1,(s.t1||ev.timeStamp)-s.t),ok=isT()?s.dx<0:s.dx>0;
     if(ev.type==="touchend"&&ok&&(Math.abs(s.dx)>DIST||(Math.abs(s.dx)>28&&v>.45))){
       mode=isT()?"d":"t";render();navigator.vibrate&&navigator.vibrate(6);
-      if(reduced()){slide(0,1,0);return}
-      slide(-Math.sign(s.dx)*40,0,0);main.offsetWidth;slide(0,1,180);setTimeout(()=>{if(!g)main.style.transition=""},200)
+      if(reduced()){slide(0,0);return}
+      slide(-Math.sign(s.dx)*40,0);main.offsetWidth;slide(0,180);setTimeout(()=>{if(!g)main.style.transition=""},200)
     }else reset(180)};
   document.addEventListener("touchend",end);document.addEventListener("touchcancel",end)})();
 /* ---------- light / dark ---------- */

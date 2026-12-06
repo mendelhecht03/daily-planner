@@ -8,6 +8,7 @@ A one-page daily planner built on my routine. It runs entirely in the browser wi
 - **Any start and end time**: blocks take any times, like 7:15 to 8:40. A block that overlaps others trims or splits them, and open time shows as a gap you can fill.
 - **Opens on now**: today, blocks that have ended fold into one "Earlier today" line and the current block is marked "Now". The day rolls over at midnight even if the app stays open.
 - **My day vs. Routine**: change a block for one day only, or tick "Also change my routine" to change the routine every new day starts from.
+- **Blocks on some days only**: in Routine, tap a block and pick the days it happens on under "Repeats on" (or Every day, Weekdays, Weekends), and switch on "Every other week" for things that skip a week. The day strip at the top of Routine shows what each weekday starts from. The week starts, and the weekend falls, wherever your browser's region says they do.
 - **Skip, undo, reset**: skip a block for a day, undo any change (from the toast, the ⋯ menu or Ctrl/Cmd+Z, and it survives a reload), or reset a day after confirming.
 - **Lights out**: set your bedtime on the time wheel by tapping "Lights out" at the bottom of the schedule. In My day it changes just that day (or switch on "Also change my routine"); in Routine it sets the bedtime every day starts from. Open time before bed shows as a gap you can fill, and blocks that run past it get a warning. Until you pick a time it uses when the routine's last block ends.
 - **Light or dark**: the sun/moon button in the header switches between light and dark mode and remembers the choice on that device. Until you tap it, the planner follows the system setting; switching back to whatever the system uses hands control back to the system.
@@ -60,6 +61,15 @@ A **Commute** is its own kind of block, in its own colour. Tap **Add a block**, 
 - A block named like a commute (such as "Commute / Morning Prep") also offers the Block/Commute switch when you edit it, so an existing one can be turned into a real commute. Other blocks' editors don't change.
 - Driving uses Google's traffic prediction for the time you leave; transit uses the timetable. For a day in the past, the same weekday and hour next week stands in.
 - The home address syncs with the rest of the planner. Travel times are cached on each device (30 days, per hour for driving and transit).
+
+### Plan a trip
+
+Tap **Add a block**, then **Trip** (My day only). Pick where you're going and how long you'll stay, and the planner works out the travel there and back and finds a time in the day that fits all of it.
+
+- **Leaving from / Coming back to**: Home unless you change them. Change either for one trip, or switch on **Use these places for every trip** to make them your defaults. The travel mode and stay length you used last are remembered too.
+- **When**: up to three times to leave, each with when you'd be back. Times in open time (gaps and Buffer / Open blocks) come first; otherwise a time can take time from routine blocks, and it says which. Calendar events, blocks you added for that day and other commutes are never moved. **Another time…** lets you pick the leave time yourself.
+- **Add trip** puts three blocks in the day: a commute there, the visit (in Personal & Rest), and a commute back, making room the same way the editor does. Undo takes all three back out.
+- Travel times are looked up for the start of the day's open window; once added, each commute block shows the live time for its own hour and warns if it no longer fits.
 
 It uses Google's Routes API and Places API (New), called straight from the browser. It's off until `maps-config.js` has a key; while it's `null` nothing changes and no request is made.
 
@@ -160,6 +170,7 @@ Check it with `https://planner-ai.YOUR-NAME.workers.dev/health`, which should sa
 - `js/core.js`: data model, formatting, dates and the `store` storage wrapper (no DOM).
 - `js/calendar.js`: calendars: reading .ics links and files (with `vendor/ical.js`, Mozilla's ical.js, MPL-2.0), Google Calendar, the device cache of events, and the Calendars sheet. `calendar-config.js` holds the proxy address.
 - `js/ai.js`: Build my routine with AI: the calendar summary, the sheet and the review. `ai-config.js` holds the Worker's address; `ai-proxy/` is the Worker.
+- `js/trip.js`: Plan a trip: the slot finder (`DP.trip.plan`) and the trip sheet.
 - `js/commute.js`: places and travel times (Google Places search, Routes travel time, the device cache, and the legs of a day). `maps-config.js` holds the key.
 - `js/ui.js`: component behaviour, with keyboard and screen-reader support: bottom sheets (a centred dialog on wide screens), action menus, a picker that replaces `<select>`, a time wheel that replaces `<input type=time>`, a confirm sheet and the toast.
 - `js/app.js`: state, rendering and events. It sets `window.planner` (`store`, `state()`, `replace()`, `ui`, `closeMenu()`) for the sync layer.

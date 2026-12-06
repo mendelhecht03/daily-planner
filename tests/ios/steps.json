@@ -6,6 +6,44 @@
     "shot": "01-loaded"
   },
   {
+    "note": "Swipe sideways between My day and Routine: a real finger drag to the left goes to Routine, to the right back to My day. The touch log shows whether Safari let the page see the drag."
+  },
+  {
+    "js": "window.__tl=[];['touchstart','touchmove','touchend','touchcancel'].forEach(t=>document.addEventListener(t,e=>{const p=e.changedTouches[0];window.__tl.push([t,Math.round(p.clientX),Math.round(p.clientY),e.cancelable,e.defaultPrevented])},{capture:true,passive:true}));return true",
+    "wait": 0.3
+  },
+  {
+    "swipe": "#ribBox",
+    "dx": -240,
+    "shot": "01e-swiped-left"
+  },
+  {
+    "js": "return {view:document.getElementById('mT').getAttribute('aria-pressed')==='true'?'My day':'Routine',scrollY:scrollY,main:document.querySelector('main').style.cssText,addB:Math.round(document.getElementById('addB').getBoundingClientRect().bottom)+'/'+innerHeight,touches:(window.__tl||[]).splice(0)}"
+  },
+  {
+    "swipe": "#ribBox",
+    "dx": 240,
+    "shot": "01f-swiped-right"
+  },
+  {
+    "js": "return {view:document.getElementById('mT').getAttribute('aria-pressed')==='true'?'My day':'Routine',scrollY:scrollY,main:document.querySelector('main').style.cssText,addB:Math.round(document.getElementById('addB').getBoundingClientRect().bottom)+'/'+innerHeight,touches:(window.__tl||[]).splice(0)}"
+  },
+  {
+    "swipe": ".grid",
+    "dx": -240,
+    "shot": "01g-swiped-left-on-list"
+  },
+  {
+    "js": "return {view:document.getElementById('mT').getAttribute('aria-pressed')==='true'?'My day':'Routine',scrollY:scrollY,main:document.querySelector('main').style.cssText,addB:Math.round(document.getElementById('addB').getBoundingClientRect().bottom)+'/'+innerHeight,touches:(window.__tl||[]).splice(0)}"
+  },
+  {
+    "swipe": ".grid",
+    "dx": 240
+  },
+  {
+    "js": "return {view:document.getElementById('mT').getAttribute('aria-pressed')==='true'?'My day':'Routine',scrollY:scrollY,main:document.querySelector('main').style.cssText,addB:Math.round(document.getElementById('addB').getBoundingClientRect().bottom)+'/'+innerHeight,touches:(window.__tl||[]).splice(0)}"
+  },
+  {
     "note": "Light/dark button: one tap flips the theme, it survives a reload, and a second tap returns to the system setting (and forgets the choice)."
   },
   {
@@ -65,8 +103,33 @@
     "tap": "#prev"
   },
   {
+    "note": "Add fans out into categories. Tap the most-used one (nearest the button): the editor opens already in that category."
+  },
+  {
     "tap": "#addB",
+    "shot": "09a-add-menu"
+  },
+  {
+    "js": "return {open:document.getElementById('addM').open,items:[...document.querySelectorAll('#addML .addm__i')].map(x=>x.textContent.trim())}"
+  },
+  {
+    "tap": "#addML .addm__i",
     "shot": "09-add-block"
+  },
+  {
+    "js": "return {open:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),category:document.querySelector('#fC').textContent.trim(),placeholder:document.getElementById('fA').placeholder}"
+  },
+  {
+    "note": "Sheet vs keyboard: the sheet should reach the bottom of the screen (sheetBottom = innerHeight), its top stay inside the visible area (sheetTop >= vvTop), the page not scroll (scrollY 0) and the focused field sit above the keyboard (focusedBottom <= vvTop+vvHeight).",
+    "js": "var d=document.getElementById('ov'),r=d.getBoundingClientRect(),v=visualViewport,a=document.activeElement,ar=a&&a.getBoundingClientRect();return {scrollY:Math.round(scrollY),innerHeight:innerHeight,vvTop:Math.round(v.offsetTop),vvHeight:Math.round(v.height),kb:getComputedStyle(document.documentElement).getPropertyValue('--kb'),sheetTop:Math.round(r.top),sheetBottom:Math.round(r.bottom),sheetScroll:d.scrollTop+'/'+(d.scrollHeight-d.clientHeight),focused:a&&a.id,focusedBottom:ar&&Math.round(ar.bottom)}"
+  },
+  {
+    "tap": "#fA",
+    "shot": "09b-tapped-activity",
+    "wait": 1.5
+  },
+  {
+    "js": "var d=document.getElementById('ov'),r=d.getBoundingClientRect(),v=visualViewport,a=document.activeElement,ar=a&&a.getBoundingClientRect();return {scrollY:Math.round(scrollY),innerHeight:innerHeight,vvTop:Math.round(v.offsetTop),vvHeight:Math.round(v.height),kb:getComputedStyle(document.documentElement).getPropertyValue('--kb'),sheetTop:Math.round(r.top),sheetBottom:Math.round(r.bottom),sheetScroll:d.scrollTop+'/'+(d.scrollHeight-d.clientHeight),focused:a&&a.id,focusedBottom:ar&&Math.round(ar.bottom)}"
   },
   {
     "type": "#fA",
@@ -74,8 +137,20 @@
     "shot": "10-typed-with-keyboard"
   },
   {
+    "note": "Sheet vs keyboard: the sheet should reach the bottom of the screen (sheetBottom = innerHeight), its top stay inside the visible area (sheetTop >= vvTop), the page not scroll (scrollY 0) and the focused field sit above the keyboard (focusedBottom <= vvTop+vvHeight).",
+    "js": "var d=document.getElementById('ov'),r=d.getBoundingClientRect(),v=visualViewport,a=document.activeElement,ar=a&&a.getBoundingClientRect();return {scrollY:Math.round(scrollY),innerHeight:innerHeight,vvTop:Math.round(v.offsetTop),vvHeight:Math.round(v.height),kb:getComputedStyle(document.documentElement).getPropertyValue('--kb'),sheetTop:Math.round(r.top),sheetBottom:Math.round(r.bottom),sheetScroll:d.scrollTop+'/'+(d.scrollHeight-d.clientHeight),focused:a&&a.id,focusedBottom:ar&&Math.round(ar.bottom)}"
+  },
+  {
+    "note": "With the keyboard up, Add must scroll to just above the keyboard (saveBottom <= visible bottom), not under the bar above it.",
+    "js": "var b=document.getElementById('dSave');b.scrollIntoView({block:'nearest'});var r=b.getBoundingClientRect(),v=visualViewport;return {saveTop:Math.round(r.top),saveBottom:Math.round(r.bottom),visibleBottom:Math.round(v.offsetTop+v.height),kb:getComputedStyle(document.documentElement).getPropertyValue('--kb')}",
+    "wait": 0.6
+  },
+  {
     "tap": "#dSave",
     "shot": "11-saved"
+  },
+  {
+    "js": "return {open:[...document.querySelectorAll('dialog[open]')].map(d=>d.id)}"
   },
   {
     "note": "Recording from 4 Dec: with the editor open, typing then swiping moved the planner behind the sheet (and the sheet with it). The page must stay put, and a swipe down on the sheet closes it."
@@ -95,6 +170,10 @@
     "type": "#fA",
     "text": " x",
     "shot": "13-typing"
+  },
+  {
+    "note": "Sheet vs keyboard: the sheet should reach the bottom of the screen (sheetBottom = innerHeight), its top stay inside the visible area (sheetTop >= vvTop), the page not scroll (scrollY 0) and the focused field sit above the keyboard (focusedBottom <= vvTop+vvHeight).",
+    "js": "var d=document.getElementById('ov'),r=d.getBoundingClientRect(),v=visualViewport,a=document.activeElement,ar=a&&a.getBoundingClientRect();return {scrollY:Math.round(scrollY),innerHeight:innerHeight,vvTop:Math.round(v.offsetTop),vvHeight:Math.round(v.height),kb:getComputedStyle(document.documentElement).getPropertyValue('--kb'),sheetTop:Math.round(r.top),sheetBottom:Math.round(r.bottom),sheetScroll:d.scrollTop+'/'+(d.scrollHeight-d.clientHeight),focused:a&&a.id,focusedBottom:ar&&Math.round(ar.bottom)}"
   },
   {
     "js": "document.activeElement.blur();return {scrollY:Math.round(scrollY),bodyTop:document.body.style.top,open:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),sheetTop:Math.round(document.querySelector('#ov').getBoundingClientRect().top)}",
@@ -155,6 +234,21 @@
   },
   {
     "tap": "#addB",
+    "wait": 1.0
+  },
+  {
+    "tap": "#addMX",
+    "wait": 0.8
+  },
+  {
+    "js": "return {menuOpen:document.getElementById('addM').open}"
+  },
+  {
+    "tap": "#addB",
+    "wait": 1.0
+  },
+  {
+    "tap": "#addML .addm__i",
     "wait": 1.2
   },
   {
@@ -168,5 +262,58 @@
   {
     "js": "scrollTo(0,0);return true",
     "wait": 0.8
+  },
+  {
+    "note": "Plan a trip: Add > Trip, pick a place (Google is stubbed so the run doesn't need the live key), and the sheet offers times that fit travel there, the stay and travel back. Add trip puts three blocks in the day."
+  },
+  {
+    "js": "const f0=window.fetch;window.fetch=(u,o)=>{u=String(u);if(u.includes('routes.googleapis'))return Promise.resolve(new Response(JSON.stringify({routes:[{duration:'1380s'}]})));if(u.includes('places.googleapis'))return Promise.resolve(new Response(JSON.stringify({suggestions:[{placePrediction:{placeId:'ios-dentist',text:{text:'Test Dentist'},structuredFormat:{mainText:{text:'Test Dentist'},secondaryText:{text:'1 Main St'}}}}]})));return f0(u,o)};const s=window.planner.state();if(!s.home){s.home={l:'Test Home',lp:'ios-home'}}return true",
+    "wait": 0.3
+  },
+  {
+    "js": "scrollTo(0,0);return true",
+    "wait": 0.5
+  },
+  {
+    "tap": "#addB",
+    "wait": 0.8
+  },
+  {
+    "tap": ".addm__i[data-k=\"trip\"]",
+    "shot": "30-trip-sheet"
+  },
+  {
+    "tap": "#trP",
+    "wait": 0.8
+  },
+  {
+    "type": "dialog[open] .plq input",
+    "text": "dent",
+    "wait": 1.2
+  },
+  {
+    "tap": "dialog[open] .lb__opt",
+    "wait": 1.5,
+    "shot": "31-trip-place"
+  },
+  {
+    "js": "const d=document.querySelector('dialog.trip');return {open:!!d,opts:d?[...d.querySelectorAll('.trip__opt[data-s]')].map(x=>x.innerText.replace(/\\s+/g,' ')):null,status:d?d.querySelector('#trT').innerText:null,addDisabled:d?d.querySelector('#trOK').disabled:null,vvh:visualViewport.height,scrollY}"
+  },
+  {
+    "tap": "[data-st=\"1\"]",
+    "wait": 0.6
+  },
+  {
+    "js": "const d=document.querySelector('dialog.trip');d.scrollTop=1e4;return d.scrollTop",
+    "wait": 0.5,
+    "shot": "32-trip-times"
+  },
+  {
+    "tap": "#trOK",
+    "wait": 1.5,
+    "shot": "33-trip-added"
+  },
+  {
+    "js": "const k=Object.keys(window.planner.state().days).sort().pop();const a=(window.planner.state().days[k].add||[]).slice(-3);return {blocks:a.map(b=>[b.a,b.s,b.e,b.k||'']),toast:document.querySelector('#toast').innerText,sheetOpen:!!document.querySelector('dialog[open]')}"
   }
 ]

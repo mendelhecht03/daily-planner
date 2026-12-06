@@ -10,7 +10,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const P={
   chevL:'<path d="M15 18l-6-6 6-6"/>',chevR:'<path d="M9 6l6 6-6 6"/>',chevD:'<path d="M6 9l6 6 6-6"/>',
   more:'<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>',
-  plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   pin:'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
   clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/>',
@@ -29,6 +29,7 @@ const P={
   transit:'<path d="M8 3.1V7a4 4 0 008 0V3.1"/><path d="M9 15l-1-1M15 15l1-1"/><path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0116 0v4c0 2.8-2.2 5-5 5z"/><path d="M8 19l-2 3M16 19l2 3"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
   tag:'<path d="M3.5 12.1V4.5a1 1 0 011-1h7.6a1 1 0 01.7.3l7.7 7.7a1 1 0 010 1.4l-7.6 7.6a1 1 0 01-1.4 0l-7.7-7.7a1 1 0 01-.3-.7z"/><circle cx="8" cy="8" r="1.4"/>',
+  route:'<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H17a3.5 3.5 0 000-7H7a3.5 3.5 0 010-7h8.5"/>',
   home:'<path d="M4 10.5L12 4l8 6.5V19a1 1 0 01-1 1h-4.5v-5.5h-5V20H5a1 1 0 01-1-1z"/>',
   // calendars and suggestions
   cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
@@ -59,14 +60,28 @@ const slow=()=>parseFloat(getComputedStyle(document.documentElement).getProperty
 // iOS doesn't shrink the page for the on-screen keyboard; it covers the bottom of it. Track the visible
 // area so a bottom sheet sits on top of the keyboard instead of behind it, and never taller than what's visible.
 const vv=window.visualViewport;
+// Where the bottom of a position:fixed element really is. On iOS 26 innerHeight shrinks with the keyboard while
+// fixed elements still reach the old bottom, so innerHeight under-measured the keyboard by ~40px and the sheet's
+// Add button ended up under the bar above the keyboard, where a tap only closes the keyboard.
+let probe=null;
+const fixedBottom=()=>{if(!probe){probe=document.createElement("div");probe.setAttribute("aria-hidden","true");
+    probe.style.cssText="position:fixed;left:0;bottom:0;width:0;height:0;visibility:hidden;pointer-events:none";document.body.appendChild(probe)}
+  return probe.getBoundingClientRect().bottom};
 function syncVV(){if(!vv)return;
-  const kb=Math.max(0,Math.round(innerHeight-(vv.height+vv.offsetTop)));
+  const kb=Math.max(0,Math.round(fixedBottom()-(vv.height+vv.offsetTop)));
   root.style.setProperty("--kb",kb+"px");root.style.setProperty("--vvh",Math.round(vv.height)+"px");
   root.classList.toggle("kb-open",kb>80);
-  // keep the field being typed in on screen once the sheet has moved
-  const a=document.activeElement;if(kb>80&&a&&a.closest&&a.closest("dialog[open]")&&a.matches("input,textarea"))a.scrollIntoView({block:"nearest"});
+  // Keep the field being typed in above the keyboard by scrolling the sheet itself. (scrollIntoView also
+  // scrolled the page behind it, which iOS lets slide up by the keyboard's height, dragging the sheet down.)
+  const a=document.activeElement,d=a&&a.closest&&a.closest("dialog[open]");
+  if(kb>80&&d&&a.matches("input,textarea")){const r=a.getBoundingClientRect(),bot=vv.offsetTop+vv.height-12,top=vv.offsetTop+12;
+    if(r.bottom>bot)d.scrollTop+=r.bottom-bot;else if(r.top<top)d.scrollTop-=top-r.top}
 }
-if(vv){vv.addEventListener("resize",syncVV);vv.addEventListener("scroll",syncVV)}
+// With a sheet open the page is pinned (see lockPage), yet iOS still scrolls the window when the keyboard comes
+// up, which moved the sheet off the visible area. Put it back, then re-measure.
+function unscroll(){if(lockY!==null&&scrollY!==0){scrollTo(0,0);syncVV()}}
+if(vv){vv.addEventListener("resize",()=>{unscroll();syncVV()});vv.addEventListener("scroll",()=>{unscroll();syncVV()})}
+addEventListener("scroll",unscroll,{passive:true});
 // iOS Safari ignores overflow:hidden on the page, so with a sheet open a swipe (or the keyboard) still scrolled
 // and bounced the planner behind it, dragging the sheet along. Pin the page in place while any sheet is open.
 let lockY=null;
