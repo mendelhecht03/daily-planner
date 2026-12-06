@@ -731,7 +731,7 @@ function drawTodo(){
   // a connected app that needs signing in again, or that failed, says so above the list
   const warn=TK.active().map(s=>{const z=TK.status(s.id);return z.need?`<button type="button" class="td__src" data-tsrc="${s.id}">${icon(s.icon)}<span>${esc(s.name)} · reconnect to refresh</span></button>`
     :z.err?`<button type="button" class="td__src is-err" data-tsrc="${s.id}">${icon(s.icon)}<span>${esc(s.name)}: ${esc(z.err)}</span></button>`:""}).join("");
-  $("tdHint").innerHTML=warn+(!open.length?"":open.some(x=>!taskBlock(x))?`<span>${fine?"Drag one onto open time to give it a time, or use its clock.":"Tap a clock to give one a time, or drag it by its handle."}</span>`:"");
+  $("tdHint").innerHTML=warn+(!open.length?"":open.some(x=>!taskBlock(x))?`<span>${fine?"Drag one onto open time, use its clock, or point at it and press X for the next free time.":"Tap a clock to give one a time, or drag it by its handle."}</span>`:"");
   const row=x=>{const b=taskBlock(x),dn=taskDone(x),id=esc(x.id);
     const due=x.due?(x.due<today?`<span class="td__due is-late">Overdue</span>`:`<span class="td__due">Due ${esc(whenLabel(x.due))}</span>`):"";
     return `<li class="td__i${dn?" is-done":""}${b?" is-set":""}" data-tk="${id}">
@@ -795,14 +795,42 @@ async function connectSource(s,back){
 const tasksLanded=()=>{if(typing(document.activeElement)||(drag&&drag.on)){setTimeout(tasksLanded,800);return}
   const was=JSON.stringify(st.tasks||null);tidyTasks();if(JSON.stringify(st.tasks||null)!==was)save();draw()};
 TK.onChange(tasksLanded);
+// Blocks on the day being shown that hold a to-do, by block id.
+const todoBlocks=()=>new Map(tasks().filter(m=>m.at&&m.at.k===cur&&taskBlock(m)).map(m=>[m.at.id,m]));
+// Make way for s..e: other to-dos it lands on move to the next free time after it, rather than being cut.
+// Routine blocks and calendar events never move (they're trimmed as before); a to-do that no longer fits before
+// lights out goes back to the list without a time. Returns what moved, for the message.
+function makeWay(s,e){
+  const bs=blocks().filter(z=>!z.skip),mine=todoBlocks(),out={moved:[],off:[]};
+  const hit=bs.filter(z=>mine.has(z.id)&&z.s<e&&z.e>s).sort((a,b)=>a.s-b.s);if(!hit.length)return out;
+  const ids=new Set(hit.map(z=>z.id)),busy=bs.filter(z=>!flex(z)&&!ids.has(z.id)).map(z=>[z.s,z.e]);busy.push([s,e]);
+  const bed=Math.min(bedOf(st,D(),true),1440),from=cur===today?Math.ceil(nowMin()/5)*5:0,o=ops("t");
+  hit.forEach(z=>{const len=z.e-z.s;let t=Math.max(e,from),c;
+    while((c=busy.find(([a,b])=>a<t+len&&b>t)))t=c[1];
+    if(t+len>bed){o.remove(z.id);delete mine.get(z.id).at;out.off.push(z.a);return}
+    o.update(z.id,{s:t,e:t+len});o.carve(t,t+len,z.id);busy.push([t,t+len]);out.moved.push({a:z.a,s:t})});
+  return out;
+}
+const wayTxt=w=>[w.moved.length===1?`moved “${w.moved[0].a}” to ${fmt(w.moved[0].s)}`:w.moved.length?`moved ${w.moved.length} to-dos later`:"",
+  w.off.length===1?`“${w.off[0]}” didn't fit and is back on your list`:w.off.length?`${w.off.length} didn't fit and are back on your list`:""].filter(Boolean).join(", ");
 // Put a to-do into the day being shown, s to e. A to-do that already has a time moves (its old block goes).
-function placeTask(x,s,e){
+// Other to-dos in the way move later (see makeWay) unless keep is set (Shift held while dropping).
+function placeTask(x,s,e,keep){
   const b=taskBlock(x);push();
   if(b){const k=x.at.k;makeOps(st,day(k),true,onDate(k)).remove(b.id)}
+  const w=keep?{moved:[],off:[]}:makeWay(s,e);
   const o=ops("t");o.carve(s,e,null);const id=o.add({s,e,a:x.t,c:DEF});const m=metaOf(x);m.at={k:cur,id};delete m.d;
   tidyPins(D());st.seen=true;save();render();
-  toast(`${b?"Moved":"Added"} “${x.t}” ${cur===today?"":"on "+whenLabel(cur)+" "}at ${fmt(s)}${e-s<x.len?`, ${fh(e-s)} (that's the time free)`:""}`);
+  const more=wayTxt(w);
+  toast(`${b?"Moved":"Added"} “${x.t}” ${cur===today?"":"on "+whenLabel(cur)+" "}at ${fmt(s)}${e-s<x.len?`, ${fh(e-s)} (that's the time free)`:""}${more?`. Also ${more}`:""}`);
   const el=document.querySelector(`.body[data-id="${id}"]`);if(el)el.classList.add("is-landed");
+}
+// The first open time that fits the whole to-do (from now, today), no questions asked. If nothing fits, the
+// clock's list of open times comes up instead, so a shorter slot can still be picked.
+function autoPlace(x,back){
+  const z=freeSlots().find(z=>z.e-z.s>=x.len);
+  if(!z){pickTaskTime(x,back);return}
+  placeTask(x,z.s,z.s+x.len);
 }
 // "What should I do?" (js/ai.js): Claude picks to-dos for the open time of the day being shown. Only to-dos that are
 // open and don't have a time yet are offered; its picks go in the same way a drag does, all as one Undo step.
@@ -903,7 +931,8 @@ function track(){
   document.querySelectorAll("#list>li.is-drop").forEach(n=>{if(!t||t.slot||n!==t.r)n.classList.remove("is-drop")});
   drag.gh.classList.toggle("is-hid",!!(t&&t.slot));
   if(t&&!t.slot){t.r.classList.add("is-drop");drag.gh.classList.add("is-ok");
-    drag.gh.lastChild.textContent=`${fmt(t.s)} to ${fmt(t.e)}${t.hit.length?` · cuts into ${t.hit.map(z=>z.a).join(", ")}`:""}`}
+    const mine=drag.shift?new Map():todoBlocks(),mv=t.hit.filter(z=>mine.has(z.id)),cut=t.hit.filter(z=>!mine.has(z.id));
+    drag.gh.lastChild.textContent=`${fmt(t.s)} to ${fmt(t.e)}${mv.length?` · moves ${mv.map(z=>z.a).join(", ")} later`:""}${cut.length?` · cuts into ${cut.map(z=>z.a).join(", ")}`:""}`}
   else if(!t){drag.gh.classList.remove("is-ok");drag.gh.lastChild.textContent=`${fh(drag.x.len)} · drop it on open time`}
 }
 function dragMove(ev){
@@ -915,7 +944,7 @@ function dragMove(ev){
     drag.gh.innerHTML=`<b>${esc(drag.x.t)}</b><small>${fh(drag.x.len)}</small>`;document.body.appendChild(drag.gh);
     src.classList.add("is-lifted");document.body.classList.add("is-dragging");drag.ox=Math.min(ev.clientX-rc.left,300);drag.oy=ev.pointerType==="mouse"?Math.min(ev.clientY-rc.top,24):drag.gh.offsetHeight+28; // a finger would hide it: float it above
     navigator.vibrate&&navigator.vibrate(6)}
-  ev.preventDefault();drag.px=ev.clientX;drag.py=ev.clientY;
+  ev.preventDefault();drag.px=ev.clientX;drag.py=ev.clientY;drag.shift=ev.shiftKey;
   const gw=drag.gh.offsetWidth;drag.gh.style.transform=`translate(${Math.max(8,Math.min(innerWidth-gw-8,ev.clientX-drag.ox))}px,${ev.clientY-drag.oy}px)`;
   track();
   // scroll the page when held near the top or bottom
@@ -931,7 +960,7 @@ function dragEnd(ev){
   d0.gh.remove();d0.el.classList.remove("is-lifted");document.body.classList.remove("is-dragging");
   document.querySelectorAll("#list>li.is-drop").forEach(n=>n.classList.remove("is-drop"));
   // on a phone the drawer stays out of the way once it has landed, so the new block is in view; a cancelled drag brings it back
-  if(ev&&ev.type==="pointerup"&&d0.t){if(narrowNow())drawer(false);placeTask(d0.x,d0.t.s,d0.t.e)}
+  if(ev&&ev.type==="pointerup"&&d0.t){if(narrowNow())drawer(false);placeTask(d0.x,d0.t.s,d0.t.e,!!(ev.shiftKey||d0.shift))}
 }
 const isToday=()=>isT()&&cur===today;
 $("tdL").addEventListener("pointerdown",ev=>{
@@ -947,7 +976,14 @@ $("tdL").addEventListener("pointerdown",ev=>{
 // the handle owns its touches: no page scroll or swipe between views starts from it
 $("tdL").addEventListener("touchstart",ev=>{if(ev.target.closest("[data-tdrag]"))ev.stopPropagation()},{passive:true});
 $("tdL").addEventListener("touchmove",ev=>{if(drag&&drag.on&&ev.cancelable)ev.preventDefault()},{passive:false});
-document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&drag&&drag.on){drag.t=null;dragEnd(null)}});
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&drag&&drag.on){drag.t=null;dragEnd(null)}
+  // Shift while dragging over a to-do: show that it will be cut, not moved
+  if(ev.key==="Shift"&&drag&&drag.on&&!drag.shift){drag.shift=true;track()}
+  // X on a to-do (pointed at, or focused from the keyboard): put it in the next free time
+  if(ev.key.toLowerCase()==="x"&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&!ev.repeat&&!(drag&&drag.on)&&!sheetOpen()&&!typing(ev.target)&&isT()){
+    const li=(document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".td__i"))||$("tdL").querySelector(".td__i:hover");
+    const x=li&&!li.classList.contains("is-done")&&itemById(li.dataset.tk);if(x){ev.preventDefault();autoPlace(x,li.querySelector("[data-tg]")||li)}}});
+document.addEventListener("keyup",ev=>{if(ev.key==="Shift"&&drag&&drag.on&&drag.shift){drag.shift=false;track()}});
 
 /* ---------- lights out ---------- */
 // Pick bedtime on the time wheel. From a day it changes just that day (picking the routine's time puts it back);
