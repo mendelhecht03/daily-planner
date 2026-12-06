@@ -129,6 +129,13 @@ if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m
   </form>
 </dialog>
 
+<!-- Add: the floating button fans out into a list of categories; picking one opens a new block already in it. -->
+<dialog class="addm" id="addM" aria-labelledby="addMH">
+  <h2 class="vh" id="addMH">Add a block</h2>
+  <div class="addm__list" id="addML"></div>
+  <button type="button" class="addm__x" id="addMX" aria-label="Close"></button>
+</dialog>
+
 <div class="toast" id="toast" role="status" aria-live="polite"><span class="toast__t"></span><button type="button" class="toast__b" hidden>Undo</button></div>
 </body>
 </html>

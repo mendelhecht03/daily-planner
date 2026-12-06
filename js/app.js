@@ -351,16 +351,19 @@ function openEd(id,gap){
   const b=id?blocks().find(x=>x.id===id):null;if(id&&!b)return;
   const t=isT();ed={id:b?b.id:null,b};
   if(b){tv.s=b.s;tv.e=b.e}
-  else if(gap){tv.s=gap.s;tv.e=gap.e}
+  else if(gap&&gap.s!=null){tv.s=gap.s;tv.e=gap.e}
   else{const bs=blocks();tv.s=bs.length?Math.min(Math.max(...bs.map(x=>x.e)),1410):DAY0;tv.e=Math.min(tv.s+30,1440)}
   const when=cur===today?"today":"on "+dayName(cur);
   $("dH").textContent=b?(t?"Change this block":"Change a routine block"):(t?"Add a block":"Add to your routine");
   $("dS").textContent=b?`${fmt(b.s)} to ${fmt(b.e)}${t?", "+when:""}`:t?`Just for ${when}, unless you switch on the option below`:"Every day you haven't changed";
   $("fA").value=b?b.a:gap&&gap.a||"";$("fN").value=b?b.n||"":gap&&gap.n||"";ed.ev=!b&&gap&&gap.ev||"";$("fA").removeAttribute("aria-invalid");
-  ed.c=b?b.c:DEF;paintCat();
+  ed.c=b?b.c:gap&&gap.c||DEF;paintCat();
+  // Picked from the Add menu: an empty Activity takes the category's name, so one more tap on Add is enough.
+  ed.pc=!b&&gap&&gap.c||"";$("fA").placeholder=ed.pc;
   // commute fields (only shown for a commute, and only once Google Maps is set up)
-  ed.k=b&&b.k==="commute"?"commute":"";ed.l=b?b.l||"":"";ed.lp=b?b.lp||"":"";ed.f=b?b.f||"":"";ed.fl=b?b.fl||"":"";ed.flp=b?b.flp||"":"";
+  ed.k=b&&b.k==="commute"||!b&&gap&&gap.k==="commute"&&CM.on?"commute":"";ed.l=b?b.l||"":"";ed.lp=b?b.lp||"":"";ed.f=b?b.f||"":"";ed.fl=b?b.fl||"":"";ed.flp=b?b.flp||"":"";
   ed.m=b&&CM.modeOf(b.m)?b.m:CM.lastMode();ed.fixedE=!!b;ed.autoName=!b&&!ed.ev;
+  if(!b&&ed.k==="commute"&&ed.autoName&&!$("fA").value)$("fA").value="Commute";
   // the Block/Commute switch shows when adding, and on a block that is (or is named like) a commute
   $("fK").hidden=!CM.on||!!b&&!ed.k&&!/commute/i.test(b.a);paintKind();
   paintTimes();["fF","fU"].forEach(k=>$(k).removeAttribute("aria-invalid"));$("fErr").textContent="";
@@ -470,7 +473,7 @@ function apply(x){
     const s=tv.s;let e=tv.e;
     if(e===0&&s>0)e=1440; // "until 12:00 AM" means midnight at the end of the day
     const err=(m,f)=>{$("fErr").textContent=m;if(f){f.setAttribute("aria-invalid","true");f.focus()}};
-    const name=$("fA").value.trim();
+    const name=$("fA").value.trim()||(!id&&ed.pc)||"";
     if(!name){err("Give the block a name.",$("fA"));return}
     if(e<=s){err("The end time has to be after the start time.",$("fU"));return}
     const v={s,e,a:name,c:CATS_ON?ed.c:(ed.b?ed.b.c:DEF),n:$("fN").value.trim()};
@@ -619,7 +622,41 @@ $("rib").addEventListener("click",ev=>{if(performance.now()<suppressClick)return
   let el=document.querySelector(`.body[data-id="${r.dataset.id}"]`);
   if(el&&el.closest(".past")&&!earlier){earlier=true;render();el=document.querySelector(`.body[data-id="${r.dataset.id}"]`)}
   if(!el)return;el.scrollIntoView({block:"center",behavior:reduced()?"auto":"smooth"});el.focus({preventScroll:true})});
-$("addB").onclick=()=>openEd(null);
+/* ---------- Add menu ---------- */
+// Add fans out into your categories, the ones you use most nearest the button, then Commute (when travel times
+// are set up) and "Something else" for a blank block. Picking one opens the editor already in that category.
+function addMenu(){
+  const dlg=$("addM"),use={};
+  [...st.base,...blocks()].forEach(b=>{if(b&&b.k!=="commute"&&b.c)use[b.c]=(use[b.c]||0)+1});
+  const cats=CATS_ON?CATS.map((c,i)=>({n:c[0],i,u:use[c[0]]||0})).sort((x,y)=>y.u-x.u||x.i-y.i):[];
+  const item=(attrs,inner,cls="")=>`<button type="button" class="addm__i ${cls}" ${attrs}>${inner}</button>`;
+  $("addML").innerHTML=cats.map(c=>item(`data-c="${esc(c.n)}" aria-label="Add a ${esc(c.n)} block"`,`<span class="addm__dot" style="--cc:${col(c.n)}"></span>${esc(c.n)}`)).join("")
+    +(CM.on?item(`data-k="commute" aria-label="Add a commute"`,icon("car")+"Commute"):"")
+    +item(`data-c="" aria-label="Add something else"`,icon("plus")+"Something else","addm__i--soft");
+  $("addML").querySelectorAll(".addm__i").forEach((x,i)=>x.style.setProperty("--n",i));
+  dlg.classList.remove("is-closing");dlg.showModal();$("addML").scrollTop=$("addML").scrollHeight;
+  const first=$("addML").firstElementChild;first.focus({preventScroll:true});
+}
+function closeAddMenu(then){const dlg=$("addM");if(!dlg.open)return;
+  const fin=()=>{dlg.close();dlg.classList.remove("is-closing");if(then)then()};
+  if(then||reduced())fin();else{dlg.classList.add("is-closing");setTimeout(fin,120)}}
+$("addMX").innerHTML=icon("plus");$("addMX").firstChild.style.transform="rotate(45deg)";
+$("addB").onclick=addMenu;
+$("addMX").onclick=()=>closeAddMenu();
+$("addM").addEventListener("cancel",ev=>{ev.preventDefault();closeAddMenu()});
+// a tap on the dimmed page (not a button) closes it
+$("addM").addEventListener("click",ev=>{
+  const it=ev.target.closest(".addm__i");
+  if(!it){if(!ev.target.closest(".addm__x"))closeAddMenu();return}
+  const g=it.dataset.k==="commute"?{k:"commute"}:it.dataset.c?{c:it.dataset.c}:null;
+  closeAddMenu(()=>openEd(null,g));
+});
+// Up and Down move along the list the way it looks: the bottom one is first.
+$("addM").addEventListener("keydown",ev=>{if(ev.key!=="ArrowUp"&&ev.key!=="ArrowDown")return;
+  const o=[...$("addML").children].reverse().concat($("addMX")),j=o.indexOf(document.activeElement);if(j<0)return;
+  ev.preventDefault();const n=o[(j+(ev.key==="ArrowDown"?1:-1)+o.length)%o.length];n.focus();n.scrollIntoView({block:"nearest"})});
+// iOS ignores overflow:hidden on the page; keep a drag on the dimmed area from scrolling the planner behind.
+$("addM").addEventListener("touchmove",ev=>{if(!ev.target.closest(".addm__list"))ev.preventDefault()},{passive:false});
 // The floating Add button shows its label only at the top of the page and is a round + everywhere else, so it
 // never sits over a block's text while you read the day. It goes by where you are, not which way you last
 // scrolled: on iPhone the rubber-band bounce at either end, momentum and Safari's toolbar resizing all reverse
