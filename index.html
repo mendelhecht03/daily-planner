@@ -48,6 +48,8 @@ if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m
   <div class="hd__top">
     <div class="hd__eyebrow"><span id="rel">Today</span><button type="button" id="tdy" class="btn btn--sm" hidden>Back to today</button></div>
     <div class="hd__acts">
+      <button type="button" class="btn btn--ctl hd__desk hd__cmd" id="cmdB" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"></button>
+      <button type="button" class="btn btn--ctl hd__desk" id="newB" aria-haspopup="dialog" aria-keyshortcuts="B"></button>
       <button type="button" class="btn btn--ctl btn--icon btn--ghost" id="calB" aria-label="Calendars" aria-haspopup="dialog" title="Calendars"></button>
       <button type="button" class="btn btn--ctl btn--icon btn--ghost" id="themeB"></button>
       <span id="syncSlot"></span>
@@ -144,6 +146,14 @@ if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m
     <label class="switch" id="fBothL"><span id="fBothT">Also change my routine</span><input type="checkbox" role="switch" id="fBoth"></label>
     <div class="sheet__ft"><div class="ed__side" id="dL"></div><button type="submit" class="btn btn--primary" id="dSave">Save</button></div>
   </form>
+</dialog>
+
+<!-- Desktop command bar (Ctrl/Cmd+K): type a to-do and pick an open time for it. -->
+<dialog class="cmdk" id="cmdK" aria-label="Add a to-do">
+  <div class="cmdk__f"><input class="cmdk__i" id="cmdI" type="text" autocomplete="off" maxlength="120" placeholder="Add a to-do…" aria-label="Add a to-do" aria-describedby="cmdH" aria-controls="cmdL"><kbd>Esc</kbd></div>
+  <div class="cmdk__h" id="cmdH" aria-live="polite"></div>
+  <div class="cmdk__l" id="cmdL" role="listbox" aria-label="When"></div>
+  <div class="cmdk__ft"><span><kbd>↑</kbd><kbd>↓</kbd> choose</span><span><kbd>⏎</kbd> add</span><span><kbd>N</kbd> to-do box</span><span><kbd>B</kbd> new block</span></div>
 </dialog>
 
 <!-- Add: the floating button fans out into a list of categories; picking one opens a new block already in it. -->
