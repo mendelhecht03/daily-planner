@@ -30,6 +30,7 @@ if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m
 <link rel="stylesheet" href="css/planner.css">
 <script defer src="js/core.js"></script>
 <script defer src="js/ui.js"></script>
+<script defer src="js/scene.js"></script>
 <script src="maps-config.js"></script>
 <script defer src="js/commute.js"></script>
 <script defer src="js/trip.js"></script>
@@ -110,6 +111,8 @@ if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m
     </div>
     <!-- Light or dark lives here rather than in the header. Auto follows the phone's own setting. -->
     <div class="menu__app"><span id="thL">Appearance</span><div class="seg seg--th" id="thS" role="group" aria-labelledby="thL"><button type="button" data-th="auto" aria-pressed="false">Auto</button><button type="button" data-th="light" aria-pressed="false">Light</button><button type="button" data-th="dark" aria-pressed="false">Dark</button></div></div>
+    <!-- An optional landscape behind the header that follows the time of day (js/scene.js). -->
+    <div class="menu__app menu__app--scn"><span id="scL">Scene</span><div class="seg seg--th" id="scS" role="group" aria-labelledby="scL"><button type="button" data-sc="off" aria-pressed="false">None</button><button type="button" data-sc="hills" aria-pressed="false">Hills</button><button type="button" data-sc="peaks" aria-pressed="false">Peaks</button><button type="button" data-sc="dunes" aria-pressed="false">Dunes</button></div></div>
     <button type="button" class="btn btn--block menu__x" data-close>Cancel</button>
   </div>
 </dialog>

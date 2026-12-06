@@ -166,8 +166,12 @@ html,button,[role=button],.sheet,.lb,.wheel__col{touch-action:manipulation}
 .menu__sep{height:1px;background:var(--c-line);margin:var(--s-1) var(--s-3)}
 .sheet.is-anchored .menu__item,.sheet.is-anchored .mlist button{min-height:40px;font-size:var(--t-md);border-radius:var(--r-sm)}
 .menu__x{margin-top:var(--s-2)}
-.menu__app{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);margin-top:var(--s-1);padding:var(--s-2) var(--s-1) var(--s-1) var(--s-3);border-top:1px solid var(--c-line);font-size:var(--t-md);color:var(--c-ink-2)}
+.menu__app{display:grid;gap:var(--s-1);margin-top:var(--s-1);padding:var(--s-2) var(--s-1) var(--s-1);border-top:1px solid var(--c-line);font-size:var(--t-sm);color:var(--c-ink-2)}
+.menu__app>span{padding:0 var(--s-2)}
+.menu__app .seg{display:flex}.menu__app .seg>button{flex:1 1 0}
 .seg--th>button{padding:0 var(--s-3);font-size:var(--t-sm)}
+.menu__app--scn{margin-top:0;border-top:0;padding-top:0}
+.menu__app--scn .seg--th>button{padding:0 var(--s-1)}
 
 /* ---------- listbox (options inside a picker sheet) ---------- */
 .lb{display:grid;gap:2px;max-height:min(55dvh,440px);overflow:auto;margin:0 calc(-1 * var(--s-2));padding:0 var(--s-2)}

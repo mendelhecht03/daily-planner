@@ -1136,6 +1136,10 @@ $("thS").addEventListener("click",ev=>{
   requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove("is-theming")));
 });
 document.addEventListener("planner-theme",paintTheme);paintTheme();
+// Scene: a landscape behind the header (js/scene.js draws it).
+const paintScene=()=>{const v=DP.scene.get();$("scS").querySelectorAll("[data-sc]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.sc===v)))};
+$("scS").addEventListener("click",ev=>{const b=ev.target.closest("[data-sc]");if(b)DP.scene.set(b.dataset.sc)});
+document.addEventListener("planner-scene",paintScene);paintScene();
 addEventListener("storage",ev=>{if(ev.key===TH.key)TH.apply()}); // another tab changed it
 const closeMenu=()=>ui.closeSheet($("menu"));
 // Signed in, the account avatar stands in for the ⋯ button: it opens this menu and focus returns to it.
