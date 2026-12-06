@@ -652,7 +652,8 @@ $("tdy").onclick=()=>go(today);
 $("mT").onclick=()=>{mode="t";render()};$("mD").onclick=()=>{mode="d";render()};
 /* ---------- swipe between My day and Routine ---------- */
 // The buttons read "My day | Routine", so swipe left (finger moves right to left) for Routine and right for My day.
-// The axis is decided after the first 10px: anything mostly vertical is left to the page scroll untouched.
+// The axis is decided after the first 10px: anything more vertical than sideways is left to the page scroll
+// (a 45° split, so a curved thumb swipe still counts).
 // Touches that start near either screen edge are ignored, so Safari's swipe-back/forward still works, and so
 // are touches in the text field being typed in or in open sheets. Moving past 10px already cancels press-and-hold on a block.
 (()=>{const main=document.querySelector("main"),EDGE=24,LOCK=10,DIST=64;let g=null;
@@ -669,7 +670,7 @@ $("mT").onclick=()=>{mode="t";render()};$("mD").onclick=()=>{mode="d";render()};
     if(ev.touches.length!==1){g=null;reset(150);return}
     const t=ev.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;
     if(!g.axis){if(Math.hypot(dx,dy)<LOCK)return;
-      g.axis=Math.abs(dx)>Math.abs(dy)*1.2?"x":"y";if(g.axis==="y"){g=null;return}
+      g.axis=Math.abs(dx)>Math.abs(dy)?"x":"y";if(g.axis==="y"){g=null;return}
       g.x+=Math.sign(dx)*LOCK}
     if(ev.cancelable)ev.preventDefault();
     g.dx=t.clientX-g.x;g.t1=ev.timeStamp;
