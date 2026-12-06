@@ -18,7 +18,7 @@
     "shot": "01e-swiped-left"
   },
   {
-    "js": "return {view:document.getElementById('mT').getAttribute('aria-pressed')==='true'?'My day':'Routine',scrollY:scrollY,main:document.querySelector('main').style.cssText,touches:(window.__tl||[]).splice(0)}"
+    "js": "return {view:document.getElementById('mT').getAttribute('aria-pressed')==='true'?'My day':'Routine',scrollY:scrollY,main:document.querySelector('main').style.cssText,addB:Math.round(document.getElementById('addB').getBoundingClientRect().bottom)+'/'+innerHeight,touches:(window.__tl||[]).splice(0)}"
   },
   {
     "swipe": "#ribBox",
@@ -26,7 +26,7 @@
     "shot": "01f-swiped-right"
   },
   {
-    "js": "return {view:document.getElementById('mT').getAttribute('aria-pressed')==='true'?'My day':'Routine',scrollY:scrollY,main:document.querySelector('main').style.cssText,touches:(window.__tl||[]).splice(0)}"
+    "js": "return {view:document.getElementById('mT').getAttribute('aria-pressed')==='true'?'My day':'Routine',scrollY:scrollY,main:document.querySelector('main').style.cssText,addB:Math.round(document.getElementById('addB').getBoundingClientRect().bottom)+'/'+innerHeight,touches:(window.__tl||[]).splice(0)}"
   },
   {
     "swipe": ".grid",
@@ -34,14 +34,14 @@
     "shot": "01g-swiped-left-on-list"
   },
   {
-    "js": "return {view:document.getElementById('mT').getAttribute('aria-pressed')==='true'?'My day':'Routine',scrollY:scrollY,main:document.querySelector('main').style.cssText,touches:(window.__tl||[]).splice(0)}"
+    "js": "return {view:document.getElementById('mT').getAttribute('aria-pressed')==='true'?'My day':'Routine',scrollY:scrollY,main:document.querySelector('main').style.cssText,addB:Math.round(document.getElementById('addB').getBoundingClientRect().bottom)+'/'+innerHeight,touches:(window.__tl||[]).splice(0)}"
   },
   {
     "swipe": ".grid",
     "dx": 240
   },
   {
-    "js": "return {view:document.getElementById('mT').getAttribute('aria-pressed')==='true'?'My day':'Routine',scrollY:scrollY,main:document.querySelector('main').style.cssText,touches:(window.__tl||[]).splice(0)}"
+    "js": "return {view:document.getElementById('mT').getAttribute('aria-pressed')==='true'?'My day':'Routine',scrollY:scrollY,main:document.querySelector('main').style.cssText,addB:Math.round(document.getElementById('addB').getBoundingClientRect().bottom)+'/'+innerHeight,touches:(window.__tl||[]).splice(0)}"
   },
   {
     "note": "Light/dark button: one tap flips the theme, it survives a reload, and a second tap returns to the system setting (and forgets the choice)."

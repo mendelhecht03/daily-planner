@@ -3,6 +3,7 @@
 .wrap{max-width:var(--page);margin:0 auto;padding:calc(var(--s-4) + var(--safe-t)) calc(var(--gutter) + var(--safe-r)) calc(var(--s-10) + 64px + var(--safe-b)) calc(var(--gutter) + var(--safe-l))}
 /* Sideways swipes switch My day / Routine (js/app.js), so the browser only pans vertically here. */
 .wrap{touch-action:pan-y pinch-zoom}
+main{position:relative;left:0}
 
 /* ---------- header ---------- */
 .hd{display:grid;gap:var(--s-3)}
