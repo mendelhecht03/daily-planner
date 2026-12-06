@@ -254,5 +254,58 @@
   {
     "js": "scrollTo(0,0);return true",
     "wait": 0.8
+  },
+  {
+    "note": "Plan a trip: Add > Trip, pick a place (Google is stubbed so the run doesn't need the live key), and the sheet offers times that fit travel there, the stay and travel back. Add trip puts three blocks in the day."
+  },
+  {
+    "js": "const f0=window.fetch;window.fetch=(u,o)=>{u=String(u);if(u.includes('routes.googleapis'))return Promise.resolve(new Response(JSON.stringify({routes:[{duration:'1380s'}]})));if(u.includes('places.googleapis'))return Promise.resolve(new Response(JSON.stringify({suggestions:[{placePrediction:{placeId:'ios-dentist',text:{text:'Test Dentist'},structuredFormat:{mainText:{text:'Test Dentist'},secondaryText:{text:'1 Main St'}}}}]})));return f0(u,o)};const s=window.planner.state();if(!s.home){s.home={l:'Test Home',lp:'ios-home'}}return true",
+    "wait": 0.3
+  },
+  {
+    "js": "scrollTo(0,0);return true",
+    "wait": 0.5
+  },
+  {
+    "tap": "#addB",
+    "wait": 0.8
+  },
+  {
+    "tap": ".addm__i[data-k=\"trip\"]",
+    "shot": "30-trip-sheet"
+  },
+  {
+    "tap": "#trP",
+    "wait": 0.8
+  },
+  {
+    "type": "dialog[open] .plq input",
+    "text": "dent",
+    "wait": 1.2
+  },
+  {
+    "tap": "dialog[open] .lb__opt",
+    "wait": 1.5,
+    "shot": "31-trip-place"
+  },
+  {
+    "js": "const d=document.querySelector('dialog.trip');return {open:!!d,opts:d?[...d.querySelectorAll('.trip__opt[data-s]')].map(x=>x.innerText.replace(/\\s+/g,' ')):null,status:d?d.querySelector('#trT').innerText:null,addDisabled:d?d.querySelector('#trOK').disabled:null,vvh:visualViewport.height,scrollY}"
+  },
+  {
+    "tap": "[data-st=\"1\"]",
+    "wait": 0.6
+  },
+  {
+    "js": "const d=document.querySelector('dialog.trip');d.scrollTop=1e4;return d.scrollTop",
+    "wait": 0.5,
+    "shot": "32-trip-times"
+  },
+  {
+    "tap": "#trOK",
+    "wait": 1.5,
+    "shot": "33-trip-added"
+  },
+  {
+    "js": "const k=Object.keys(window.planner.state().days).sort().pop();const a=(window.planner.state().days[k].add||[]).slice(-3);return {blocks:a.map(b=>[b.a,b.s,b.e,b.k||'']),toast:document.querySelector('#toast').innerText,sheetOpen:!!document.querySelector('dialog[open]')}"
   }
 ]
