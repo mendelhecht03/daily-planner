@@ -54,7 +54,7 @@ jobs:
           echo "::notice::Secrets set: ANTHROPIC_API_KEY=$A, CLOUDFLARE_API_TOKEN=$T, CLOUDFLARE_ACCOUNT_ID=$I, AI_ALLOWED_EMAILS=$E"
           if [ "$I" = true ] && ! printf '%s' "$ACCT" | grep -qE '^[0-9a-f]{32}$'; then echo "::warning::CLOUDFLARE_ACCOUNT_ID should be the 32-character code from the dashboard's address bar, with no spaces or slashes."; fi
           if [ "$A" = true ] && [ "$KEY_OK" != true ]; then echo "::warning::ANTHROPIC_API_KEY should start with sk-ant-."; fi
-          if [ "$E" != true ]; then echo "::warning::AI_ALLOWED_EMAILS isn't set, so anyone signed in to the planner can use the AI helper (5 times a day each)."; fi
+          if [ "$E" != true ]; then echo "::notice::AI_ALLOWED_EMAILS isn't set, so anyone signed in to the planner can use the AI helper (5 times a day each)."; fi
 
       - name: Waiting for secrets
         if: env.HAS_SECRETS != 'true'
