@@ -485,6 +485,21 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 /* while dragging, open time invites the drop; the row under the pointer is marked */
 body.is-dragging #list>li.gap .gap__b{outline:1.5px dashed var(--c-line-2);outline-offset:-3px;border-radius:var(--r-md)}
 #list>li.is-drop .gap__b,#list>li.is-drop .body{background:var(--c-brand-soft);outline:2px solid var(--c-brand);outline-offset:-2px;border-radius:var(--r-md)}
+/* the row under a dragged to-do opens up to scale, and the to-do shows as a slot of its own length inside it */
+#list>li.is-slotting{position:relative;transition:min-height var(--m-base) var(--ease-out)}
+#list>li.is-slotting .gap__b{background:var(--c-brand-tint);border-radius:var(--r-md)}
+#list>li.is-slotting .gap__plus{opacity:0}
+.slot{position:absolute;right:var(--s-2);z-index:2;pointer-events:none;display:flex;flex-direction:column;justify-content:center;gap:1px;min-height:22px;
+  padding:4px var(--s-3);border-radius:var(--r-sm);background:var(--c-raised);border:2px solid var(--c-brand);box-shadow:var(--e-2);overflow:hidden;
+  transition:top 90ms var(--ease-out),height 90ms var(--ease-out)}
+.slot b{font-weight:600;font-size:var(--t-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot small{font-size:var(--t-xs);color:var(--c-brand);font-weight:600;white-space:nowrap}
+.slot.is-tight{flex-direction:row;align-items:center;gap:var(--s-2);padding-block:0}
+.slot__tick{position:absolute;left:calc(56px + var(--s-3));right:var(--s-2);height:0;border-top:1px dashed var(--c-line-2);pointer-events:none}
+.slot__tick.is-hr{border-top-style:solid}
+.slot__tick span{position:absolute;right:calc(100% + var(--s-3) + 3px);top:-.7em;font-size:var(--t-xs);color:var(--c-ink-3);white-space:nowrap;background:var(--c-brand-tint)}
+.td__ghost.is-hid{opacity:0}
+@media (prefers-reduced-motion:reduce){#list>li.is-slotting,.slot{transition:none}}
 .body.is-landed{animation:landed 1.2s var(--ease-out)}
 @keyframes landed{from{background:var(--c-brand-soft)}to{background:transparent}}
 @media (prefers-reduced-motion:reduce){.body.is-landed{animation:none}}
@@ -504,15 +519,21 @@ body.is-dragging #list>li.gap .gap__b{outline:1.5px dashed var(--c-line-2);outli
 .td__grab{display:none}
 .td__pill{display:none}
 @media (max-width:860px){
-  #pK{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;border-radius:var(--r-xl) var(--r-xl) 0 0;background:var(--c-raised);box-shadow:0 -10px 40px rgb(0 0 0/.18);
-    max-height:min(56vh,520px);max-height:min(56dvh,520px);overflow:auto;overscroll-behavior:contain;padding:0 var(--s-4) calc(var(--s-5) + var(--safe-b));
-    transform:translateY(110%);visibility:hidden;transition:transform var(--m-slow) var(--ease-out),visibility 0s linear var(--m-slow)}
-  body.td-open #pK{transform:none;visibility:visible;transition:transform var(--m-slow) var(--ease-out)}
-  /* while a to-do is dragged the drawer sinks to its header, out of the way of the day */
-  body.td-open.is-dragging #pK{transform:translateY(calc(100% - 56px))}
+  /* It covers the whole screen, see-through, so the day stays visible underneath it */
+  #pK{position:fixed;left:0;right:0;bottom:0;top:calc(var(--safe-t) + var(--s-3));z-index:30;margin:0;border-radius:var(--r-xl) var(--r-xl) 0 0;
+    background:color-mix(in srgb,var(--c-raised) 66%,transparent);-webkit-backdrop-filter:blur(5px) saturate(1.2);backdrop-filter:blur(5px) saturate(1.2);
+    box-shadow:0 -10px 40px rgb(0 0 0/.18),inset 0 1px 0 var(--c-line);display:flex;flex-direction:column;overflow:hidden;padding:0 var(--s-4) calc(var(--s-4) + var(--safe-b));
+    transform:translateY(105%);visibility:hidden;transition:transform var(--m-slow) var(--ease-out),opacity var(--m-base),visibility 0s linear var(--m-slow)}
+  body.td-open #pK{transform:none;visibility:visible;transition:transform var(--m-slow) var(--ease-out),opacity var(--m-base)}
+  /* once a to-do is picked up the drawer fades away, leaving the day right where it was underneath, to drop it on */
+  body.td-open.is-dragging #pK{opacity:0;pointer-events:none}
   #pK:focus{outline:none}
-  #pK .td__i,#pK .td__add .input,#pK .td__add .btn,#pK .td__src{background:var(--c-surface)}
-  .td__grab{display:block;position:sticky;top:0;z-index:1;width:calc(100% + 2 * var(--s-4));height:28px;margin:0 calc(-1 * var(--s-4));border:0;background:var(--c-raised);cursor:pointer;touch-action:none}
+  /* the bar, header and add box stay put; only the list scrolls */
+  #pK>*{flex:none}
+  #pK .td__l{flex:1 1 auto;overflow:auto;min-height:0;overscroll-behavior:contain;margin:var(--s-3) calc(-1 * var(--s-4)) 0;padding:0 var(--s-4) var(--s-2)}
+  #pK .panel__hd{touch-action:none}
+  #pK .td__i,#pK .td__add .input,#pK .td__add .btn,#pK .td__src{background:color-mix(in srgb,var(--c-surface) 82%,transparent)}
+  .td__grab{display:block;width:calc(100% + 2 * var(--s-4));height:28px;margin:0 calc(-1 * var(--s-4));border:0;background:transparent;cursor:pointer;touch-action:none}
   .td__grab::before{content:"";display:block;width:36px;height:5px;border-radius:3px;background:var(--c-line-2);margin:10px auto 0}
   /* The Add button's companion, stacked right above it: same height, shape, shadow and type, white instead of blue,
      and it shrinks to its icon (and count) on scroll just as Add shrinks to its +. */
@@ -533,8 +554,6 @@ body.is-dragging #list>li.gap .gap__b{outline:1.5px dashed var(--c-line-2);outli
   .td__pill.is-mini .td__pill-n{margin-left:6px}
   .td__pill:active{transform:scale(.97)}
   body.td-open .td__pill,body.td-open .addb{opacity:0;pointer-events:none}
-  /* room to scroll the end of the day above the open drawer */
-  body.td-open main{padding-bottom:min(56vh,520px)}
   .td__grip{width:36px;margin-right:calc(-1 * var(--s-1))}
 }
 @media (max-width:860px) and (prefers-reduced-motion:reduce){#pK,body.td-open #pK,.td__pill,.td__pill-l{transition:none}}

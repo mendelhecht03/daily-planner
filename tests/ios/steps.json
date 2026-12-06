@@ -439,5 +439,99 @@
   },
   {
     "js": "const k=Object.keys(window.planner.state().days).sort().pop();const a=(window.planner.state().days[k].add||[]).slice(-3);return {blocks:a.map(b=>[b.a,b.s,b.e,b.k||'']),toast:document.querySelector('#toast').innerText,sheetOpen:!!document.querySelector('dialog[open]')}"
+  },
+  {
+    "note": "To-do drawer (6 Dec): open, add with the keyboard, swipe to close from the header, the list and the bar, drag one by its handle."
+  },
+  {
+    "js": "document.activeElement.blur();scrollTo(0,0);return true",
+    "shot": "t00-start"
+  },
+  {
+    "tap": "#tdP",
+    "wait": 1.2,
+    "shot": "t01-drawer-open"
+  },
+  {
+    "js": "const r=document.getElementById('pK').getBoundingClientRect();return {open:document.body.classList.contains('td-open'),top:Math.round(r.top),h:Math.round(r.height),ih:innerHeight}"
+  },
+  {
+    "tap": "#tdI",
+    "wait": 1.5,
+    "shot": "t02-input-focused"
+  },
+  {
+    "js": "const r=document.getElementById('tdI').getBoundingClientRect(),v=visualViewport;return {inputTop:Math.round(r.top),inputBottom:Math.round(r.bottom),vvTop:Math.round(v.offsetTop),vvH:Math.round(v.height),ih:innerHeight,scrollY,drawerTop:Math.round(document.getElementById('pK').getBoundingClientRect().top)}"
+  },
+  {
+    "type": "#tdI",
+    "text": "Call the bank\n",
+    "wait": 1.2,
+    "shot": "t03-after-first-add"
+  },
+  {
+    "js": "const v=visualViewport;return {items:[...document.querySelectorAll('#tdL .td__n')].map(x=>x.textContent),focus:document.activeElement.id,vvH:Math.round(v.height),value:document.getElementById('tdI').value}"
+  },
+  {
+    "type": "#tdI",
+    "text": "Book dentist\n",
+    "wait": 1.2
+  },
+  {
+    "type": "#tdI",
+    "text": "Renew passport\n",
+    "wait": 1.2
+  },
+  {
+    "type": "#tdI",
+    "text": "Order printer ink\n",
+    "wait": 1.2,
+    "shot": "t04-four-added"
+  },
+  {
+    "js": "document.activeElement.blur();return [...document.querySelectorAll('#tdL .td__n')].map(x=>x.textContent)",
+    "wait": 1.5,
+    "shot": "t05-keyboard-down"
+  },
+  {
+    "swipe": "#pK .panel__hd",
+    "dy": 260,
+    "wait": 1.2,
+    "shot": "t06-swipe-header"
+  },
+  {
+    "js": "return {open:document.body.classList.contains('td-open')}"
+  },
+  {
+    "swipe": "#tdL .td__i",
+    "dy": 260,
+    "wait": 1.2,
+    "shot": "t07-swipe-list"
+  },
+  {
+    "js": "return {open:document.body.classList.contains('td-open'),scrollTop:document.getElementById('pK').scrollTop}"
+  },
+  {
+    "swipe": "#tdX",
+    "dy": 200,
+    "wait": 1.2,
+    "shot": "t08-swipe-bar"
+  },
+  {
+    "js": "return {open:document.body.classList.contains('td-open')}"
+  },
+  {
+    "tap": "#tdP",
+    "wait": 1.2
+  },
+  {
+    "swipe": "#tdL .td__i:first-child .td__grip",
+    "dy": -260,
+    "wait": 1.5,
+    "shot": "t09-drag-handle-up"
+  },
+  {
+    "js": "return {open:document.body.classList.contains('td-open'),toast:document.querySelector('#toast .toast__t').textContent,set:[...document.querySelectorAll('#tdL .td__i.is-set .td__n')].map(x=>x.textContent)}",
+    "shot": "t10-after-drag"
   }
 ]

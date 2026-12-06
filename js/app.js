@@ -762,8 +762,21 @@ $("pK").tabIndex=-1;
 $("tdP").onclick=()=>drawer(true);
 $("tdX").onclick=()=>{drawer(false);$("tdP").focus({preventScroll:true})};
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&document.body.classList.contains("td-open")&&!sheetOpen()&&!(drag&&drag.on))drawer(false)});
-{let y0=null;$("tdX").addEventListener("touchstart",ev=>{y0=ev.touches[0].clientY;ev.stopPropagation()},{passive:true});
-  $("tdX").addEventListener("touchend",ev=>{if(y0!==null&&ev.changedTouches[0].clientY-y0>30)drawer(false);y0=null})}
+// Swipe down to close: from the grab bar or the header anywhere, or from the list once it's scrolled to its top.
+// The drawer follows the finger and closes past 70px (or on a quick flick); otherwise it springs back.
+{let sw=null;const pk=$("pK");
+  pk.addEventListener("touchstart",ev=>{if(!narrowNow()||ev.touches.length>1||ev.target.closest("input,[data-tdrag]")){sw=null;return}
+    const t=ev.touches[0],top=!!ev.target.closest(".td__grab,.panel__hd,.td__add");
+    sw={y0:t.clientY,x0:t.clientX,t0:performance.now(),top,on:false,dy:0};if(top)ev.stopPropagation()},{passive:true});
+  pk.addEventListener("touchmove",ev=>{if(!sw||(drag&&drag.on))return;const t=ev.touches[0],dy=t.clientY-sw.y0;
+    if(!sw.on){if(Math.abs(dy)<8)return;
+      if(dy<0||Math.abs(t.clientX-sw.x0)>Math.abs(dy)||(!sw.top&&$("tdL").scrollTop>0)){sw=null;return}
+      sw.on=true;sw.y0=t.clientY;pk.style.transition="none"}
+    sw.dy=Math.max(0,t.clientY-sw.y0);pk.style.transform=`translateY(${sw.dy}px)`;if(ev.cancelable)ev.preventDefault()},{passive:false});
+  const end=()=>{if(!sw)return;const z=sw;sw=null;if(!z.on)return;
+    const v=z.dy/Math.max(1,performance.now()-z.t0);pk.style.transition="";pk.style.transform="";
+    if(z.dy>70||(v>.5&&z.dy>20)){suppressClick=performance.now()+350;drawer(false)}};
+  pk.addEventListener("touchend",end);pk.addEventListener("touchcancel",end)}
 // Task apps: connect, refresh or disconnect each one.
 function sourcesMenu(back){
   const items=[];
@@ -844,23 +857,54 @@ $("pK").addEventListener("click",async ev=>{
 });
 // Dragging. One pointer-based version for mouse, pen and touch (HTML drag and drop does nothing on iPhone).
 // A mouse drags a to-do from anywhere on it; a finger drags it by its handle, so scrolling the list still works.
-// Over the schedule it shows where it would go: inside open time (or a Buffer/Open/Free block) it keeps to that time,
-// shortened if the time is shorter; over another block it says which block it cuts into.
+// Over open time (or a Buffer/Open/Free block) that row opens up to scale and the to-do becomes a slot of its own
+// length inside it, which slides with the pointer in 15-minute steps and clings to the edges of the blocks around it.
+// So it fills only its own time, not the whole gap. Over any other block it says which block it would cut into.
+// The slot sits where the floating card's top is (above the finger on a phone), so what you see is where it lands.
+const SNAP=15,MAGNET=10;
+function zoneOpen(r,lo,hi){
+  if(drag.zone&&drag.zone.r===r)return drag.zone;zoneClose();
+  // to scale where it fits: at most about half the screen tall, never less than it already is
+  const was=r.offsetHeight,m=hi-lo,ppm=Math.max(was/m,Math.min(PPM,innerHeight*.5/m));
+  const sl=document.createElement("div");sl.className="slot";sl.innerHTML=`<b>${esc(drag.x.t)}</b><small></small>`;
+  const tx=r.querySelector(".gap__t,.ttl");sl.style.left=(tx?tx.getBoundingClientRect().left-r.getBoundingClientRect().left:72)+"px";
+  r.classList.add("is-slotting");r.dataset.was=r.style.minHeight;r.style.minHeight=Math.round(m*ppm)+"px";r.appendChild(sl);
+  // faint half-hour lines, with the hour beside them, so the time under the slot reads at a glance
+  for(let t=Math.ceil((lo+1)/30)*30;t<hi;t+=30){const k=document.createElement("div");k.className="slot__tick"+(t%60?"":" is-hr");k.style.top=Math.round((t-lo)*ppm)+"px";
+    if(!(t%60))k.innerHTML=`<span>${fmt(t)}</span>`;r.appendChild(k)}
+  return drag.zone={r,lo,hi,ppm,sl}}
+function zoneClose(){const z=drag&&drag.zone;if(!z)return;drag.zone=null;z.sl.remove();z.r.querySelectorAll(".slot__tick").forEach(n=>n.remove());z.r.classList.remove("is-slotting");z.r.style.minHeight=z.r.dataset.was||""}
 function dropAt(px,py){
-  const el=document.elementFromPoint(px,py),r=el&&el.closest("#list>li");
-  if(!r||r.classList.contains("fold")||r.classList.contains("end"))return null;
-  const nm=nowMin(),bed=Math.min(bedOf(st,D(),true),1440),len=drag.x.len,bs=blocks();
-  let lo,hi,keep=false,b=null;
-  const gb=r.querySelector(".gap__b"),bd=r.querySelector(".body[data-id]");
-  if(gb){lo=+gb.dataset.s;hi=+gb.dataset.e;keep=true}
-  else if(bd){b=bs.find(z=>z.id===bd.dataset.id);if(!b)return null;lo=b.s;hi=b.e;keep=flex(b)}
-  else return null;
-  const rc=r.getBoundingClientRect(),f=Math.max(0,Math.min(1,(py-rc.top)/Math.max(1,rc.height)));
-  let s=Math.round((lo+f*(hi-lo)-(keep?Math.min(len,hi-lo)/2:0))/15)*15;
-  s=Math.max(lo,Math.min(s,hi-Math.min(len,hi-lo)));if(cur===today)s=Math.max(s,Math.ceil(nm/5)*5);
-  let e=Math.min(s+len,keep?hi:bed);if(e-s<5)return null;
+  const top=py-drag.oy,zr=drag.zone&&drag.zone.r.getBoundingClientRect();
+  // the opened row stays the target a little past its top edge, so the slot can be pushed right up against it
+  const y=top+16,el=zr&&y>=zr.top-28&&y<=zr.bottom&&px>=zr.left&&px<=zr.right?drag.zone.r:document.elementFromPoint(px,Math.max(1,y)),r=el&&el.closest("#list>li");
+  if(!r||r.classList.contains("fold")||r.classList.contains("end")){zoneClose();return null}
+  const nm=nowMin(),bed=Math.min(bedOf(st,D(),true),1440),len=drag.x.len,bs=blocks(),from=cur===today?Math.ceil(nm/5)*5:0;
+  const gb=r.querySelector(".gap__b"),bd=r.querySelector(".body[data-id]"),b=bd&&bs.find(z=>z.id===bd.dataset.id);
+  if(gb||(b&&flex(b))){
+    const z=zoneOpen(r,gb?+gb.dataset.s:b.s,gb?+gb.dataset.e:b.e),lo=Math.max(z.lo,from),hi=z.hi,l=Math.min(len,hi-lo);
+    if(l<5){zoneClose();return null}
+    let s=z.lo+(top-r.getBoundingClientRect().top)/z.ppm;
+    s=Math.round(s/SNAP)*SNAP;
+    if(s-lo<MAGNET)s=lo;if(hi-(s+l)<MAGNET)s=hi-l; // cling to the block before or after
+    s=Math.max(lo,Math.min(s,hi-l));const e=s+l;
+    z.sl.style.top=Math.round((s-z.lo)*z.ppm)+"px";z.sl.style.height=Math.max(22,Math.round(l*z.ppm))+"px";
+    z.sl.classList.toggle("is-tight",l*z.ppm<44);
+    z.sl.lastChild.textContent=`${fmt(s)} to ${fmt(e)}${l<len?` · ${fh(l)} free`:""}`;
+    return {r,s,e,hit:[],slot:true};
+  }
+  zoneClose();if(!b)return null;
+  let s=Math.max(b.s,from);s=Math.round(s/5)*5;const e=Math.min(s+len,bed);if(e-s<5)return null;
   const hit=bs.filter(z=>!z.skip&&!flex(z)&&z.s<e&&z.e>s&&!(drag.from&&z.id===drag.from));
   return {r,s,e,hit};
+}
+function track(){
+  const t=dropAt(drag.px,drag.py);drag.t=t;
+  document.querySelectorAll("#list>li.is-drop").forEach(n=>{if(!t||t.slot||n!==t.r)n.classList.remove("is-drop")});
+  drag.gh.classList.toggle("is-hid",!!(t&&t.slot));
+  if(t&&!t.slot){t.r.classList.add("is-drop");drag.gh.classList.add("is-ok");
+    drag.gh.lastChild.textContent=`${fmt(t.s)} to ${fmt(t.e)}${t.hit.length?` · cuts into ${t.hit.map(z=>z.a).join(", ")}`:""}`}
+  else if(!t){drag.gh.classList.remove("is-ok");drag.gh.lastChild.textContent=`${fh(drag.x.len)} · drop it on open time`}
 }
 function dragMove(ev){
   if(!drag||ev.pointerId!==drag.pid)return;
@@ -869,31 +913,25 @@ function dragMove(ev){
     drag.on=true;const src=drag.el,rc=src.getBoundingClientRect();
     drag.gh=document.createElement("div");drag.gh.className="td__ghost";drag.gh.style.width=Math.min(rc.width,320)+"px";
     drag.gh.innerHTML=`<b>${esc(drag.x.t)}</b><small>${fh(drag.x.len)}</small>`;document.body.appendChild(drag.gh);
-    src.classList.add("is-lifted");document.body.classList.add("is-dragging");drag.ox=Math.min(ev.clientX-rc.left,300);drag.oy=ev.pointerType==="mouse"?ev.clientY-rc.top:drag.gh.offsetHeight+28; // a finger would hide it: float it above
+    src.classList.add("is-lifted");document.body.classList.add("is-dragging");drag.ox=Math.min(ev.clientX-rc.left,300);drag.oy=ev.pointerType==="mouse"?Math.min(ev.clientY-rc.top,24):drag.gh.offsetHeight+28; // a finger would hide it: float it above
     navigator.vibrate&&navigator.vibrate(6)}
   ev.preventDefault();drag.px=ev.clientX;drag.py=ev.clientY;
   const gw=drag.gh.offsetWidth;drag.gh.style.transform=`translate(${Math.max(8,Math.min(innerWidth-gw-8,ev.clientX-drag.ox))}px,${ev.clientY-drag.oy}px)`;
-  const t=dropAt(ev.clientX,ev.clientY);
-  document.querySelectorAll("#list>li.is-drop").forEach(n=>{if(!t||n!==t.r)n.classList.remove("is-drop")});
-  drag.t=t;
-  if(t){t.r.classList.add("is-drop");drag.gh.classList.add("is-ok");
-    drag.gh.lastChild.textContent=`${fmt(t.s)} to ${fmt(t.e)}${t.hit.length?` · cuts into ${t.hit.map(z=>z.a).join(", ")}`:""}`}
-  else{drag.gh.classList.remove("is-ok");drag.gh.lastChild.textContent=`${fh(drag.x.len)} · drop it on the day`}
+  track();
   // scroll the page when held near the top or bottom
   const edge=70;drag.vy=ev.clientY<edge?-(edge-ev.clientY)/4:ev.clientY>innerHeight-edge?(ev.clientY-(innerHeight-edge))/4:0;
-  if(drag.vy&&!drag.raf){const step=()=>{if(!drag||!drag.vy){if(drag)drag.raf=0;return}scrollBy(0,drag.vy);
-    const t2=dropAt(drag.px,drag.py);drag.t=t2;document.querySelectorAll("#list>li.is-drop").forEach(n=>{if(!t2||n!==t2.r)n.classList.remove("is-drop")});if(t2)t2.r.classList.add("is-drop");
-    drag.raf=requestAnimationFrame(step)};drag.raf=requestAnimationFrame(step)}
+  if(drag.vy&&!drag.raf){const step=()=>{if(!drag||!drag.vy){if(drag)drag.raf=0;return}scrollBy(0,drag.vy);track();drag.raf=requestAnimationFrame(step)};drag.raf=requestAnimationFrame(step)}
 }
 function dragEnd(ev){
-  if(!drag||(ev&&ev.pointerId!==drag.pid))return;const d0=drag;drag=null;
+  if(!drag||(ev&&ev.pointerId!==drag.pid))return;zoneClose();const d0=drag;drag=null;
   removeEventListener("pointermove",dragMove,true);removeEventListener("pointerup",dragEnd,true);removeEventListener("pointercancel",dragEnd,true);
   if(d0.raf)cancelAnimationFrame(d0.raf);
   if(!d0.on)return;
   suppressClick=performance.now()+350;
   d0.gh.remove();d0.el.classList.remove("is-lifted");document.body.classList.remove("is-dragging");
   document.querySelectorAll("#list>li.is-drop").forEach(n=>n.classList.remove("is-drop"));
-  if(ev&&ev.type==="pointerup"&&d0.t)placeTask(d0.x,d0.t.s,d0.t.e);
+  // on a phone the drawer stays out of the way once it has landed, so the new block is in view; a cancelled drag brings it back
+  if(ev&&ev.type==="pointerup"&&d0.t){if(narrowNow())drawer(false);placeTask(d0.x,d0.t.s,d0.t.e)}
 }
 const isToday=()=>isT()&&cur===today;
 $("tdL").addEventListener("pointerdown",ev=>{
