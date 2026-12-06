@@ -171,7 +171,7 @@ aside{display:grid;gap:var(--s-5)}
   touch-action:none;opacity:1;transition:opacity var(--m-fast),overlay var(--m-fast) allow-discrete,display var(--m-fast) allow-discrete}
 .addm::backdrop{background:var(--c-scrim);opacity:1;transition:opacity var(--m-base),overlay var(--m-base) allow-discrete,display var(--m-base) allow-discrete}
 @starting-style{.addm[open]::backdrop{opacity:0}}
-.addm.is-closing,.addm.is-closing::backdrop{opacity:0}
+.addm.is-closing::backdrop{opacity:0}
 .addm__list{position:absolute;right:calc(var(--gutter) + var(--safe-r));bottom:calc(var(--s-5) + var(--safe-b) + 56px + var(--s-3));
   max-height:calc(100% - var(--s-5) - var(--safe-b) - 56px - var(--s-3) - var(--safe-t) - var(--s-4));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
   display:flex;flex-direction:column-reverse;align-items:flex-end;gap:var(--s-2);padding:var(--s-1)}
@@ -184,13 +184,18 @@ aside{display:grid;gap:var(--s-5)}
 .addm__dot{width:12px;height:12px;border-radius:50%;background:var(--cc);flex:none}
 .addm__i .i{--icon:18px;color:var(--c-ink-2)}
 .addm__i--soft{background:var(--c-surface-2);box-shadow:none;font-weight:500}
-.addm__x{position:absolute;right:calc(var(--gutter) + var(--safe-r));bottom:calc(var(--s-5) + var(--safe-b));width:56px;height:56px;padding:0;border:0;border-radius:28px;
-  display:grid;place-items:center;background:var(--c-brand);color:var(--c-on-brand);box-shadow:var(--e-2);cursor:pointer;
-  transition:transform var(--m-base) var(--ease-out)}
-.addm__x .i{--icon:22px;stroke-width:2.25}
-@starting-style{.addm[open] .addm__x{transform:rotate(-90deg)}}
-body:has(.addm[open]) .addb{opacity:0}
-@media (prefers-reduced-motion:reduce){.addm,.addm::backdrop,.addm__i,.addm__x{transition:none}}
+/* The × is the Add button itself, turning: it starts with the button's exact shape (wide with its label at the
+   top of the page, round further down), shrinks to a round × as the + turns 45°, and grows back when closing,
+   so nothing jumps when the real button hides under it. */
+.addm__x .i{transition:transform var(--m-base) var(--ease-out);transform:rotate(45deg)}
+@starting-style{.addm[open] .addm__x .i{transform:none}}
+.addm.is-closing .addm__x .i{transform:none}
+@starting-style{.addm[open] .addm__x.from-wide{padding:0 22px 0 18px}.addm[open] .addm__x.from-wide span{max-width:12em;margin-left:var(--s-2);opacity:1}}
+.addm.is-closing .addm__x.from-wide{padding:0 22px 0 18px}
+.addm.is-closing .addm__x.from-wide span{max-width:12em;margin-left:var(--s-2);opacity:1}
+.addm.is-closing .addm__i{opacity:0;transform:translateY(8px) scale(.96);transition-delay:0s}
+body:has(.addm[open]) .addb:not(.addm__x){opacity:0}
+@media (prefers-reduced-motion:reduce){.addm,.addm::backdrop,.addm__i,.addm__x,.addm__x .i,.addm__x span{transition:none}}
 
 /* Plan a trip: the stay stepper, the times that fit, and the three legs of the chosen one */
 .trip__stay{grid-template-columns:1fr auto;align-items:center}
