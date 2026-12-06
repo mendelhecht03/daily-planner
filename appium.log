@@ -1,0 +1,20 @@
+[38;5;38m[XCUITestDriver@158e][0m 'platformVersion' capability ('undefined') is not a valid version number. Consider fixing it or be ready to experience an inconsistent driver behavior.
+[38;5;117m[6d473562][0m[38;5;38m[XCUITestDriver@158e][0m Error: The remote debugger did not return any connected web applications after 7122ms. Make sure your web application is debuggable and could be inspected in Safari Web Inspector. You may try to change the 'webviewConnectTimeout' capability value to customize the retrieval timeout.
+    at XCUITestDriver.activateRecentWebview (file:///Users/runner/.appium/node_modules/appium-xcuitest-driver/build/lib/commands/context.js:47:15)
+    at async XCUITestDriver.finalizeSessionStartup (file:///Users/runner/.appium/node_modules/appium-xcuitest-driver/build/lib/driver.js:890:13)
+    at async XCUITestDriver.start (file:///Users/runner/.appium/node_modules/appium-xcuitest-driver/build/lib/driver.js:743:9)
+    at async XCUITestDriver.createSession (file:///Users/runner/.appium/node_modules/appium-xcuitest-driver/build/lib/driver.js:384:13)
+    at async AppiumDriver.createSession (file:///opt/homebrew/lib/node_modules/appium/build/lib/appium.js:233:40)
+    at async runWithCommandTimeout.restart (file:///opt/homebrew/lib/node_modules/appium/node_modules/@appium/base-driver/build/lib/basedriver/driver.js:88:28)
+    at async runWithCommandTimeout (file:///opt/homebrew/lib/node_modules/appium/node_modules/@appium/base-driver/build/lib/basedriver/command-timeout.js:24:16)
+    at async runCommandPromise (file:///opt/homebrew/lib/node_modules/appium/node_modules/@appium/base-driver/build/lib/basedriver/driver.js:80:20)
+    at async AppiumDriver.executeCommand (file:///opt/homebrew/lib/node_modules/appium/node_modules/@appium/base-driver/build/lib/basedriver/driver.js:112:15)
+    at async defaultBehavior (file:///opt/homebrew/lib/node_modules/appium/build/lib/appium.js:516:24)
+[38;5;189m[XCUITestDriver@850a][0m 'platformVersion' capability ('undefined') is not a valid version number. Consider fixing it or be ready to experience an inconsistent driver behavior.
+[38;5;180m[6ca3139d][0m[38;5;189m[XCUITestDriver@850a][0m Unable to do simple native web tap. Attempting to convert coordinates
+[38;5;180m[6ca3139d][0m[38;5;189m[XCUITestDriver@850a][0m Unable to do simple native web tap. Attempting to convert coordinates
+[38;5;180m[6ca3139d][0m[38;5;189m[XCUITestDriver@850a][0m Unable to do simple native web tap. Attempting to convert coordinates
+[38;5;180m[6ca3139d][0m[38;5;189m[XCUITestDriver@850a][0m Unable to do simple native web tap. Attempting to convert coordinates
+[38;5;180m[6ca3139d][0m[38;5;189m[XCUITestDriver@850a][0m Unable to do simple native web tap. Attempting to convert coordinates
+[38;5;180m[6ca3139d][0m[38;5;189m[XCUITestDriver@850a][0m Unable to do simple native web tap. Attempting to convert coordinates
+[38;5;180m[6ca3139d][0m[38;5;189m[XCUITestDriver@850a][0m Unable to do simple native web tap. Attempting to convert coordinates
