@@ -11,7 +11,12 @@ const DP=window.DP=window.DP||{};
 const CATS0=[["Work","--c-cat-work","solid"],["Study","--c-cat-study","rungs"],["Deep Work","--c-cat-deep","dash"],["Meetings & Admin","--c-cat-meet","solid"],
   ["Health & Routine","--c-cat-health","dot"],["Personal & Rest","--c-cat-pers","diag"],["Buffer / Open","--c-cat-buf","gap"]];
 const CATS=CATS0.slice(),DEF="Buffer / Open";
-const setCats=list=>{CATS.length=CATS0.length;(list||[]).forEach(c=>{if(c&&c.n&&!CATS.some(x=>x[0]===c.n))CATS.push([c.n,c.col,"solid"])})};
+// x (st.catx) changes the built-in ones: {col: {name: "#hex"}, hide: [names]}. A hidden category stays in CATS, so
+// blocks already in it keep their colour; HIDE just keeps it out of the lists you pick from.
+const HIDE=new Set();
+const setCats=(list,x)=>{CATS.length=0;CATS0.forEach(([n,v,p])=>CATS.push([n,(x&&x.col&&x.col[n])||v,p]));
+  (list||[]).forEach(c=>{if(c&&c.n&&!CATS.some(y=>y[0]===c.n))CATS.push([c.n,c.col,"solid"])});
+  HIDE.clear();((x&&x.hide)||[]).forEach(n=>{if(n!==DEF)HIDE.add(n)})};
 // Colours handed out to new categories, in turn, skipping ones already in use.
 const CAT_COLS=["#c2255c","#2f9e44","#1c7ed6","#f08c00","#0c8599","#862e9c","#e03131","#66a80f","#5c7cfa","#a0522d"];
 const nextCatCol=list=>CAT_COLS.find(c=>!(list||[]).some(x=>x.col===c))||CAT_COLS[(list||[]).length%CAT_COLS.length];
@@ -29,7 +34,8 @@ const DAY0=360,DAY1=1320; // 6 AM and 10 PM: the ribbon always shows at least th
 // A commute has a destination (l, lp: its name and Google place id), a start (f: "" for Home, "here" for
 // wherever you are, "place" for fl/flp) and a mode (m: walk, bike, drive, transit). An empty field and a
 // missing one count as the same.
-const CF=["k","l","lp","f","fl","flp","m"];
+// tk: a block you tick off like a task (to-dos placed in the day are always tasks; see js/app.js)
+const CF=["k","l","lp","f","fl","flp","m","tk"];
 const F=["s","e","a","c","n",...CF];
 const same=(x,y)=>x===y||((x==null||x==="")&&(y==null||y===""));
 
@@ -164,6 +170,11 @@ function load(raw){
   if("cals" in s){s.cals=Array.isArray(s.cals)?s.cals.filter(c=>c&&typeof c==="object"&&c.id&&/^(ics|file|google)$/.test(c.kind)).map(c=>({...c,n:String(c.n??"Calendar"),col:/^#[0-9a-f]{3,8}$/i.test(c.col)?c.col:"#5d6068"})):[];if(!s.cals.length)delete s.cals}
   // your own categories: {n: name, col: "#hex"}
   if("cats" in s){const seen=new Set(CATS0.map(c=>c[0]));s.cats=Array.isArray(s.cats)?s.cats.filter(c=>c&&typeof c==="object"&&typeof c.n==="string"&&c.n.trim()).map(c=>{const o={n:c.n.trim().slice(0,40),col:/^#[0-9a-f]{3,8}$/i.test(c.col)?c.col:"#8d939b"};return o}).filter(c=>!seen.has(c.n)&&seen.add(c.n)):[];if(!s.cats.length)delete s.cats}
+  // changes to the built-in categories: colours and which are hidden
+  if("catx" in s){const x=s.catx,names=new Set(CATS0.map(c=>c[0])),o={};
+    if(x&&typeof x==="object"){const col={};Object.entries(x.col||{}).forEach(([n,c])=>{if(names.has(n)&&/^#[0-9a-f]{3,8}$/i.test(c))col[n]=c});
+      if(Object.keys(col).length)o.col=col;const hide=Array.isArray(x.hide)?x.hide.filter(n=>names.has(n)&&n!==DEF):[];if(hide.length)o.hide=hide}
+    if(Object.keys(o).length)s.catx=o;else delete s.catx}
   // to-do list: {id, t: text, len: minutes it takes, lenSet: you picked len, pl: {l, lp} where it's done, d: done,
   // at: {k: date, id: block, legs: [commute there, commute back], tr: {go, back, mode}} once it has a time}. An entry with
   // src belongs to a connected task app (js/tasks.js): it only holds what the planner adds to that app's task (len, at).
@@ -261,6 +272,6 @@ const store={
   keys:{state:LS,undo:LSH,legacy:LS1}
 };
 
-Object.assign(DP,{CATS,CATS0,DEF,setCats,nextCatCol,CATS_ON,col,colB,pat,DAY0,DAY1,F,esc,fmt,short,fh,hhmm,toMin,key,parse,todayK,plusDays,nowMin,dayName,relName,
+Object.assign(DP,{CATS,CATS0,DEF,HIDE,CAT_COLS,setCats,nextCatCol,CATS_ON,col,colB,pat,DAY0,DAY1,F,esc,fmt,short,fh,hhmm,toMin,key,parse,todayK,plusDays,nowMin,dayName,relName,
   blank,blankPri,seed,normBed,routineBed,bedOf,eff,onDate,onWeekday,daysOf,setDays,shareDay,weekInfo,wdName,daysLabel,weekStart,migrate,load,repairDay,isEmptyDay,makeOps,own,store});
 })();

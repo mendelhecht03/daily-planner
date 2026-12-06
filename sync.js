@@ -283,7 +283,18 @@ async function start() {
     if (cal) { dispatchEvent(new CustomEvent("planner-calendar-token", { detail: { error: e, code: e && e.code, tag: cal === "1" ? undefined : cal } })); return; }
     lastErr = "Sign-in didn't work. Please try again."; render();
   });
-  fb.onAuthStateChanged(auth, u => { connect(u); render(); });
+  // On iPhone the Home Screen app has its own storage, apart from Safari's: the first time it opens signed out,
+  // say so once, since a plan made in Safari won't be there until you sign in.
+  let noted = false;
+  fb.onAuthStateChanged(auth, u => { connect(u); render();
+    if (noted) return; noted = true;
+    const installed = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+    let seen = "1"; try { seen = localStorage.getItem("planner-standalone-note"); } catch (e) {}
+    if (!u && installed && !seen) {
+      try { localStorage.setItem("planner-standalone-note", "1"); } catch (e) {}
+      setTimeout(() => window.planner && window.planner.ui.toast("This Home Screen app keeps its own copy of your planner. Sign in from the ⋯ menu to bring over what you planned in Safari.", { ms: 10000 }), 1200);
+    }
+  });
 
   addEventListener("online", () => { if (user) schedule(0); render(); });
   addEventListener("offline", () => { if (user) setStatus("offline"); });
