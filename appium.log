@@ -1,0 +1,3 @@
+[38;5;30m[XCUITestDriver@619a][0m 'platformVersion' capability ('undefined') is not a valid version number. Consider fixing it or be ready to experience an inconsistent driver behavior.
+[38;5;139m[cb2c835e][0m[38;5;30m[XCUITestDriver@619a][0m Unable to do simple native web tap. Attempting to convert coordinates
+[38;5;139m[cb2c835e][0m[38;5;30m[XCUITestDriver@619a][0m Unable to do simple native web tap. Attempting to convert coordinates
