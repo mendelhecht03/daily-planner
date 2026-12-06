@@ -46,6 +46,27 @@ function ridge(kind,W,base,amp,layer){
 }
 // Where the day is: 5 AM is 0, 11 PM is 1; the small hours stay night.
 const dayT=()=>{const n=new Date(),m=n.getHours()*60+n.getMinutes();return m<300?1:Math.min(1,(m-300)/1080)};
+const SUNRISE=360,SUNSET=1110,f1=v=>v.toFixed(1); // 6 AM and 6:30 PM (when the sky's sunset colours end), in minutes after midnight
+// The path the sun and moon take: u 0 is rising behind the land on the left, .5 is the top of the sky, 1 is setting on the right.
+const arc=(u,W,H)=>({x:W*(.06+.88*u),y:H*.64-Math.sin(Math.PI*Math.min(1,Math.max(0,u)))*H*.5});
+// Stars on a wide field (each seeded far apart and stirred twice: neighbouring seeds used to give every star the same x,
+// which stacked them all in one column at the left edge) that turns about a point far below the land, so through the night they wheel slowly
+// from left to right, as the real sky does. About one in six twinkles (not when reduced motion is on; see planner.css).
+function skyStars(W,H,bright,u){
+  const n=Math.round(Math.min(160,Math.max(45,W*H/3200))),px=W*.5,py=H*2.2,a=(u-.5)*36;let out="";
+  for(let i=0;i<n;i++){seed=(500+i)*7919%2147483647;rnd();rnd();const x=-W*.6+rnd()*W*2.2,y=-H*.15+rnd()*H*.75,r=rnd()*1.1+.4,o=bright*(.4+rnd()*.6),tw=rnd()<.17;
+    out+=`<circle${tw?` class="scene__tw" style="animation-delay:-${(rnd()*4).toFixed(1)}s"`:""} cx="${f1(x)}" cy="${f1(y)}" r="${r.toFixed(2)}" fill="#fff" opacity="${o.toFixed(2)}"/>`}
+  return `<g transform="rotate(${a.toFixed(2)} ${f1(px)} ${f1(py)})">${out}</g>`;
+}
+// The moon in tonight's real phase: 0 is new, .5 is full. Counted from a known new moon (6 Jan 2000, 18:14 UTC).
+const moonPhase=d=>{const p=((d.getTime()-Date.UTC(2000,0,6,18,14))/864e5/29.530589)%1;return p<0?p+1:p};
+function moon(x,y,r,col,d){
+  const ph=moonPhase(d),lit=ph<.5,k=Math.cos(2*Math.PI*ph),rx=Math.abs(k)*r,X=f1(x),Y=f1(y);
+  // the lit side is a half circle; the terminator is half an ellipse that bulges toward or away from it
+  const side=lit?1:0,term=(k>0)!==lit?1:0;
+  const shape=`M${X} ${f1(y-r)} A${r} ${r} 0 0 ${side} ${X} ${f1(y+r)} A${f1(rx)} ${r} 0 0 ${term} ${X} ${f1(y-r)}Z`;
+  return `<circle cx="${X}" cy="${Y}" r="${r*2.4}" fill="${col}" opacity=".1"/><circle cx="${X}" cy="${Y}" r="${r}" fill="${col}" opacity=".16"/><path d="${shape}" fill="${col}"/>`;
+}
 
 let el=null,lastKey="";
 function paint(force){
@@ -56,17 +77,20 @@ function paint(force){
   const dark=root.getAttribute("data-theme")==="dark",t=dayT(),p=colours(kind,t,dark);
   // H is where the header ends; the scene runs on for F more pixels, where it fades into the page (see .scene in planner.css)
   const W=Math.round(document.documentElement.clientWidth),H=Math.round(hd.getBoundingClientRect().bottom+window.scrollY+4),F=Math.round(Math.min(72,Math.max(48,H*.12)));
-  const key=[kind,dark,t.toFixed(3),W,H].join();if(!force&&key===lastKey)return;lastKey=key;
+  const key=[kind,dark,t.toFixed(3),new Date().getHours()*60+new Date().getMinutes(),W,H].join();if(!force&&key===lastKey)return;lastKey=key;
   if(!el){el=document.createElement("div");el.className="scene";el.setAttribute("aria-hidden","true");document.body.prepend(el)}
   el.style.height=(H+F)+"px";el.style.setProperty("--scene-fade",F+"px");
   root.classList.toggle("scene-ink",!!p.ink);
-  // the sun crosses from about 6:30 AM to 5:30 PM; the moon takes over after
-  const sunT=(t-.08)/.64,isSun=sunT>=-.05&&sunT<=1.05,u=Math.min(1,Math.max(0,isSun?sunT:(t>.72?t-.72:t+.28)/.36));
-  const ox=W*(.48+.3*u),oy=H*.8-Math.sin(u*Math.PI)*H*.3;
+  // The sky keeps the real time, a little like a clock face: the sun rises behind the land on the left at 6 AM, is
+  // highest at noon and sets on the right at 6:30 PM. The moon takes the same path through the night (6:30 PM to 6 AM) and
+  // shows tonight's real phase, and the stars turn slowly across the sky as the night goes on.
+  const n=new Date(),m=n.getHours()*60+n.getMinutes(),isSun=m>=SUNRISE&&m<SUNSET;
+  const u=isSun?(m-SUNRISE)/(SUNSET-SUNRISE):((m-SUNSET+1440)%1440)/(1440-SUNSET+SUNRISE);
+  const {x:ox,y:oy}=arc(u,W,H);
   const land=[.66,.75,.85,.97].map((g,i)=>`<path d="${ridge(kind,W,H*g,[60,46,36,28][i],i)}" fill="${mix(p.far,p.near,i/3)}"/>`).join("");
-  let stars="";if(p.st>0)for(let i=0;i<40;i++){seed=500+i;const x=rnd()*W,y=rnd()*H*.55,r=rnd()*1.1+.4;stars+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="#fff" opacity="${(p.st*(.4+rnd()*.6)).toFixed(2)}"/>`}
-  const orb=isSun?`<circle cx="${ox}" cy="${oy}" r="34" fill="${p.sun}" opacity=".25"/><circle cx="${ox}" cy="${oy}" r="17" fill="${p.sun}"/>`
-    :`<circle cx="${ox}" cy="${oy}" r="26" fill="${p.sun}" opacity=".12"/><circle cx="${ox}" cy="${oy}" r="12" fill="${p.sun}"/><circle cx="${ox+5}" cy="${oy-4}" r="10" fill="${mix(p.top,p.hor,.3)}"/>`;
+  const stars=p.st>0?skyStars(W,H,p.st,isSun?0:u):"";
+  const orb=isSun?`<circle cx="${f1(ox)}" cy="${f1(oy)}" r="46" fill="${p.sun}" opacity=".18"/><circle cx="${f1(ox)}" cy="${f1(oy)}" r="30" fill="${p.sun}" opacity=".3"/><circle cx="${f1(ox)}" cy="${f1(oy)}" r="18" fill="${p.sun}"/>`
+    :moon(ox,oy,15,p.sun,n);
   const birds=!p.ink&&kind!=="dunes"?[[.72,.33],[.76,.36],[.795,.32]].map(([x,y])=>`<path d="M${(W*x).toFixed(1)} ${(H*y).toFixed(1)} q4 -4 8 0 q4 -4 8 0" stroke="${p.near}" stroke-width="1.4" fill="none" opacity=".55"/>`).join(""):"";
   el.innerHTML=`<svg viewBox="0 0 ${W} ${H+F}" preserveAspectRatio="none"><defs><linearGradient id="scnSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.top}"/><stop offset=".75" stop-color="${p.hor}"/></linearGradient></defs>
     <rect width="${W}" height="${H+F}" fill="url(#scnSky)"/>${stars}${orb}${birds}${land}</svg>`;
