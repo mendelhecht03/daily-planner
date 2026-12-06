@@ -35,6 +35,7 @@ if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m
 <script defer src="js/trip.js"></script>
 <script src="calendar-config.js"></script>
 <script defer src="js/calendar.js"></script>
+<script defer src="js/tasks.js"></script>
 <script defer src="js/app.js"></script>
 <script src="sync-config.js"></script>
 <script type="module" src="sync.js"></script>
@@ -71,12 +72,20 @@ if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m
       <div class="allday" id="allday" hidden></div>
       <ol class="list" id="list"></ol>
       <button type="button" id="addB" class="btn btn--block addb"></button>
+      <button type="button" id="tdP" class="td__pill" aria-controls="pK" aria-expanded="false" hidden></button>
     </section>
     <aside>
       <section class="panel" id="pP" aria-labelledby="progH"><div class="panel__hd"><h2 id="progH">Progress</h2></div><div class="prog" id="prog"></div></section>
       <section class="panel" id="pT" aria-labelledby="priH"><div class="panel__hd"><h2 id="priH">Top 3 today</h2><span id="priN"></span></div><div id="pri"></div><button type="button" id="carry" class="btn btn--sm btn--ghost carry"></button></section>
       <section class="panel" id="pS" aria-labelledby="sugH" hidden><div class="panel__hd"><h2 id="sugH">Ideas for your open time</h2></div><ul class="sug" id="sug"></ul></section>
       <section class="panel" id="pB" aria-labelledby="balH"><div class="panel__hd"><h2 id="balH">Where the hours go</h2></div><div id="bal"></div></section>
+      <!-- To-do: things to do some time. Drag one onto open time in the schedule (or tap its clock) to give it a time. -->
+      <section class="panel td" id="pK" aria-labelledby="tdH"><button type="button" class="td__grab" id="tdX" aria-label="Close to-do list"></button><div class="panel__hd"><h2 id="tdH">To-do</h2><span class="td__hdr"><span id="tdN"></span><button type="button" class="btn btn--sm btn--icon btn--ghost" id="tdS" aria-label="Task apps" title="Task apps" aria-haspopup="dialog"></button></span></div>
+        <form class="td__add" id="tdF" autocomplete="off"><input class="input" id="tdI" type="text" placeholder="Add a to-do" aria-label="Add a to-do" enterkeyhint="done" maxlength="120"><button type="submit" class="btn btn--icon" id="tdB" aria-label="Add to-do"></button></form>
+        <p class="td__hint" id="tdHint"></p>
+        <ul class="td__l" id="tdL"></ul>
+        <button type="button" class="btn btn--sm btn--ghost td__clr" id="tdClr" hidden></button>
+      </section>
     </aside>
   </div>
 </main>
