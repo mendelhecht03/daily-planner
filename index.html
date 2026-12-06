@@ -60,6 +60,7 @@ if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m
     <div class="seg seg--icons step" id="step" role="group" aria-label="Change day"><button type="button" id="prev" aria-label="Previous day"></button><button type="button" id="next" aria-label="Next day"></button></div>
   </div>
   <div class="wdays" id="wdays" role="group" aria-label="Which day's routine to show" hidden></div>
+  <div class="wdays wk" id="wk" role="group" aria-label="Pick a day this week" hidden></div>
 </header>
 <main>
   <div class="rib" id="ribBox">
@@ -77,8 +78,6 @@ if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m
       <div class="sched__hd"><h2 id="schedH" class="vh">Schedule</h2></div>
       <div class="allday" id="allday" hidden></div>
       <ol class="list" id="list"></ol>
-      <button type="button" id="addB" class="btn btn--block addb"></button>
-      <button type="button" id="tdP" class="td__pill" aria-controls="pK" aria-expanded="false" hidden></button>
     </section>
     <aside>
       <section class="panel" id="pP" aria-labelledby="progH"><div class="panel__hd"><h2 id="progH">Progress</h2></div><div class="prog" id="prog"></div></section>
@@ -96,6 +95,16 @@ if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m
   </div>
 </main>
 </div>
+
+<!-- Phones: one bar along the bottom with To-do, a way back to now, and Add. On wide screens it isn't a bar
+     (display:contents): Add is the round floating button there and To-do lives in the side panel. -->
+<nav class="dock" id="dock" aria-label="Quick actions">
+  <button type="button" id="tdP" class="td__pill" aria-controls="pK" aria-expanded="false" hidden></button>
+  <button type="button" id="nowB" class="dock__now" hidden></button>
+  <button type="button" id="addB" class="btn btn--block addb"></button>
+</nav>
+<!-- Phones: once the header scrolls away, a slim bar under the status bar keeps the day's name in view (tap it to go back up) -->
+<button type="button" class="mini" id="mini" aria-hidden="true" tabindex="-1"><span id="miniT"></span></button>
 
 <!-- More actions. #menu .mlist and #acctSlot are hooks for the sign-in layer. -->
 <dialog class="sheet" id="menu" aria-label="More actions">
@@ -141,6 +150,7 @@ if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m
     <p class="ed__err" id="fErr" role="alert"></p>
     <div class="field" id="fCL"><span class="field__label" id="fCl">Category</span><button type="button" class="pick" id="fC" aria-labelledby="fCl fC" aria-haspopup="dialog"><span></span></button></div>
     <label class="field"><span class="field__label">Note</span><input class="input" id="fN" type="text" placeholder="Optional" autocomplete="off" enterkeyhint="done"></label>
+    <label class="switch" id="fTkL"><span>Track as a task<small class="switch__sub">Gets a tick circle and counts toward what's done</small></span><input type="checkbox" role="switch" id="fTk"></label>
     <label class="switch" id="fBothL"><span id="fBothT">Also change my routine</span><input type="checkbox" role="switch" id="fBoth"></label>
     <div class="sheet__ft"><div class="ed__side" id="dL"></div><button type="submit" class="btn btn--primary" id="dSave">Save</button></div>
   </form>

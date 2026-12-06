@@ -43,6 +43,13 @@
     "note": "Tick a block's circle, then untick it."
   },
   {
+    "note": "Only tasks have a tick now: make the current block a task first (press-and-hold menu > Track as a task)."
+  },
+  {
+    "js": "const el=document.querySelector('.bl:not(.past) .body');el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect();el.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:r.left+40,clientY:r.top+10}));const it=[...document.querySelectorAll('dialog[open] .menu__item')].find(b=>b.textContent.includes('Track as a task'));it&&it.click();return !!it",
+    "wait": 1.2
+  },
+  {
     "tap": ".bl:not(.past) [data-ck]",
     "wait": 0.8
   },
@@ -128,9 +135,6 @@
   },
   {
     "js": "scrollTo(0,0);return {dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.getAttribute('aria-label')),focus:(document.activeElement.id||document.activeElement.className),toast:document.querySelector('#toast.is-on .toast__t')?.textContent||''}"
-  },
-  {
-    "note": "Swipe sideways between My day and Routine: a real finger drag to the left goes to Routine, to the right back to My day. The touch log shows whether Safari let the page see the drag."
   },
   {
     "js": "window.__tl=[];['touchstart','touchmove','touchend','touchcancel'].forEach(t=>document.addEventListener(t,e=>{const p=e.changedTouches[0];window.__tl.push([t,Math.round(p.clientX),Math.round(p.clientY),e.cancelable,e.defaultPrevented])},{capture:true,passive:true}));return true",
@@ -441,9 +445,6 @@
     "js": "const k=Object.keys(window.planner.state().days).sort().pop();const a=(window.planner.state().days[k].add||[]).slice(-3);return {blocks:a.map(b=>[b.a,b.s,b.e,b.k||'']),toast:document.querySelector('#toast').innerText,sheetOpen:!!document.querySelector('dialog[open]')}"
   },
   {
-    "note": "To-do drawer (6 Dec): open, add with the keyboard, swipe to close from the header, the list and the bar, drag one by its handle."
-  },
-  {
     "js": "document.activeElement.blur();scrollTo(0,0);return true",
     "shot": "t00-start"
   },
@@ -525,13 +526,47 @@
     "wait": 1.2
   },
   {
-    "swipe": "#tdL .td__i:first-child .td__grip",
-    "dy": -260,
-    "wait": 1.5,
-    "shot": "t09-drag-handle-up"
-  },
-  {
     "js": "return {open:document.body.classList.contains('td-open'),toast:document.querySelector('#toast .toast__t').textContent,set:[...document.querySelectorAll('#tdL .td__i.is-set .td__n')].map(x=>x.textContent)}",
     "shot": "t10-after-drag"
+  },
+  {
+    "note": "Bottom bar, Now button, swipes on a block (6 Dec audit build)."
+  },
+  {
+    "js": "document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.body.classList.remove('td-open');document.activeElement.blur();scrollTo(0,0);return true",
+    "wait": 1,
+    "shot": "z01-bottom-bar"
+  },
+  {
+    "js": "scrollTo(0,1e5);return {now:!document.getElementById('nowB').hidden,mini:document.getElementById('mini').classList.contains('is-on')}",
+    "wait": 1,
+    "shot": "z02-scrolled-mini-header"
+  },
+  {
+    "tap": "#nowB",
+    "wait": 1.5,
+    "shot": "z03-after-now"
+  },
+  {
+    "swipe": ".bl:not(.past) .body",
+    "dx": -220,
+    "wait": 1.2,
+    "shot": "z04-swiped-left-skip"
+  },
+  {
+    "js": "return {toast:document.querySelector('#toast .toast__t').textContent,skipped:document.querySelectorAll('.bl.is-skip').length}"
+  },
+  {
+    "tap": "#mT",
+    "wait": 1
+  },
+  {
+    "tap": "#addB",
+    "wait": 1.2,
+    "shot": "z05-add-menu"
+  },
+  {
+    "js": "document.querySelectorAll('dialog[open]').forEach(d=>d.close());return 1",
+    "wait": 0.5
   }
 ]

@@ -4,6 +4,14 @@
 *,*::before,*::after{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scrollbar-color:var(--c-line-2) transparent;scrollbar-width:thin}
 html:has(dialog[open]){overflow:hidden}
+/* iPhone and iPad: text follows the Text Size setting. The system's body text is 17px at the standard size, so
+   the planner's 16px base scales by the same ratio as it (and stays 16px at the standard size). Text fields never
+   go under 16px, or Safari zooms the page when you tap into them. */
+@supports (font:-apple-system-body) and (-webkit-touch-callout:none){
+  html{font:-apple-system-body}
+  :root{--fs:calc(1rem * 16 / 17)}
+  input,textarea,select{font-size:max(16px,var(--t-base))!important}
+}
 body{margin:0;background:var(--c-bg);color:var(--c-ink);font:var(--t-base)/var(--lh) var(--f-sans);overflow-x:clip;
   -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 h1,h2,h3{font-family:var(--f-display);margin:0;letter-spacing:-.01em;line-height:var(--lh-tight)}
@@ -55,6 +63,15 @@ html,button,[role=button],.sheet,.lb,.wheel__col{touch-action:manipulation}
 .seg>button[aria-pressed=true]{background:var(--c-raised);color:var(--c-brand);box-shadow:var(--e-1)}
 .seg>button:focus-visible{outline-offset:-2px}
 .seg--icons>button{width:calc(var(--ctl) - 6px);padding:0}
+/* Touch screens: every control is at least 44pt to a finger (Apple's minimum), without looking any bigger.
+   The header buttons grow to 44; the rest get an invisible margin that still takes the tap. */
+@media (pointer:coarse){
+  :root{--ctl:44px}
+  .seg>button,.aicard .btn,.td__hdr .btn,.td__len,.wdays>button{position:relative}
+  .seg>button::after,.aicard .btn::after,.td__hdr .btn::after,.td__len::after{content:"";position:absolute;inset:-6px -2px}
+  .seg--icons>button::after{inset:-6px -1px}
+  .td__len::after{inset:-12px -4px}
+}
 
 /* ---------- text field ---------- */
 .field{display:grid;gap:6px}
@@ -76,6 +93,7 @@ html,button,[role=button],.sheet,.lb,.wheel__col{touch-action:manipulation}
 .pick.is-empty>span{color:var(--c-ink-3)}
 
 /* ---------- switch (a real checkbox, drawn as a toggle) ---------- */
+.switch__sub{display:block;margin-top:2px;font-size:var(--t-xs);color:var(--c-ink-2)}
 .switch{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-height:var(--tap);cursor:pointer;font-size:var(--t-md)}
 .switch input{appearance:none;-webkit-appearance:none;margin:0;flex:none;width:44px;height:26px;border-radius:var(--r-pill);background:var(--c-surface-2);
   position:relative;cursor:pointer;transition:background var(--m-base) var(--ease)}
@@ -132,6 +150,12 @@ html,button,[role=button],.sheet,.lb,.wheel__col{touch-action:manipulation}
 .sheet__x{margin:-6px -10px 0 0;color:var(--c-ink-2)}
 .sheet__ft{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-2)}
 .sheet__ft .grow{flex:1 1 140px}
+/* The block editor's Save row stays in view at the bottom of the sheet, above the keyboard when it's up, so you
+   never have to put the keyboard away to save. (Safari's floating address bar covers the last 56px while the
+   keyboard is down; --ftb lifts the row clear of it.) */
+#ov .sheet__ft{position:sticky;bottom:calc(var(--kb,0px) + var(--ftb,0px));z-index:2;margin:0 calc(-1 * var(--s-5));padding:var(--s-3) var(--s-5);
+  background:var(--c-raised);box-shadow:0 -1px 0 var(--c-line)}
+@supports (-webkit-touch-callout:none){@media (display-mode:browser) and (pointer:coarse) and (max-width:639px){:root:not(.kb-open){--ftb:56px}}}
 @media (min-width:640px){
   .sheet{inset:0;margin:auto;width:min(440px,calc(100% - 32px));height:fit-content;max-height:calc(100dvh - 64px);padding:0;scroll-padding-bottom:0;border-radius:var(--r-xl);
     transform:translateY(8px) scale(.98);opacity:0}

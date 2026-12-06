@@ -8,7 +8,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 
 /* ---------- icons (24px grid, 1.75 stroke) ---------- */
 const P={
-  chevL:'<path d="M15 18l-6-6 6-6"/>',chevR:'<path d="M9 6l6 6-6 6"/>',chevD:'<path d="M6 9l6 6 6-6"/>',
+  chevL:'<path d="M15 18l-6-6 6-6"/>',chevR:'<path d="M9 6l6 6-6 6"/>',chevD:'<path d="M6 9l6 6 6-6"/>',chevU:'<path d="M6 15l6-6 6 6"/>',now:'<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/>',
   more:'<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',grip:'<circle cx="9" cy="6" r="1.3" fill="currentColor"/><circle cx="15" cy="6" r="1.3" fill="currentColor"/><circle cx="9" cy="12" r="1.3" fill="currentColor"/><circle cx="15" cy="12" r="1.3" fill="currentColor"/><circle cx="9" cy="18" r="1.3" fill="currentColor"/><circle cx="15" cy="18" r="1.3" fill="currentColor"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',todo:'<path d="M11 6.5h9M11 12h9M11 17.5h9"/><path d="M4 6.5l1.5 1.5L8 5.5M4 12l1.5 1.5L8 11M4 17.5l1.5 1.5L8 16.5"/>',
   pin:'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
@@ -227,6 +227,7 @@ function ask({title,label,value="",ok="Save",placeholder="",max=40,check,back}){
 /* ---------- time wheel (replaces <input type=time>) ---------- */
 // value: minutes since midnight. Resolves with minutes, or undefined if dismissed. Minutes step by 5.
 // With toggle:{label,on}, a switch sits under the wheel and it resolves with {m,on} instead.
+const REP=7;
 function time({title,sub,value,back,toggle}){
   return new Promise(res=>{
     let out;
@@ -237,26 +238,37 @@ function time({title,sub,value,back,toggle}){
       {name:"AM or PM",items:[{v:0,t:"AM"},{v:1,t:"PM"}],i:v>=720?1:0},
     ];
     const d=tempSheet(title,`<div class="sheet__hd"><div><h2 class="sheet__title">${esc(title)}</h2><div class="sheet__sub" data-live aria-live="polite"></div></div></div>
-      <div class="wheel">${cols.map((c,ci)=>`<div class="wheel__col" role="spinbutton" tabindex="0" aria-label="${c.name}" data-c="${ci}">${c.items.map((it,k)=>`<div class="wheel__opt" data-k="${k}" aria-hidden="true">${it.t}</div>`).join("")}</div>`).join("")}<div class="wheel__sep" aria-hidden="true">:</div></div>
+      <div class="wheel">${cols.map((c,ci)=>`<div class="wheel__col" role="spinbutton" tabindex="0" aria-label="${c.name}" data-c="${ci}">${Array.from({length:ci<2?REP:1},(_,r)=>c.items.map((it,k)=>`<div class="wheel__opt" data-k="${k}" data-p="${r*c.items.length+k}" aria-hidden="true">${it.t}</div>`).join("")).join("")}</div>`).join("")}<div class="wheel__sep" aria-hidden="true">:</div></div>
       ${toggle?`<label class="switch wheel__tg"><span>${esc(toggle.label)}</span><input type="checkbox" role="switch" data-tg${toggle.on?" checked":""}></label>`:""}
       <div class="sheet__ft"><button type="button" class="btn grow" data-no>Cancel</button><button type="button" class="btn btn--primary grow" data-ok>Done</button></div>`);
     const els=[...d.querySelectorAll(".wheel__col")],row=()=>els[0].querySelector(".wheel__opt").offsetHeight||44;
     const cur=()=>cols[0].items[cols[0].i].v*60+cols[1].items[cols[1].i].v+cols[2].i*720;
     const fmt=m=>{let h=Math.floor(m/60)%24,ap=h<12?"AM":"PM";h=h%12||12;return `${h}:${String(m%60).padStart(2,"0")} ${ap}`};
-    const paint=()=>{els.forEach((el,ci)=>{const c=cols[ci];[...el.children].forEach((o,k)=>o.classList.toggle("is-on",k===c.i));
+    // Hours and minutes loop, like the iPhone's own wheel: each is drawn REP times over and, once it comes to rest,
+    // quietly moved back to the middle copy, so it never runs out in either direction. AM/PM doesn't loop.
+    const loop=ci=>ci<2,n=ci=>cols[ci].items.length,mid=ci=>loop(ci)?Math.floor(REP/2)*n(ci):0;
+    const posOf=ci=>Math.round(els[ci].scrollTop/row());
+    const kOf=(ci,p)=>loop(ci)?((p%n(ci))+n(ci))%n(ci):Math.max(0,Math.min(n(ci)-1,p));
+    const paint=()=>{els.forEach((el,ci)=>{const c=cols[ci];[...el.children].forEach(o=>o.classList.toggle("is-on",+o.dataset.k===c.i));
       el.setAttribute("aria-valuenow",c.i);el.setAttribute("aria-valuemin",0);el.setAttribute("aria-valuemax",c.items.length-1);el.setAttribute("aria-valuetext",c.items[c.i].t)});
       d.querySelector("[data-live]").textContent=(sub?sub+" · ":"")+fmt(cur())};
-    const set=(ci,k,smooth)=>{const c=cols[ci];c.i=Math.max(0,Math.min(c.items.length-1,k));els[ci].scrollTo({top:c.i*row(),behavior:smooth&&slow()?"smooth":"auto"});paint()};
+    // k: the value's index; p (optional): which drawn row to roll to. Without p a looping wheel takes the shortest way round.
+    const set=(ci,k,smooth,p)=>{const c=cols[ci],N=n(ci);
+      if(loop(ci)){k=((k%N)+N)%N;if(p===undefined){if(!smooth)p=mid(ci)+k;else{const at=posOf(ci);let dd=k-kOf(ci,at);if(dd>N/2)dd-=N;if(dd<-N/2)dd+=N;p=at+dd}}}
+      else{k=Math.max(0,Math.min(N-1,k));p=k}
+      c.i=k;els[ci].scrollTo({top:p*row(),behavior:smooth&&slow()?"smooth":"auto"});paint()};
+    const recentre=ci=>{if(!loop(ci))return;const p=posOf(ci),N=n(ci);if(p<N||p>=(REP-1)*N)els[ci].scrollTop=(mid(ci)+kOf(ci,p))*row()};
     els.forEach((el,ci)=>{let t=0,held=false;
       // Settle on the nearest row once scrolling stops, but never while a finger is still on the wheel:
       // pulling it out from under the finger is what makes a wheel feel like it's fighting you.
-      const settle=()=>{clearTimeout(t);t=setTimeout(()=>{if(!held&&Math.abs(el.scrollTop-cols[ci].i*row())>1)el.scrollTo({top:cols[ci].i*row(),behavior:"smooth"})},140)};
+      const settle=()=>{clearTimeout(t);t=setTimeout(()=>{if(held)return;const p=posOf(ci);
+        if(Math.abs(el.scrollTop-p*row())>1){el.scrollTo({top:p*row(),behavior:"smooth"});settle();return}recentre(ci)},140)};
       el.addEventListener("touchstart",()=>{held=true;clearTimeout(t)},{passive:true});
       el.addEventListener("touchend",()=>{held=false;settle()},{passive:true});
       el.addEventListener("touchcancel",()=>{held=false;settle()},{passive:true});
-      el.addEventListener("scroll",()=>{const k=Math.round(el.scrollTop/row());if(k!==cols[ci].i){cols[ci].i=Math.max(0,Math.min(cols[ci].items.length-1,k));paint()}
+      el.addEventListener("scroll",()=>{const k=kOf(ci,posOf(ci));if(k!==cols[ci].i){cols[ci].i=k;paint()}
         if(!held)settle()},{passive:true});
-      el.addEventListener("click",ev=>{const o=ev.target.closest(".wheel__opt");if(o)set(ci,+o.dataset.k,true)});
+      el.addEventListener("click",ev=>{const o=ev.target.closest(".wheel__opt");if(o)set(ci,+o.dataset.k,true,+o.dataset.p)});
       el.addEventListener("keydown",ev=>{const c=cols[ci],n=c.items.length,map={ArrowDown:1,ArrowUp:-1,PageDown:3,PageUp:-3};
         if(ev.key in map){ev.preventDefault();set(ci,ci<2?(c.i+map[ev.key]+n)%n:c.i+Math.sign(map[ev.key]),true)}
         else if(ev.key==="Home"){ev.preventDefault();set(ci,0,true)}else if(ev.key==="End"){ev.preventDefault();set(ci,n-1,true)}
