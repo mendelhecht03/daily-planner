@@ -157,6 +157,29 @@ Check it with `https://planner-ai.YOUR-NAME.workers.dev/health`, which should sa
 
 **Tests**: `cd ai-proxy && npm test` runs the Worker with Google's sign-in keys and Claude's API faked (no key needed): sign-in checks, the daily limit, that only the summary fields reach Claude, and the clean-up of Claude's answer.
 
+## To-do and task apps
+
+The **To-do** panel sits beside the schedule on a computer (it stays in view while you scroll the day) and lists things to do some time, from the planner's own list and from any task app you connect.
+
+- **Drag a to-do onto the day** to give it a time. Over open time (or a Buffer, Open or Free block) it keeps to that time, shortened if the time is shorter; over another block it says which block it cuts into before you let go. Undo puts things back.
+- **On a phone** the panel is a drawer: tap **To-do** (bottom left, beside Add) to pull it up over the bottom of the day. Drag a to-do by its handle and the drawer sinks out of the way while you drop it onto the day; close it with the grab bar or a swipe down.
+- **Or tap its clock** for a list of open times that fit (also from the keyboard).
+- Each to-do has a length (30 min to start; tap it to change). Once it has a time it shows "Today · 10:30 AM", and ticking either the to-do or its block ticks both. Dragging it again moves it.
+- **Task apps**: the link button on the panel connects one. Its open tasks show in the panel with their due dates, ticking one off ticks it off in the app, and new to-dos typed into the panel go to the app. The tasks themselves stay in the app; the planner keeps only their length and when they're planned (that part syncs). Without a task app, the planner's own list is used.
+
+### Turning on Google Tasks (about 2 minutes)
+
+Uses the same Google sign-in as Google Calendar, with access to Google Tasks (`auth/tasks`).
+
+1. [Enable the Google Tasks API](https://console.cloud.google.com/apis/library/tasks.googleapis.com?project=daily-planner-pufbm) for the Firebase project and click **Enable**.
+2. [Data access](https://console.cloud.google.com/auth/scopes?project=daily-planner-pufbm): **Add or remove scopes**, tick (or paste) `https://www.googleapis.com/auth/tasks`, **Update**, **Save**.
+
+Then tap the link button on the To-do panel and **Connect Google Tasks**. As with Calendar, Google's token lasts an hour; after that the tasks you already have keep showing and one tap reconnects.
+
+### Adding another task app
+
+`js/tasks.js` keeps a list of sources. Another app (Todoist, Microsoft To Do, TickTick...) is one more object with `fetch`, `setDone`, `connect` and optionally `create`, registered with `DP.tasks.add()`; the panel needs no changes. The comment at the top of the file describes the shape.
+
 ## Controlling it from an AI assistant
 
 `mcp/` is an MCP server that lets Claude (or any MCP app) read and change the planner: blocks, the routine, check marks and Top 3. It signs in with the same Google account and writes to the same cloud copy, so changes show up live on every device. See [mcp/README.md](mcp/README.md) for setup.
@@ -171,6 +194,7 @@ Check it with `https://planner-ai.YOUR-NAME.workers.dev/health`, which should sa
 - `js/calendar.js`: calendars: reading .ics links and files (with `vendor/ical.js`, Mozilla's ical.js, MPL-2.0), Google Calendar, the device cache of events, and the Calendars sheet. `calendar-config.js` holds the proxy address.
 - `js/ai.js`: Build my routine with AI: the calendar summary, the sheet and the review. `ai-config.js` holds the Worker's address; `ai-proxy/` is the Worker.
 - `js/trip.js`: Plan a trip: the slot finder (`DP.trip.plan`) and the trip sheet.
+- `js/tasks.js`: task apps for the To-do panel (Google Tasks, and the plug-in point for others).
 - `js/commute.js`: places and travel times (Google Places search, Routes travel time, the device cache, and the legs of a day). `maps-config.js` holds the key.
 - `js/ui.js`: component behaviour, with keyboard and screen-reader support: bottom sheets (a centred dialog on wide screens), action menus, a picker that replaces `<select>`, a time wheel that replaces `<input type=time>`, a confirm sheet and the toast.
 - `js/app.js`: state, rendering and events. It sets `window.planner` (`store`, `state()`, `replace()`, `ui`, `closeMenu()`) for the sync layer.

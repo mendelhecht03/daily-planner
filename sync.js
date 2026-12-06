@@ -15,7 +15,7 @@
 //   or offline start can never overwrite the cloud with older local data.
 //
 // Cloud layout: planners/{uid} = {base, at, bed, bedAt, home, homeAt, cals, calsAt} (home: the commute start, {l, lp};
-// cals: the calendar subscriptions, a list of {id, kind, n, col, u, g, off}; cats, catsAt: your own categories, {n, col}); planners/{uid}/days/{YYYY-MM-DD} = {j, at}.
+// cals: the calendar subscriptions, a list of {id, kind, n, col, u, g, off}; cats, catsAt: your own categories, {n, col}; tasks, tasksAt: the to-do list); planners/{uid}/days/{YYYY-MM-DD} = {j, at}.
 // j, base and bed are JSON text; j is null when the day was cleared (a tombstone, so the clear syncs).
 // bed is the routine's lights-out time, its own part with its own edit time; a day's own bedtime travels inside j.
 
@@ -49,7 +49,8 @@ async function start() {
     const out = { base: JSON.stringify(st.base || []), bed: JSON.stringify(Number.isFinite(st.bed) ? st.bed : null),
       home: JSON.stringify(st.home && st.home.lp ? st.home : null),
       cals: JSON.stringify(Array.isArray(st.cals) && st.cals.length ? st.cals : null),
-      cats: JSON.stringify(Array.isArray(st.cats) && st.cats.length ? st.cats : null) };
+      cats: JSON.stringify(Array.isArray(st.cats) && st.cats.length ? st.cats : null),
+      tasks: JSON.stringify(Array.isArray(st.tasks) && st.tasks.length ? st.tasks : null) };
     for (const k in st.days || {}) out["d:" + k] = JSON.stringify(st.days[k]);
     return out;
   }
@@ -104,6 +105,7 @@ async function start() {
     try { const h = meta.p.home ? JSON.parse(meta.p.home.j) : null; if (h && h.lp) st.home = h; else delete st.home; } catch (e) {}
     try { const c = meta.p.cals ? JSON.parse(meta.p.cals.j) : null; if (Array.isArray(c) && c.length) st.cals = c; else delete st.cals; } catch (e) {}
     try { const c = meta.p.cats ? JSON.parse(meta.p.cats.j) : null; if (Array.isArray(c) && c.length) st.cats = c; else delete st.cats; } catch (e) {}
+    try { const t = meta.p.tasks ? JSON.parse(meta.p.tasks.j) : null; if (Array.isArray(t) && t.length) st.tasks = t; else delete st.tasks; } catch (e) {}
     st.days = {};
     for (const n in meta.p) {
       if (!n.startsWith("d:") || meta.p[n].j === null) continue;
@@ -121,7 +123,8 @@ async function start() {
       const h = typeof d.home === "string" && take("home", d.home, d.homeAt);
       const c = typeof d.cals === "string" && take("cals", d.cals, d.calsAt);
       const g = typeof d.cats === "string" && take("cats", d.cats, d.catsAt);
-      if (a || b || h || c || g) applyToPlanner(); else writeMeta();
+      const k = typeof d.tasks === "string" && take("tasks", d.tasks, d.tasksAt);
+      if (a || b || h || c || g || k) applyToPlanner(); else writeMeta();
     }
     if (!snap.metadata.fromCache) markReady("base");
   }
@@ -166,6 +169,7 @@ async function start() {
           else if (n === "home") batch.set(fb.doc(db, "planners", uid), { home: j, homeAt: at }, { merge: true });
           else if (n === "cals") batch.set(fb.doc(db, "planners", uid), { cals: j, calsAt: at }, { merge: true });
           else if (n === "cats") batch.set(fb.doc(db, "planners", uid), { cats: j, catsAt: at }, { merge: true });
+          else if (n === "tasks") batch.set(fb.doc(db, "planners", uid), { tasks: j, tasksAt: at }, { merge: true });
           else batch.set(fb.doc(db, "planners", uid, "days", n.slice(2)), { j, at });
         });
         await batch.commit();
@@ -234,7 +238,8 @@ async function start() {
 
   // A Google access token that can read calendars, for js/calendar.js. Signed in: asks the same Google account
   // for calendar access (a pop-up), without switching the planner's account. Signed out: signs in with it too.
-  async function calendarToken(scope) {
+  // tag names who asked ("tasks" for js/tasks.js); it comes back on the event after a redirect, so the right part picks it up.
+  async function calendarToken(scope, tag) {
     const provider = new fb.GoogleAuthProvider();
     provider.addScope(scope);
     const u = auth.currentUser;
@@ -242,7 +247,7 @@ async function start() {
     // Where a pop-up can't open, go to Google's page and come back instead. The page reloads; the token is
     // picked up from getRedirectResult below and handed to the calendars.
     const redirect = () => {
-      try { sessionStorage.setItem(CAL_REDIRECT, "1"); } catch (e) {}
+      try { sessionStorage.setItem(CAL_REDIRECT, tag || "1"); } catch (e) {}
       return u ? fb.reauthenticateWithRedirect(u, provider) : fb.signInWithRedirect(auth, provider);
     };
     let r;
@@ -259,22 +264,23 @@ async function start() {
 
   async function signOutNow() {
     await flush();
-    try { localStorage.removeItem("daily-planner-gcal-token"); } catch (e) {}
+    try { localStorage.removeItem("daily-planner-gcal-token"); localStorage.removeItem("daily-planner-gtasks-token"); } catch (e) {}
     meta.uid = null; writeMeta();
     await fb.signOut(auth);
   }
 
   fb.getRedirectResult(auth).then(r => {
-    let cal = false;
-    try { cal = sessionStorage.getItem(CAL_REDIRECT) === "1"; sessionStorage.removeItem(CAL_REDIRECT); } catch (e) {}
+    let cal = null;
+    try { cal = sessionStorage.getItem(CAL_REDIRECT); sessionStorage.removeItem(CAL_REDIRECT); } catch (e) {}
     if (!cal) return;
+    const tag = cal === "1" ? undefined : cal;
     const c = r && fb.GoogleAuthProvider.credentialFromResult(r);
-    dispatchEvent(new CustomEvent("planner-calendar-token", { detail: c && c.accessToken ? { token: c.accessToken } : { error: "Google didn't share your calendars. Try again and allow calendar access." } }));
+    dispatchEvent(new CustomEvent("planner-calendar-token", { detail: c && c.accessToken ? { token: c.accessToken, tag } : { tag, error: tag === "tasks" ? "Google didn't share your tasks. Try again and allow access to Google Tasks." : "Google didn't share your calendars. Try again and allow calendar access." } }));
   }).catch(e => {
-    let cal = false;
-    try { cal = sessionStorage.getItem(CAL_REDIRECT) === "1"; sessionStorage.removeItem(CAL_REDIRECT); } catch (x) {}
+    let cal = null;
+    try { cal = sessionStorage.getItem(CAL_REDIRECT); sessionStorage.removeItem(CAL_REDIRECT); } catch (x) {}
     console.error("Redirect sign-in failed", e);
-    if (cal) { dispatchEvent(new CustomEvent("planner-calendar-token", { detail: { error: e, code: e && e.code } })); return; }
+    if (cal) { dispatchEvent(new CustomEvent("planner-calendar-token", { detail: { error: e, code: e && e.code, tag: cal === "1" ? undefined : cal } })); return; }
     lastErr = "Sign-in didn't work. Please try again."; render();
   });
   fb.onAuthStateChanged(auth, u => { connect(u); render(); });

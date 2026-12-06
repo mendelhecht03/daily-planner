@@ -380,7 +380,7 @@ function sheet(back){
 function init(h){
   host=h;
   // coming back from Google's page (home-screen app): carry on connecting with the token it gave
-  addEventListener("planner-calendar-token",ev=>{const x=ev.detail||{};
+  addEventListener("planner-calendar-token",ev=>{const x=ev.detail||{};if(x.tag)return; // someone else's (Google Tasks)
     if(x.token){keepToken(x.token);finishGoogle(x.token)}else gFail(x.code?gWhy(x.error):String(x.error||"Couldn't connect Google Calendar."))});
   refresh(false);
   // keep subscriptions fresh while the app is open
