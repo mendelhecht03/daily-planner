@@ -63,10 +63,17 @@ function syncVV(){if(!vv)return;
   const kb=Math.max(0,Math.round(innerHeight-(vv.height+vv.offsetTop)));
   root.style.setProperty("--kb",kb+"px");root.style.setProperty("--vvh",Math.round(vv.height)+"px");
   root.classList.toggle("kb-open",kb>80);
-  // keep the field being typed in on screen once the sheet has moved
-  const a=document.activeElement;if(kb>80&&a&&a.closest&&a.closest("dialog[open]")&&a.matches("input,textarea"))a.scrollIntoView({block:"nearest"});
+  // Keep the field being typed in above the keyboard by scrolling the sheet itself. (scrollIntoView also
+  // scrolled the page behind it, which iOS lets slide up by the keyboard's height, dragging the sheet down.)
+  const a=document.activeElement,d=a&&a.closest&&a.closest("dialog[open]");
+  if(kb>80&&d&&a.matches("input,textarea")){const r=a.getBoundingClientRect(),bot=vv.offsetTop+vv.height-12,top=vv.offsetTop+12;
+    if(r.bottom>bot)d.scrollTop+=r.bottom-bot;else if(r.top<top)d.scrollTop-=top-r.top}
 }
-if(vv){vv.addEventListener("resize",syncVV);vv.addEventListener("scroll",syncVV)}
+// With a sheet open the page is pinned (see lockPage), yet iOS still scrolls the window when the keyboard comes
+// up, which moved the sheet off the visible area. Put it back, then re-measure.
+function unscroll(){if(lockY!==null&&scrollY!==0){scrollTo(0,0);syncVV()}}
+if(vv){vv.addEventListener("resize",()=>{unscroll();syncVV()});vv.addEventListener("scroll",()=>{unscroll();syncVV()})}
+addEventListener("scroll",unscroll,{passive:true});
 // iOS Safari ignores overflow:hidden on the page, so with a sheet open a swipe (or the keyboard) still scrolled
 // and bounced the planner behind it, dragging the sheet along. Pin the page in place while any sheet is open.
 let lockY=null;
