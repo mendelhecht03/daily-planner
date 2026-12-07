@@ -340,7 +340,7 @@ body.is-placing #list>li.gap:not(.past) .gap__plus{display:none}
 .cmdk__ft{display:flex;gap:var(--s-4);padding:var(--s-2) var(--s-3) var(--s-1);margin-top:var(--s-2);border-top:1px solid var(--c-line);font-size:var(--t-xs);color:var(--c-ink-2)}
 .cmdk__ft kbd{margin-right:2px}
 
-/* Desktop (a mouse, 861px and up): To-do on the left and the day beside it, nothing else. Progress shows as the
+/* Desktop (a mouse, 861px and up): the day, with To-do in a sidebar on its right, nothing else. Progress shows as the
    percentage under the ribbon instead of a panel, and the hours panel stays on phones. Routine has no to-dos, so
    the day sits on its own in the middle. */
 @media (min-width:861px) and (pointer:fine){
@@ -350,9 +350,15 @@ body.is-placing #list>li.gap:not(.past) .gap__plus{display:none}
   .addb,.td__pill{display:none!important}
   .hd__desk{display:inline-flex}
   .wrap{padding-bottom:calc(var(--s-10) + var(--safe-b))}
-  .grid{grid-template-columns:minmax(calc(300*var(--u)),1fr) minmax(0,2.1fr);gap:var(--s-8)}
-  .grid aside{grid-column:1;grid-row:1;display:flex;flex-direction:column;gap:var(--s-5)}
-  .grid .sched{grid-column:2;grid-row:1}
+  .grid{grid-template-columns:minmax(0,2.1fr) minmax(calc(300*var(--u)),1fr);gap:var(--s-8)}
+  .grid aside{grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:var(--s-5)}
+  .grid .sched{grid-column:1;grid-row:1}
+  /* Minimized (the button in its header, or T): the day takes the width and To-do folds into a slim rail on the
+     right that shows how many are open. Clicking the rail (or T, or N to type one) opens it again. */
+  body .td__min{display:inline-flex}
+  body.td-min .grid{grid-template-columns:minmax(0,1fr) auto;gap:var(--s-5)}
+  body.td-min #pK{display:none}
+  body.td-min .td__rail{display:flex}
   .grid:has(#pK[hidden]){grid-template-columns:minmax(0,calc(960*var(--u)));justify-content:center}
   .grid:has(#pK[hidden]) aside{display:none}
   .grid:has(#pK[hidden]) .sched{grid-column:1}
@@ -537,6 +543,15 @@ body.is-placing #list>li.gap:not(.past) .gap__plus{display:none}
   #pK .td__l{overflow:auto;min-height:0;margin:0 calc(-1 * var(--s-2));padding:0 var(--s-2)}
 }
 #pK[hidden]{display:none}
+/* the minimize button and the rail are desktop only (see the desktop block above) */
+.td__min,.td__rail{display:none}
+.td__rail{position:sticky;top:var(--s-4);flex-direction:column;align-items:center;gap:var(--s-3);width:calc(56*var(--u));padding:var(--s-4) 0 var(--s-5);
+  border:0;border-radius:var(--r-lg);background:var(--c-brand-tint);color:var(--c-ink);font:inherit;cursor:pointer;transition:background var(--m-fast)}
+@media (hover:hover){.td__rail:hover{background:var(--c-brand-soft)}}
+.td__rail:focus-visible{outline:2px solid var(--c-focus);outline-offset:2px}
+.td__rail .i{--icon:calc(20*var(--u))}
+.td__rail-l{writing-mode:vertical-rl;font-size:var(--t-sm);font-weight:600;letter-spacing:.02em}
+.td__rail-n{min-width:calc(24*var(--u));padding:2px calc(6*var(--u));border-radius:var(--r-pill);background:var(--c-brand);color:var(--c-on-brand);font-size:var(--t-xs);font-weight:700;text-align:center}
 .td__add{display:grid;grid-template-columns:minmax(0,1fr) var(--tap);gap:var(--s-2)}
 .td__add .input{background:var(--c-bg);border-color:transparent}
 .td__add .input:focus{border-color:var(--c-focus)}
