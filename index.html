@@ -42,6 +42,7 @@ if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m
 <script defer src="js/app.js"></script>
 <script src="sync-config.js"></script>
 <script type="module" src="sync.js"></script>
+<script>if(/[?&]hud\b/.test(location.search))document.head.appendChild(Object.assign(document.createElement("script"),{src:"js/hud.js"}))</script>
 </head>
 <body>
 <div class="wrap">
