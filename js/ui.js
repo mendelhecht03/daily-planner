@@ -293,5 +293,5 @@ function toast(msg,{undo=null,ms}={}){
 }
 function hideToast(){document.getElementById("toast").classList.remove("is-on")}
 
-DP.ui={icon,openSheet,closeSheet,menu,confirm:confirmSheet,pick,ask,time,toast,hideToast,roving};
+DP.ui={icon,sheet:tempSheet,openSheet,closeSheet,menu,confirm:confirmSheet,pick,ask,time,toast,hideToast,roving};
 })();
