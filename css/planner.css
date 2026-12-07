@@ -53,8 +53,8 @@ main{position:relative;left:0}
 /* blocks run edge to edge, full height, with a thin line of the page colour at each block's left edge between neighbours */
 .rs{position:absolute;top:0;bottom:0;min-width:2px;padding:0;border:0;border-radius:0;cursor:pointer;background:var(--rs);
   box-shadow:inset 1.5px 0 0 var(--c-bg);transition:background var(--m-base),opacity var(--m-base)}
-/* one look in both views: a planned block is the softened colour (My day and Routine alike); done is solid */
-.rs:not(.is-done):not(.is-skip){background:color-mix(in srgb,var(--rs) 55%,var(--c-bg))}
+/* one look in both views: a planned block is its category colour, only lightly softened so it stays rich and clear (My day and Routine alike); done is the solid green */
+.rs:not(.is-done):not(.is-skip){background:color-mix(in srgb,var(--rs) 86%,var(--c-bg))}
 .rs.is-done{background:var(--c-accent)}
 .rs.is-skip{background:var(--c-bg) repeating-linear-gradient(135deg,transparent 0 calc(3*var(--u)),var(--c-line-2) calc(3*var(--u)) calc(4*var(--u)));box-shadow:inset 1.5px 0 0 var(--c-bg),inset 0 0 0 1px var(--c-line-2)}
 .rs.is-ed::after{content:"";position:absolute;top:calc(6*var(--u));left:50%;width:calc(6*var(--u));height:calc(6*var(--u));margin-left:-3px;border-radius:50%;background:var(--c-ink);box-shadow:0 0 0 2px var(--c-bg)}
