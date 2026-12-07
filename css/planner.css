@@ -104,7 +104,8 @@ aside{display:grid;gap:var(--s-5)}
 .list{list-style:none;margin:0;padding:0}
 /* sizeRows() in app.js gives each block and open-time row a min-height from its duration, so the schedule reads
    like a calendar; a row still grows to show everything in it, and a longer block is never shorter than a shorter one */
-.row{--time:calc(56*var(--u));display:grid;grid-template-columns:var(--time) calc(3*var(--u)) minmax(0,1fr) minmax(var(--tap),max-content);column-gap:var(--s-3);align-items:start;position:relative}
+/* the time column grows with the text size (iPhone Larger Text), so "10:00" never runs into the bar */
+.row{--time:max(calc(56*var(--u)),calc(var(--t-xl) * 2.75));display:grid;grid-template-columns:var(--time) calc(3*var(--u)) minmax(0,1fr) minmax(var(--tap),max-content);column-gap:var(--s-3);align-items:start;position:relative}
 .list>li+li{border-top:1px solid var(--c-line)}
 .bl{padding:var(--s-3) 0}
 .tm{font:500 var(--t-xl)/1.1 var(--f-display);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;padding-top:1px}
@@ -368,7 +369,7 @@ body.is-placing #list>li.gap:not(.past) .gap__plus{display:none}
   .grid:has(#pK[hidden]) aside{display:none}
 }
 @media (max-width:380px){
-  .row{--time:calc(48*var(--u));column-gap:var(--s-2)}
+  .row{--time:max(calc(48*var(--u)),calc(var(--t-lg) * 2.75));column-gap:var(--s-2)}
   .tm{font-size:var(--t-lg)}
   .seg>button{padding:0 var(--s-3)}
 }
