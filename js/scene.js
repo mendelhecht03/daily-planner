@@ -131,12 +131,13 @@ function paint(force){
   const {x:ox,y:oy}=arc(u,W,H);
   const H2=H+F,hz=H*.6,lowSun=isSun?Math.max(0,1-Math.sin(Math.PI*u)*2.2):0; // lowSun: 1 at sunrise and sunset, 0 by mid-morning
   // Land: six layers, far to near. The far ones take on the sky's horizon colour (air between you and them), and each
-  // fades a little toward the horizon colour at its foot, like mist lying in the valleys.
+  // fades a little toward the horizon colour at its foot, like mist lying in the valleys. At night there is less of both,
+  // so the land reads as dark silhouettes against the sky.
   const N=6,bases=[.54,.62,.7,.79,.89,1],amps=kind==="peaks"?[78,64,52,42,34,28]:kind==="dunes"?[40,38,36,34,32,30]:[52,46,40,34,30,26];
   let land="",grads="";
   for(let i=0;i<N;i++){const dep=i/(N-1),base=H*bases[i],amp=amps[i]*Math.min(1.25,Math.max(.7,H/230));
     const {pts,key}=ridgePts(kind,W,base,amp,i);
-    const c=mix(mix(p.far,p.near,Math.pow(dep,1.15)),p.hor,.2*(1-dep)*(1-dep)),foot=mix(c,p.hor,.18*(1-dep)+.03);
+    const fog=1-.55*p.st,c=mix(mix(p.far,p.near,Math.pow(dep,1.15-.45*p.st)),p.hor,.2*fog*(1-dep)*(1-dep)),foot=mix(c,p.hor,(.18*(1-dep)+.03)*fog);
     grads+=`<linearGradient id="scnL${i}" gradientUnits="userSpaceOnUse" x1="0" y1="${P(base-amp)}" x2="0" y2="${P(base+amp*.6)}"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${foot}"/></linearGradient>`;
     let lay=`<path d="${line(pts)} L${W+80} ${P(H2+40)} L-80 ${P(H2+40)}Z" fill="url(#scnL${i})"/>`;
     // peaks: the face of each summit turned away from the sun sits in shade, and the far summits catch a little snow
