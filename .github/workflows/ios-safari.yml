@@ -3,10 +3,8 @@ name: iPhone Safari check
 # Runs the planner in real iOS Safari on Apple's iPhone Simulator and saves
 # screenshots, a video and a step-by-step report as a downloadable artifact.
 # Free on public repos. Steps live in tests/ios/steps.json.
+# Turned off on pushes (Dec 7): it only runs when started by hand from the Actions tab ("Run workflow").
 on:
-  push:
-    branches: ['claude/**']
-    paths: ['index.html', 'css/**', 'js/**', 'sync*.js', 'tests/ios/**', '.github/workflows/ios-safari.yml']
   workflow_dispatch:
     inputs:
       url:

@@ -353,7 +353,7 @@ body.is-placing #list>li.gap:not(.past) .gap__plus{display:none}
 
 /* Desktop (a mouse, 861px and up): the day, with To-do in a sidebar on its right, nothing else. Progress shows as the
    percentage under the ribbon instead of a panel, and the hours panel stays on phones. Routine has no to-dos, so
-   the day sits on its own in the middle. */
+   the day takes the full width, lined up with the header and ribbon. */
 @media (min-width:861px) and (pointer:fine){
   .strip__pct{display:inline}
   #pP,#pB{display:none}
@@ -364,9 +364,8 @@ body.is-placing #list>li.gap:not(.past) .gap__plus{display:none}
   /* To-do is a full-height sidebar docked to the window's right edge (see "to-do sidebar" below); the day has the rest */
   .grid{grid-template-columns:minmax(0,1fr)}
   .grid .sched{grid-column:1;grid-row:1}
-  .grid:has(#pK[hidden]){grid-template-columns:minmax(0,calc(960*var(--u)));justify-content:center}
+  /* Routine (no to-do sidebar): the day spans the same width as the header and ribbon above it */
   .grid:has(#pK[hidden]) aside{display:none}
-  .grid:has(#pK[hidden]) .sched{grid-column:1}
 }
 @media (max-width:380px){
   .row{--time:calc(48*var(--u));column-gap:var(--s-2)}
@@ -710,6 +709,7 @@ body.is-placing #list>li.gap:not(.past) .gap__plus{display:none}
 .wdays>button.j-l,.dpick>button.j-l{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:calc(-4*var(--u))}
 .wdays>button.j-l{box-shadow:-1px 0 0 color-mix(in srgb,var(--c-on-brand,#fff) 35%,var(--c-brand))}
 .sheet.is-anchored:has(.dpick){max-width:none}
+.sheet.is-anchored:has(.dpick) .sheet__hd{padding:var(--s-3) var(--s-4) 0}
 .dpick{display:flex;gap:calc(2*var(--u));padding:0 var(--s-4);margin-top:var(--s-3)}
 .dpick>button{position:relative;flex:1 1 0;min-width:calc(44*var(--u));height:calc(40*var(--u));padding:0;border:0;border-radius:var(--r-pill);background:var(--c-surface);
   color:var(--c-ink-2);font:inherit;font-size:var(--t-sm);font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}

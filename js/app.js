@@ -380,7 +380,7 @@ function openEd(id,gap){
     tv.s=Math.max(0,s0);tv.e=Math.min(tv.s+30,1440)}
   const when=cur===today?"today":"on "+dayName(cur);
   $("dH").textContent=b?(t?"Change this block":"Change a routine block"):(t?"Add a block":"Add to your routine");
-  $("dS").textContent=b?`${fmt(b.s)} to ${fmt(b.e)}${t?", "+when:""}`:t?`Just for ${when}, unless you switch on the option below`:"Every day you haven't changed";
+  $("dS").textContent=b?`${fmt(b.s)} to ${fmt(b.e)}${t?", "+when:""}`:t?`Just for ${cur===today?"today":dayName(cur)}, unless you switch on the option below`:"Every day you haven't changed";
   $("fA").value=b?b.a:gap&&gap.a||"";$("fN").value=b?b.n||"":gap&&gap.n||"";ed.ev=!b&&gap&&gap.ev||"";$("fA").removeAttribute("aria-invalid");
   ed.c=b?b.c:gap&&gap.c||DEF;paintCat();
   // Picked from the Add menu: an empty Activity takes the category's name, so one more tap on Add is enough.
