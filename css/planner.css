@@ -170,6 +170,7 @@ aside{display:grid;gap:var(--s-5)}
 /* commute blocks: how, from where, and a warning when the trip no longer fits */
 /* its own line under the time: the walking/driving icon, then the route, wrapping like a sentence */
 .meta.cmt{display:block}
+.cmt.bl__pl .i{color:var(--c-ink-2)}
 .cmt .i{display:inline-block;--icon:calc(15*var(--u));color:var(--c-commute);vertical-align:-3px;margin-right:calc(5*var(--u))}
 /* commute fields, place search and travel mode, in the block editor */
 .seg--type{display:flex;width:100%}
@@ -749,7 +750,10 @@ body.is-placing #list>li.gap:not(.past) .gap__plus{display:none}
 .mc:focus-visible{outline:2px solid var(--c-focus);outline-offset:1px;z-index:3}
 
 /* ---------- Quick add (phones): one sentence, every underlined word a button ---------- */
-.qa .sheet__in{gap:var(--s-4);padding-top:var(--s-2)}
+/* The sheet keeps one height while it's open: the row of choices always keeps its space and the note line holds two
+   lines, so tapping a word doesn't make the sheet jump. Add stays at the bottom. */
+.qa .sheet__in{display:flex;flex-direction:column;gap:var(--s-4);padding-top:var(--s-2);min-height:min(calc(400*var(--u)),calc(var(--vvh,100dvh) - calc(140*var(--u))))}
+.qa .qa__ft{margin-top:auto}
 .qa__tabs{display:flex;gap:var(--s-5)}
 .qa__tabs>button{border:0;background:none;padding:var(--s-1) 0;font:inherit;font-size:var(--t-md);font-weight:500;color:var(--c-ink-3);cursor:pointer;border-bottom:2px solid transparent}
 .qa__tabs>button[aria-pressed=true]{color:var(--c-ink);border-color:var(--c-ink)}
@@ -769,21 +773,21 @@ body.is-placing #list>li.gap:not(.past) .gap__plus{display:none}
 /* one row of plain choices under the sentence; it scrolls sideways */
 .qa__tray{display:flex;gap:var(--s-1);overflow-x:auto;scrollbar-width:none;margin:calc(-1 * var(--s-2)) calc(-1 * var(--s-5)) 0;padding:0 var(--s-5)}
 .qa__tray::-webkit-scrollbar{display:none}
-.qa__tray[hidden]{display:none}
+.qa__tray[hidden]{display:flex;visibility:hidden;min-height:var(--tap)}
 .qa__o{flex:none;display:inline-flex;align-items:baseline;gap:calc(5*var(--u));min-height:var(--tap);padding:0 calc(12*var(--u));border:0;border-radius:var(--r-pill);background:none;
   font:inherit;font-size:var(--t-lg);color:var(--c-ink-2);white-space:nowrap;cursor:pointer;align-items:center}
 .qa__o small{font-size:var(--t-xs);color:var(--c-ink-3)}
 .qa__o .dot{width:calc(9*var(--u));height:calc(9*var(--u));border-radius:50%;flex:none}
 .qa__o[aria-pressed=true]{background:var(--c-surface);color:var(--c-ink);font-weight:600}
-.qa__tx{margin:0;font-size:var(--t-sm);color:var(--c-ink-2);min-height:1em}
-.qa__tx:empty{display:none}
+.qa__tx{margin:calc(-1 * var(--s-2)) 0 0;font-size:var(--t-sm);line-height:1.4;color:var(--c-ink-2);min-height:2.8em}
 .qa__lnk{border:0;background:none;padding:0;font:inherit;color:var(--c-brand);font-weight:600;cursor:pointer}
 .qa__ft{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2)}
 .qa__more{border:0;background:none;padding:var(--s-2) 0;font:inherit;font-size:var(--t-md);color:var(--c-ink-2);cursor:pointer}
 .qa__go{min-width:calc(88*var(--u));height:calc(48*var(--u));border:0;border-radius:var(--r-pill);background:var(--c-ink);color:var(--c-on-ink);font:inherit;font-weight:600;font-size:var(--t-base);cursor:pointer}
 .qa__go:active,.qa__o:active{transform:scale(.97)}
 /* resizing a block: a dashed outline and a grab handle on its bottom edge */
-#list li.is-sizing{outline:2px dashed var(--c-brand);outline-offset:-2px;border-radius:var(--r-md);z-index:2}
+/* resizing: only the handle shows (no outline round the block) */
+#list li.is-sizing{z-index:2}
 .sz{position:absolute;left:50%;bottom:calc(-1 * var(--s-3));z-index:3;width:calc(64*var(--u));height:calc(28*var(--u));margin-left:calc(-32*var(--u));border:0;background:none;cursor:ns-resize;touch-action:none;padding:0}
 .sz::before{content:"";position:absolute;left:50%;top:50%;width:calc(40*var(--u));height:calc(6*var(--u));margin:calc(-3*var(--u)) 0 0 calc(-20*var(--u));border-radius:var(--r-pill);background:var(--c-brand);box-shadow:0 0 0 3px var(--c-bg)}
 .sz__t{position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;font-size:var(--t-sm);font-weight:600;color:var(--c-on-brand);background:var(--c-brand);border-radius:var(--r-pill);padding:2px 10px;margin-top:2px}

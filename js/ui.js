@@ -289,7 +289,7 @@ let tt=0;
 function toast(msg,{undo=null,ms}={}){
   const t=document.getElementById("toast"),b=t.querySelector(".toast__b");
   t.querySelector(".toast__t").textContent=msg;b.hidden=!undo;b.onclick=undo?()=>{hideToast();undo()}:null;
-  t.classList.add("is-on");clearTimeout(tt);tt=setTimeout(hideToast,ms||(undo?6000:2600));
+  t.classList.add("is-on");clearTimeout(tt);tt=setTimeout(hideToast,ms||(undo?8000:2600));
 }
 function hideToast(){document.getElementById("toast").classList.remove("is-on")}
 
