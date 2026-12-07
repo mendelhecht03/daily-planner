@@ -99,3 +99,19 @@ test("a to-do with a place keeps its travel inside the open time", () => {
   // an estimated to-do may run longer than its default
   assert.deepEqual(cleanOutput({ summary: "", picks: [{ task: "2", start: "13:00", end: "13:10", why: "" }] }, x).picks.map(p => [p.s, p.e]), [[780, 790]]);
 });
+
+test("planning tomorrow: up to 6 picks, and carried-over to-dos are marked", () => {
+  const tasks = Array.from({ length: 8 }, (_, i) => ({ id: String(i + 1), t: "Task " + (i + 1), len: 15, carry: i === 0 }));
+  const picks = tasks.map((t, i) => ({ task: t.id, start: `${13 + Math.floor(i / 2)}:${i % 2 ? "30" : "00"}`, end: `${13 + Math.floor(i / 2)}:${i % 2 ? "45" : "15"}`, why: "" }));
+  // by default still at most 3
+  assert.equal(cleanOutput({ summary: "", picks }, cleanInput({ ...body, tasks })).picks.length, 3);
+  const x = cleanInput({ ...body, now: null, max: 6, tasks });
+  assert.equal(x.max, 6);
+  assert.equal(cleanOutput({ summary: "", picks }, x).picks.length, 6);
+  // asking for more than 6 is capped
+  assert.equal(cleanInput({ ...body, max: 40, tasks }).max, 6);
+  const m = userMessage(x);
+  assert.match(m, /Pick at most 6 to-dos/);
+  assert.match(m, /- 1 \| Task 1 .*\| yes, do this day$/m);
+  assert.match(m, /- 2 \| Task 2 .*\| no$/m);
+});

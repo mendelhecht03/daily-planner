@@ -3,7 +3,7 @@
 //   POST /       "Build my routine": a summary of the person's calendar (event titles, weekdays and usual
 //                times, nothing else) in, a proposed routine to review out.
 //   POST /next   "What should I do?": one day's blocks and open time plus the open to-dos (titles, lengths,
-//                due dates) in, up to 3 to-dos with times to put them in out.
+//                due dates) in, up to 3 to-dos (6 when planning tomorrow) with times to put them in out.
 //
 // Who can use it: only the planner's own site, only people signed in to the planner (it checks their
 // Firebase sign-in token), optionally only the addresses in ALLOWED_EMAILS, and at most DAILY_LIMIT

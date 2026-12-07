@@ -156,6 +156,16 @@ Check it with `https://planner-ai.YOUR-NAME.workers.dev/health`, which should sa
 
 **Tests**: `cd ai-proxy && npm test` runs the Worker with Google's sign-in keys and Claude's API faked (no key needed): sign-in checks, the daily limits, that only the summary fields reach Claude, and the clean-up of Claude's answer (for What should I do?, that picks stay inside the open time).
 
+## Plan tomorrow
+
+**Plan tomorrow** (in the ⋯ menu, and a card under Lights out from 6 PM, or 3 hours before lights out if that's earlier) walks through the evening in one sheet:
+
+1. **Wrap up today**: to-dos that had a time and didn't get done (earlier today, or on an earlier day). Pick **Tomorrow**, **To-do list** (back on the list without a time), **Done** or **Drop** for each. Nothing changes until **Next**, and then it's one Undo. A task app's to-dos can't be dropped from here.
+2. **Tomorrow at a glance**: the planner switches to tomorrow, and the sheet shows the first thing on it, its blocks and calendar events on a strip, how much open time is left and lights out, plus a note for Claude.
+3. **Fill open time**: Claude picks up to 6 open to-dos for tomorrow's open time (the ones moved from today first), through the same server call as What should I do?. Untick any, then **Add N to tomorrow**. Without the AI helper, the to-dos moved to tomorrow go into its first open times instead.
+
+Using the card, or **Not tonight**, hides it until the next evening (per device). Calendar events now count as busy time for What should I do? too.
+
 ## To-do and task apps
 
 The **To-do** panel is a full-height sidebar on the right edge of the window on a computer, and can be minimized to a slim rail (it stays in view while you scroll the day) and lists things to do some time, from the planner's own list and from any task app you connect.
@@ -198,6 +208,7 @@ Then tap the link button on the To-do panel and **Connect Google Tasks**. As wit
 - `js/ai.js`: Build my routine with AI: the calendar summary, the sheet and the review. `ai-config.js` holds the Worker's address; `ai-proxy/` is the Worker.
 - `js/trip.js`: Plan a trip: the slot finder (`DP.trip.plan`) and the trip sheet.
 - `js/tasks.js`: task apps for the To-do panel (Google Tasks, and the plug-in point for others).
+- `js/plan.js`: Plan tomorrow: the evening card's timing and the three-step sheet. `app.js` gives it the leftovers, tomorrow's day and the placing.
 - `js/commute.js`: places and travel times (Google Places search, Routes travel time, the device cache, and the legs of a day). `maps-config.js` holds the key.
 - `js/ui.js`: component behaviour, with keyboard and screen-reader support: bottom sheets (a centred dialog on wide screens), action menus, a picker that replaces `<select>`, a time wheel that replaces `<input type=time>`, a confirm sheet and the toast.
 - `js/app.js`: state, rendering and events. It sets `window.planner` (`store`, `state()`, `replace()`, `ui`, `closeMenu()`) for the sync layer.

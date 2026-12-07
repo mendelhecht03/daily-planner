@@ -286,5 +286,5 @@ function offer(st){
 }
 const dismiss=()=>{try{localStorage.setItem(HINT,"dismissed")}catch(e){}};
 
-DP.ai={init(h){host=h},open,next,offer,dismiss,get on(){return !!URL_},set layout(v){LAYOUT=v}};
+DP.ai={init(h){host=h},open,next,ask,offer,dismiss,get on(){return !!URL_},set layout(v){LAYOUT=v}};
 })();
