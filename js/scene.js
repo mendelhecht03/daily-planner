@@ -76,9 +76,11 @@ function paint(force){
   if(!hd)return;
   const dark=root.getAttribute("data-theme")==="dark",t=dayT(),p=colours(kind,t,dark);
   // H is where the header ends; the scene runs on for F more pixels, where it fades into the page (see .scene in planner.css)
-  const W=Math.round(document.documentElement.clientWidth),H=Math.round(hd.getBoundingClientRect().bottom+window.scrollY+4),F=Math.round(Math.min(72,Math.max(48,H*.12)));
+  // W is the scene's own width: on a computer the To-do sidebar takes the right edge, so it can be narrower than the window
+  if(!el){el=document.createElement("div");el.className="scene";el.setAttribute("aria-hidden","true");document.body.prepend(el);
+    if(window.ResizeObserver)new ResizeObserver(()=>paint()).observe(el)}
+  const W=Math.round(el.getBoundingClientRect().width||document.documentElement.clientWidth),H=Math.round(hd.getBoundingClientRect().bottom+window.scrollY+4),F=Math.round(Math.min(72,Math.max(48,H*.12)));
   const key=[kind,dark,t.toFixed(3),new Date().getHours()*60+new Date().getMinutes(),W,H].join();if(!force&&key===lastKey)return;lastKey=key;
-  if(!el){el=document.createElement("div");el.className="scene";el.setAttribute("aria-hidden","true");document.body.prepend(el)}
   el.style.height=(H+F)+"px";el.style.setProperty("--scene-fade",F+"px");
   root.classList.toggle("scene-ink",!!p.ink);
   // The sky keeps the real time, a little like a clock face: the sun rises behind the land on the left at 6 AM, is
@@ -101,7 +103,7 @@ function set(kind){try{if(kind==="off")localStorage.removeItem(KEY);else localSt
   if(get()==="off"&&window.plannerTheme)window.plannerTheme.apply(); // puts the status bar colour back
   paint(true);document.dispatchEvent(new Event("planner-scene"))}
 
-// Repaint when the header changes size (fonts, rotation, the weekday chips), when light or dark changes, and each minute.
+// Repaint when the header or the scene itself changes size (the To-do sidebar opening or minimizing) (fonts, rotation, the weekday chips), when light or dark changes, and each minute.
 document.addEventListener("planner-theme",()=>paint(true));
 addEventListener("storage",ev=>{if(ev.key===KEY){paint(true);document.dispatchEvent(new Event("planner-scene"))}});
 addEventListener("DOMContentLoaded",()=>{
