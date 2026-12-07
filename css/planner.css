@@ -149,6 +149,9 @@ aside{display:grid;gap:var(--s-5)}
 .fold__b[aria-expanded=true] .i{transform:rotate(180deg)}
 @media (hover:hover){.fold__b:hover{color:var(--c-ink)}}
 .list.is-folded .past{display:none}
+/* blocks that have already ended, when "Earlier today" is open: faded so what's still ahead stands out */
+.list>li.past{opacity:.55;filter:saturate(.5)}
+@media (hover:hover){.list>li.past:hover{opacity:.85}}
 .list.is-folded .fold+li{border-top-color:var(--c-line)}
 
 /* open time between blocks */
