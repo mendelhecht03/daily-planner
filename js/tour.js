@@ -18,6 +18,8 @@ const forced=/[?&]tour\b/.test(location.search);
 const $=id=>document.getElementById(id);
 const desk=()=>matchMedia("(min-width:861px) and (pointer:fine)").matches;
 const reduced=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
+// Only something on screen can be pointed at: a block folded into "Earlier today" has no size.
+const vis=n=>{if(!n)return null;const r=n.getBoundingClientRect();return r.width>0&&r.height>0?n:null};
 const ICON='<svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>';
 
 /* ---------- is the routine still the sample? ---------- */
@@ -28,16 +30,18 @@ const isSample=st=>{if(!st||st.mine)return false;SEED=SEED||sig(DP.seed().base);
 /* ---------- steps ---------- */
 // Each step: what it points at (on phones and on desktop) and two sentences at most.
 const steps=()=>{const d=desk();return [
-  {at:()=>$("ribBox"),k:"Your day at a glance",
+  {at:()=>vis($("ribBox")),k:"Your day at a glance",
     t:"Each colour is a block in your day, by category. The line is now, and blocks fill in as you tick them off. For a landscape behind it, pick a Scene in the ⋯ menu."},
-  {at:()=>document.querySelector(".hd__bar .seg"),k:"My day and Routine",
+  {at:()=>vis(document.querySelector(".hd__bar .seg")),k:"My day and Routine",
     t:"Routine is the default day every new day starts from. My day is today's copy, so you can change today without touching the routine."},
-  {at:()=>document.querySelector("#list .bl.is-now")||document.querySelector("#list .bl"),k:"Change any block",
+  // the block that's on now; else the next one; after the last block (late evening) the "Earlier today" line holding them
+  {at:()=>vis(document.querySelector("#list .bl.is-now"))||[...document.querySelectorAll("#list .bl")].find(vis)||vis(document.querySelector("#list .fold")),k:"Change any block",
     t:d?"Click a block to change its time, category or place. Right-click for Skip or Delete, or drag its edge to resize."
-      :"Tap a block to change its time, category or place. Swipe it left to skip it, or press and hold for more."},
-  d?{at:()=>$("pK"),k:"To-dos find their time",
+      :"Tap a block to change its time, category or place. Swipe it left to skip it, or press and hold for more.",
+    tf:"Blocks that are over fold up here: open it to see them. Tap any block to change its time, category or place for just this day."},
+  d?{at:()=>vis($("pK")),k:"To-dos find their time",
     t:"Type a to-do here, then drag it onto open time in your day. New block (B) and Ctrl K add things from anywhere.",side:"left"}
-   :{at:()=>$("addB"),k:"Add anything with +",
+   :{at:()=>vis($("addB")),k:"Add anything with +",
     t:"Add a block, or a to-do to fit in later. Give a block a place and the planner adds the travel time around it."}
 ]};
 
@@ -50,7 +54,9 @@ function build(){
       <div class="tour__k" id="tourN"></div><h2 class="tour__h" id="tourH"></h2><p class="tour__t" id="tourT"></p>
       <div class="tour__ft" id="tourF"></div></div>`;
   document.body.append(el);document.documentElement.classList.add("is-touring");
-  el.addEventListener("click",onClick);document.addEventListener("keydown",onKey,true);
+  el.addEventListener("click",onClick);
+  // the page stays put underneath: no finger or wheel scrolling (on iPhone that also keeps Safari's toolbar still)
+  const stop=ev=>ev.preventDefault();el.addEventListener("touchmove",stop,{passive:false});el.addEventListener("wheel",stop,{passive:false});document.addEventListener("keydown",onKey,true);
   addEventListener("resize",place);addEventListener("scroll",place,{passive:true});
 }
 function close(done=true){
@@ -93,10 +99,10 @@ function show(n){
       </div><p class="tour__fine">See this again any time from ⋯ › Show me around.</p>`
       :`<div class="tour__acts"><button type="button" class="btn btn--primary" data-go="x">Done</button></div>`;
   }else{
-    const s=list[i];$("tourH").textContent=s.k;$("tourT").textContent=s.t;
+    const s=list[i],tg=s.at();$("tourH").textContent=s.k;$("tourT").textContent=tg&&s.tf&&tg.classList.contains("fold")?s.tf:s.t;
     $("tourF").innerHTML=`<div class="tour__dots" aria-hidden="true">${list.map((_,j)=>`<i class="${j===i?"on":""}"></i>`).join("")}</div>
       <div class="tour__nav">${i?`<button type="button" class="btn btn--ghost" data-go="back">Back</button>`:`<button type="button" class="btn btn--ghost" data-go="skip">Skip</button>`}<button type="button" class="btn btn--primary" data-go="next">Next</button></div>`;
-    const t=s.at();
+    const t=tg;
     if(t){const r=t.getBoundingClientRect(),fixed=getComputedStyle(t).position==="fixed";
       if(!fixed){ // bring it into view, clear of the card
         const want=desk()?Math.max(96,(innerHeight-r.height)/2-80):Math.max(72,Math.min(innerHeight*.18,innerHeight-r.height-320));
@@ -132,7 +138,7 @@ function choices(from){if(el)return;back=from;list=[];build();requestAnimationFr
 
 /* ---------- make it yours ---------- */
 function startFresh(){
-  window.planner.edit(st=>{st.base=[];delete st.bed;st.days={};st.mine=true},desk()?"Cleared. Start with New block, or press B.":"Cleared. Add your first block with +.",true);
+  window.planner.edit(st=>{st.base=[];delete st.bed;st.days={};st.mine=true},desk()?"Cleared. Start with New block, or press B.":"Cleared. Add your first block with +.",true,12000);
   close();
 }
 function keep(){window.planner.edit(st=>{st.mine=true},"It's yours now. Tap any block to change it.",false);close()}

@@ -1,19 +1,22 @@
 /* First-run tour and the "Sample routine" chip (js/tour.js). */
 
 /* the chip beside "Today": dashed, because the routine isn't yours yet */
-.smp{display:inline-flex;align-items:center;gap:var(--s-1);min-height:calc(24*var(--u));margin-left:var(--s-2);padding:0 calc(10*var(--u)) 0 var(--s-2);
-  border:1px dashed var(--c-line-2);border-radius:var(--r-pill);background:transparent;color:var(--c-ink-2);
-  font:600 var(--t-xs)/1 var(--f-sans);letter-spacing:.01em;text-transform:none;cursor:pointer;vertical-align:middle;
-  transition:background var(--m-fast) var(--ease),border-color var(--m-fast) var(--ease);position:relative}
-.smp::before{content:"";width:calc(6*var(--u));height:calc(6*var(--u));border-radius:50%;background:var(--c-warn)}
-.smp::after{content:"";position:absolute;inset:-10px -4px} /* a 44px tap target without a bigger chip */
-@media (hover:hover){.smp:hover{background:var(--c-surface);border-color:var(--c-ink-3)}}
-.smp:focus-visible{outline:2px solid var(--c-focus);outline-offset:2px}
+/* the chip beside "Today": dashed, because the routine isn't yours yet. The button is a full 44px tap target
+   (pulled back with negative margins so the header row keeps its height); the pill drawn inside is the small part. */
+.smp{display:inline-flex;align-items:center;min-height:var(--tap);margin:calc(-10*var(--u)) 0 calc(-10*var(--u)) var(--s-1);padding:0 var(--s-1);
+  border:0;background:transparent;color:var(--c-ink-2);font:600 var(--t-xs)/1 var(--f-sans);letter-spacing:.01em;text-transform:none;
+  cursor:pointer;vertical-align:middle;-webkit-tap-highlight-color:transparent;white-space:nowrap}
+.smp>span{display:inline-flex;align-items:center;gap:var(--s-1);min-height:calc(24*var(--u));padding:0 calc(10*var(--u)) 0 var(--s-2);
+  border:1px dashed var(--c-line-2);border-radius:var(--r-pill);transition:background var(--m-fast) var(--ease),border-color var(--m-fast) var(--ease)}
+.smp>span::before{content:"";width:calc(6*var(--u));height:calc(6*var(--u));border-radius:50%;background:var(--c-warn)}
+@media (hover:hover){.smp:hover>span{background:var(--c-surface);border-color:var(--c-ink-3)}}
+.smp:active>span{background:var(--c-surface-2)}
+.smp:focus-visible{outline:0}.smp:focus-visible>span{outline:2px solid var(--c-focus);outline-offset:2px}
 
 /* while the tour is on, the calendar card waits (the last step offers the same thing) */
 .is-touring #aiCard{display:none!important}
 
-.tour{position:fixed;inset:0;z-index:calc(var(--z-toast) + 5);opacity:0;transition:opacity var(--m-base) var(--ease)}
+.tour{position:fixed;inset:0;overscroll-behavior:none;touch-action:none;z-index:calc(var(--z-toast) + 5);opacity:0;transition:opacity var(--m-base) var(--ease)}
 .tour.is-in{opacity:1}.tour.is-out{opacity:0;pointer-events:none}
 .tour__scrim{position:absolute;inset:0} /* catches taps so the page underneath can't be changed mid-tour */
 .tour__spot{position:fixed;border-radius:var(--r-lg);pointer-events:none;

@@ -98,7 +98,8 @@ function draw(){
   const nCh=bs.filter(b=>b.ed).length+Object.values(d.ov).filter(o=>o.hide).length;
   // the how-to line is for the first three days you use the planner; after that only changes are mentioned
   const howTo=!st.seen&&seenOn("hint",3);
-  $("hint").textContent=(st.seen||!howTo)&&t?(nCh?`${nCh} block${nCh>1?"s":""} changed from your routine.`:"")
+  $("hint").textContent=!bs.length?"" // nothing to tap or swipe yet
+    :(st.seen||!howTo)&&t?(nCh?`${nCh} block${nCh>1?"s":""} changed from your routine.`:"")
     :t?(nCh?`${nCh} block${nCh>1?"s":""} changed from your routine. A dot on the ribbon marks each one.`:matchMedia("(pointer:fine)").matches?"Tap a block to change it for this day only. Right-click for more, like Skip or Delete.":"Tap a block to change it for this day only. Swipe it left to skip it, or press and hold for more.")
     :!howTo?""
     :anyDays?`What a ${wdName(rw,"long")} starts from. Blocks with days on them only happen on those days.`
@@ -1688,7 +1689,7 @@ $("aiNo").onclick=()=>{AI.dismiss();$("aiCard").hidden=true};
 /* ---------- hooks for the sync layer ---------- */
 window.planner={store,state:()=>st,ui,closeMenu,
   // for js/tour.js: change the state as one undoable step, open Build my routine with AI, and go back to today in My day
-  edit(fn,msg,canUndo=true){push();fn(st);save();render();toast(msg,canUndo)},
+  edit(fn,msg,canUndo=true,ms){push();fn(st);save();render();ui.toast(msg,{undo:canUndo?undo:null,ms})},
   ai(back){$("aiCard").hidden=true;AI.open(back)},aiOn:AI.on,
   isToday:()=>isT()&&cur===today,home(){mode="t";go(today)},
   replace(s){const v=load(typeof s==="string"?s:JSON.stringify(s));if(!v)return false;st=v;save();if(!sheetOpen())render();return true}};
