@@ -115,7 +115,7 @@ async function fetchText(url,via){
   catch(e){
     if(!(e instanceof TypeError))throw e; // a real answer from the server, not a blocked read
     if(navigator.onLine===false)throw new Error("You're offline.");
-    if(!PROXY)throw new CorsError("This calendar's server doesn't let web pages read it directly. Set up the calendar proxy (see the README), or download the .ics file and import it.");
+    if(!PROXY)throw new CorsError("This calendar can't be read straight from a web page. Download its .ics file and import it instead.");
     return {text:await tryProxy(),via:"proxy"};
   }
 }
@@ -141,7 +141,7 @@ function gWhy(e){
     :c==="auth/user-mismatch"?"Pick the Google account you're signed in to the planner with."
     :c==="auth/unauthorized-domain"?"Google sign-in isn't allowed on this web address yet (Firebase > Authentication > Settings > Authorized domains)."
     :c==="auth/network-request-failed"?"You're offline. Try again once you're connected."
-    :c==="auth/internal-error"||c==="auth/admin-restricted-operation"||c==="auth/operation-not-allowed"?"Google turned down the calendar request. Check the Google Calendar setup in the README."
+    :c==="auth/internal-error"||c==="auth/admin-restricted-operation"||c==="auth/operation-not-allowed"?"Google Calendar isn't available right now. You can import an .ics file instead."
     :e&&e.message&&!c?e.message:"Couldn't connect Google Calendar.";
   return c?`${m} (${c.replace(/^auth\//,"")})`:m;
 }
@@ -349,7 +349,7 @@ function sheet(back){
       ${gOn()?`<button type="button" class="menu__item" data-a="google">${icon("google")}<span>Connect Google Calendar</span></button>`:""}
       ${DP.ai&&DP.ai.on?`<button type="button" class="menu__item" data-a="ai">${icon("spark")}<span>Build my routine from my calendars</span></button>`:""}
     </div>
-    <p class="cals__note">${PROXY?"Links are read through your calendar proxy, so private links stay between you and it.":"Some calendar links (Google, Outlook, iCloud) can't be read straight from a web page. Import the .ics file instead, or turn on the calendar proxy in the README."}</p></div>`;
+    <p class="cals__note">${PROXY?"Links are read through your calendar proxy, so private links stay between you and it.":"Some calendar links (Google, Outlook, iCloud) can't be read straight from a web page. Download the .ics file and import it instead."}</p></div>`;
   document.body.appendChild(d);
   const list=d.querySelector(".cals__list");
   const note=d.querySelector(".cals__note"),note0=note.textContent;
