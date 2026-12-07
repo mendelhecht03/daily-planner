@@ -1,7 +1,7 @@
 /* The planner: state, rendering and event wiring. Builds on DP (core.js) and DP.ui (ui.js). */
 (function(){
 "use strict";
-const {CATS,CATS0,DEF,HIDE,CAT_COLS,setCats,nextCatCol,CATS_ON,col,colB,pat,DAY0,DAY1,esc,fmt,short,fh,hhmm,todayK,plusDays,nowMin,dayName,relName,
+const {CATS,CATS0,DEF,HIDE,CAT_COLS,setCats,nextCatCol,CATS_ON,col,colB,DAY0,DAY1,esc,fmt,short,fh,hhmm,todayK,plusDays,nowMin,dayName,relName,
   blank,seed,normBed,routineBed,bedOf,eff,onDate,onWeekday,daysOf,setDays,shareDay,weekInfo,wdName,daysLabel,weekStart,parse,migrate,load,repairDay,isEmptyDay,makeOps,own,store,ui}=window.DP;
 const {icon}=ui,CM=window.DP.commute,CAL=window.DP.cal,AI=window.DP.ai;
 const $=id=>document.getElementById(id);
@@ -191,9 +191,9 @@ function draw(){
     // data-m (minutes) sets the row's height in sizeRows(), so a block's size on screen matches its share of the day.
     // A commute has none: it keeps a standard size, just tall enough for its route and travel time.
     evUntil(x=>x<=b.s);
-    // each category has its own bar pattern (commutes keep their own look)
+    // a category block gets a soft tint of its colour (commutes keep their own look)
     const cat=CATS_ON&&b.k!=="commute";
-    rows+=`<li class="row bl ${cls}" style="--rs:${colB(b)}"${cat?` data-pat="${pat(b.c)}"`:""}${b.k==="commute"?"":` data-m="${b.e-b.s}"`}>${tmHtml(b.s)}<div class="bar"></div>
+    rows+=`<li class="row bl ${cls}" style="--rs:${colB(b)}"${cat?" data-cat":""}${b.k==="commute"?"":` data-m="${b.e-b.s}"`}>${tmHtml(b.s)}<div class="bar"></div>
       <div class="body" data-id="${b.id}" data-fk="b-${b.id}" tabindex="0" role="button" aria-haspopup="dialog">
         <div class="ttl">${esc(b.a)}</div>
         <div class="meta"><span><span class="vh">${fmt(b.s)} </span>until ${fmt(b.e)} · ${fh(b.e-b.s)}<span class="catn">&nbsp;· <span>${esc(b.c)}</span></span></span>${tags}</div>${trips[b.id]?tripMeta(b,trips[b.id]):""}

@@ -7,23 +7,20 @@ const DP=window.DP=window.DP||{};
 /* ---------- categories and the starter routine ---------- */
 // Built-in categories: [name, colour token]. Your own categories (st.cats, a list of {n: name, col: "#hex"}) are
 // added after these by setCats(), so CATS always holds the full list. DEF is the category a new block starts in.
-// Each also has a bar pattern (solid, dash, dot, diag, rungs, gap), so the day reads at a glance.
-const CATS0=[["Work","--c-cat-work","solid"],["Study","--c-cat-study","rungs"],["Deep Work","--c-cat-deep","dash"],["Meetings & Admin","--c-cat-meet","solid"],
-  ["Health & Routine","--c-cat-health","dot"],["Personal & Rest","--c-cat-pers","diag"],["Buffer / Open","--c-cat-buf","gap"]];
+const CATS0=[["Work","--c-cat-work"],["Study","--c-cat-study"],["Deep Work","--c-cat-deep"],["Meetings & Admin","--c-cat-meet"],
+  ["Health & Routine","--c-cat-health"],["Personal & Rest","--c-cat-pers"],["Buffer / Open","--c-cat-buf"]];
 const CATS=CATS0.slice(),DEF="Buffer / Open";
 // x (st.catx) changes the built-in ones: {col: {name: "#hex"}, hide: [names]}. A hidden category stays in CATS, so
 // blocks already in it keep their colour; HIDE just keeps it out of the lists you pick from.
 const HIDE=new Set();
-const setCats=(list,x)=>{CATS.length=0;CATS0.forEach(([n,v,p])=>CATS.push([n,(x&&x.col&&x.col[n])||v,p]));
-  (list||[]).forEach(c=>{if(c&&c.n&&!CATS.some(y=>y[0]===c.n))CATS.push([c.n,c.col,"solid"])});
+const setCats=(list,x)=>{CATS.length=0;CATS0.forEach(([n,v])=>CATS.push([n,(x&&x.col&&x.col[n])||v]));
+  (list||[]).forEach(c=>{if(c&&c.n&&!CATS.some(y=>y[0]===c.n))CATS.push([c.n,c.col])});
   HIDE.clear();((x&&x.hide)||[]).forEach(n=>{if(n!==DEF)HIDE.add(n)})};
 // Colours handed out to new categories, in turn, skipping ones already in use.
 const CAT_COLS=["#c2255c","#2f9e44","#1c7ed6","#f08c00","#0c8599","#862e9c","#e03131","#66a80f","#5c7cfa","#a0522d"];
 const nextCatCol=list=>CAT_COLS.find(c=>!(list||[]).some(x=>x.col===c))||CAT_COLS[(list||[]).length%CAT_COLS.length];
 const CATS_ON=true;
 const col=c=>{if(!CATS_ON)return "var(--c-block)";const v=(CATS.find(x=>x[0]===c)||CATS.find(x=>x[0]===DEF))[1];return v.startsWith("--")?`var(${v})`:v};
-// A category's bar pattern. A removed category (blocks can still be in one) gets a solid bar.
-const pat=c=>{const x=CATS.find(y=>y[0]===c);return x?x[2]:"solid"};
 // A block's colour: commutes always have their own, whatever the categories say.
 const colB=b=>b.k==="commute"?"var(--c-commute)":col(b.c);
 const R=[["Morning Routine & Hydration",2,"No screens for first 20 mins"],["Exercise / Workout",2],["Shower & Breakfast",2],["Commute / Morning Prep",4],["Email & Daily Planning",1,"Review top 3 priorities"],["Deep Work Block 1",0,"Focus on #1 priority"],["Deep Work Block 1",0],["Deep Work Block 1",0],["Deep Work Block 1",0],["Short Break / Stretch",4],["Team Standup & Syncs",1],["Team Standup & Syncs",1],["Lunch & Walk",2,"Step away from desk"],["Lunch & Walk",2],["Meetings & Collaboration",1],["Meetings & Collaboration",1],["Deep Work Block 2",0],["Deep Work Block 2",0],["Deep Work Block 2",0],["Buffer & Admin Catch-up",4],["Admin, Inbox Zero & Wrap-up",1],["Admin, Inbox Zero & Wrap-up",1],["Shutdown & Tomorrow Prep",1],["Evening Walk / Decompress",2],["Dinner",2],["Dinner",2],["Personal & Family Time",3],["Personal & Family Time",3],["Personal & Family Time",3],["Reading / Leisure",3],["Wind-Down Routine",2],["Screen-Free / Prep for Sleep",3]];
@@ -272,6 +269,6 @@ const store={
   keys:{state:LS,undo:LSH,legacy:LS1}
 };
 
-Object.assign(DP,{CATS,CATS0,DEF,HIDE,CAT_COLS,setCats,nextCatCol,CATS_ON,col,colB,pat,DAY0,DAY1,F,esc,fmt,short,fh,hhmm,toMin,key,parse,todayK,plusDays,nowMin,dayName,relName,
+Object.assign(DP,{CATS,CATS0,DEF,HIDE,CAT_COLS,setCats,nextCatCol,CATS_ON,col,colB,DAY0,DAY1,F,esc,fmt,short,fh,hhmm,toMin,key,parse,todayK,plusDays,nowMin,dayName,relName,
   blank,blankPri,seed,normBed,routineBed,bedOf,eff,onDate,onWeekday,daysOf,setDays,shareDay,weekInfo,wdName,daysLabel,weekStart,migrate,load,repairDay,isEmptyDay,makeOps,own,store});
 })();
