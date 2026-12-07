@@ -182,6 +182,22 @@ if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m
   <button type="button" class="btn btn--block addb addm__x is-mini" id="addMX" aria-label="Close"></button>
 </dialog>
 
+<!-- Phones: the round + opens this quick add, written as one sentence: "Gym at 7:30 PM for 30 min at Home, Health."
+     Every underlined word is a button; tapping one opens a single row of choices under the sentence. (js/app.js quickAdd) -->
+<dialog class="sheet qa" id="qa" aria-labelledby="qaH">
+  <form class="sheet__in" id="qaF" novalidate autocomplete="off" tabindex="-1">
+    <div class="sheet__grab" aria-hidden="true"></div>
+    <h2 class="vh" id="qaH">Add</h2>
+    <div class="qa__tabs" id="qaK" role="group" aria-label="Add it as"><button type="button" data-k="block" aria-pressed="true">Block</button><button type="button" data-k="todo" aria-pressed="false">To-do</button></div>
+    <p class="qa__s" id="qaS"><span class="qa__nm"><span class="qa__sz" id="qaSz" aria-hidden="true"></span><input class="qa__i" id="qaI" type="text" maxlength="120" enterkeyhint="done" placeholder="Gym" aria-label="What is it?"></span><span id="qaW"></span></p>
+    <div class="qa__tray" id="qaTr" role="group" hidden></div>
+    <p class="qa__tx" id="qaTx" aria-live="polite"></p>
+    <div class="qa__ft"><button type="button" class="qa__more" id="qaM"></button><button type="submit" class="qa__go" id="qaGo" aria-label="Add">Add</button></div>
+  </form>
+</dialog>
+<!-- Phones: while the block that's on now is off screen, this brings it back -->
+<button type="button" class="nowb" id="nowB" hidden></button>
+
 <div class="toast" id="toast" role="status" aria-live="polite"><span class="toast__t"></span><button type="button" class="toast__b" hidden>Undo</button></div>
 </body>
 </html>
