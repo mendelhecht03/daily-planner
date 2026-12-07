@@ -15,6 +15,10 @@ if(!st){let old=null;try{old=JSON.parse(store.get(LS1))}catch(e){}
 let mode="t",cur=todayK(),today=cur,hist=[],earlier=false;
 // The weekday the Routine view shows (0 Sunday to 6 Saturday). Switching to Routine starts on the day you were looking at.
 let rw=parse(cur).getDay(),drawnMode=mode;
+// The weekdays Routine shows side by side: a run of days next to each other in the week (drag across them in the
+// picker). One day is the usual view; two or more show as columns (drawMulti).
+let rsel=[rw];
+const multi=()=>!isT()&&rsel.length>1;
 const save=()=>{for(const k in st.days)if(isEmptyDay(st.days[k]))delete st.days[k];try{store.set(LS,JSON.stringify(st))}catch(e){}};
 save();
 // Undo history is kept in storage too, so a reload or the phone closing the app doesn't make a reset permanent.
@@ -64,15 +68,19 @@ function draw(){
   const tb=t?todoBlocks():new Map(),isTask=b=>!!b.tk||tb.has(b.id);
   // header
   $("mT").setAttribute("aria-pressed",t);$("mD").setAttribute("aria-pressed",!t);
-  $("step").classList.toggle("is-off",!t);
+  $("step").classList.toggle("is-off",false);
+  $("prev").setAttribute("aria-label",t?"Previous day":"Previous weekday");$("next").setAttribute("aria-label",t?"Next day":"Next weekday");
   $("cmdB").hidden=!t;$("newB").lastChild&&($("newB").lastChild.textContent=t?"New block":"Add to routine");
   $("pP").hidden=!t;
   document.querySelector(".grid").classList.toggle("is-solo",!t&&!CATS_ON);
   $("tdy").hidden=!t||cur===today;
   $("rel").textContent=t?relName(cur,today):"Routine";
-  if(!t&&drawnMode==="t")rw=parse(cur).getDay();drawnMode=mode;
+  if(!t&&drawnMode==="t"){rw=parse(cur).getDay();rsel=[rw]}drawnMode=mode;
+  if(rsel.length<2||!rsel.includes(rw))rsel=[rw];
   const anyDays=st.base.some(b=>b.dw||b.wk);
-  $("h").textContent=t?dayName(cur):anyDays?`${wdName(rw,"long")}s`:"Your default day";
+  // Routine: the title is the weekday picker (a tap opens it, the arrows beside it step through the week)
+  if(t)$("h").textContent=dayName(cur);
+  else $("h").innerHTML=`<button type="button" class="hd__pick" id="hPick" data-fk="hpick" aria-haspopup="dialog" aria-label="${esc(selName())}. Pick the days to show"><span>${esc(rsel.length>1||anyDays?selName():"Your default day")}</span>${icon("chevD")}</button>`;
   $("wdays").hidden=t;
   // My day: the week around the day shown, to jump straight to any day in it
   $("wk").hidden=!t;
@@ -80,7 +88,7 @@ function draw(){
     $("wk").innerHTML=Array.from({length:7},(_,i)=>{const k=plusDays(ws,i),dt=parse(k),w=dt.getDay();
       return `<button type="button" data-k="${k}" data-fk="wk-${i}" aria-pressed="${k===cur}" class="${k===today?"is-today":""}" aria-label="${dayName(k)}${k===today?", today":""}"><small>${wdName(w).slice(0,2)}</small><b>${dt.getDate()}</b></button>`}).join("")}
   if(!t){const tw=parse(today).getDay();
-    $("wdays").innerHTML=weekInfo.order.map(w=>`<button type="button" data-w="${w}" data-fk="wd-${w}" aria-pressed="${w===rw}" class="${w===tw?"is-today":""}" aria-label="${wdName(w,"long")}${w===tw?", today":""}">${wdName(w)}</button>`).join("")}
+    $("wdays").innerHTML=dayBtns(tw)}
   $("rst").innerHTML=icon("reset")+`<span>${t?(cur===today?"Reset today":"Reset this day"):"Reset to starter routine"}</span>`;
   $("undoM").disabled=!hist.length;
   // the calendar card shows on today only, on at most three days; after that it lives in the menu (Build my routine with AI)
@@ -96,6 +104,8 @@ function draw(){
     :anyDays?`What a ${wdName(rw,"long")} starts from. Blocks with days on them only happen on those days.`
     :"The routine every new day starts from. To have a block only on some days, tap it and pick its days.";
 
+  $("list").hidden=multi();$("cols").hidden=!multi();document.querySelector(".grid").classList.toggle("is-multi",multi());
+  if(multi()){drawMulti();return}
   // ribbon: fitted to the planned blocks (see below), and today it always includes now
   // calendar events (My day only): ones already added as blocks show as those blocks instead
   const evs=t?CAL.eventsOn(st,cur):[],taken=new Set(bs.filter(b=>b.ev).map(b=>b.ev));
@@ -669,7 +679,7 @@ function blockMenu(id,anchor){
   items.push("sep",{label:`Delete${t?` from ${whenTxt()}`:" from routine"}`,icon:"trash",danger:true,run:()=>delBlock(id),noReturn:true});
   ui.menu({title:`${b.a} · ${fmt(b.s)}`,items,anchor,back});
 }
-const blockAt=t=>{const el=t.closest&&t.closest(".bl .body,.bl,.rs");if(!el)return null;return el.dataset.id||(el.querySelector(".body")||{}).dataset?.id||null};
+const blockAt=t=>{const el=t.closest&&t.closest(".bl .body,.bl,.rs,.mc");if(!el)return null;return el.dataset.id||(el.querySelector(".body")||{}).dataset?.id||null};
 function onCtx(ev){const id=blockAt(ev.target);if(!id)return;ev.preventDefault();
   let x=ev.clientX,y=ev.clientY;if(!x&&!y){const r=ev.target.getBoundingClientRect();x=r.left+20;y=r.bottom}
   blockMenu(id,lpFired?null:{x,y})}
@@ -684,7 +694,10 @@ const lpLift=()=>{if(lpHeld){lpHeld=false;suppressClick=performance.now()+400}};
 addEventListener("pointerup",lpLift,true);addEventListener("pointercancel",lpLift,true);
 addEventListener("click",ev=>{if(lpHeld||performance.now()<suppressClick){ev.preventDefault();ev.stopPropagation()}},true);
 const lpEnd=()=>{if(lp){clearTimeout(lp.t);lp=null}};
-["list","rib"].forEach(k=>{const el=$(k);
+// several days shown: a block's menu and editor work on the day it was picked from
+["cols","rib"].forEach(k=>$(k).addEventListener("pointerdown",ev=>{const x=multi()&&ev.target.closest("[data-w]");if(x)rw=+x.dataset.w},true));
+$("cols").addEventListener("click",ev=>{if(performance.now()<suppressClick)return;const c=ev.target.closest(".mc");if(c){rw=+c.dataset.w;openEd(c.dataset.id)}});
+["list","rib","cols"].forEach(k=>{const el=$(k);
   el.addEventListener("contextmenu",ev=>{if(lpFired){ev.preventDefault();return}onCtx(ev)});
   el.addEventListener("pointerdown",lpStart);el.addEventListener("pointerup",lpEnd);el.addEventListener("pointercancel",lpEnd);
   el.addEventListener("pointermove",ev=>{if(lp&&Math.hypot(ev.clientX-lp.x,ev.clientY-lp.y)>10)lpEnd()})});
@@ -1205,10 +1218,104 @@ async function setBed(){
   toast(!t?`Lights out at ${fmt(m)} every day`:both?`Lights out at ${fmt(m)}, here and in your routine`:`Lights out at ${fmt(m)} ${whenTxt()}`);
 }
 
+
+/* ---------- Routine: several weekdays side by side ---------- */
+const ordIx=w=>weekInfo.order.indexOf(w);
+const bySel=ws=>[...new Set(ws)].sort((a,b)=>ordIx(a)-ordIx(b));
+// "Mondays", "Mondays and Tuesdays", "Mondays to Fridays", "Every day", or a list when the days aren't next to each other
+function selName(){const n=rsel.length,sh=n>1&&narrowNow(),L=w=>sh?wdName(w):wdName(w,"long")+"s";
+  if(n===7)return"Every day";if(n===1)return L(rsel[0]);if(n===2)return`${L(rsel[0])} ${sh?"&":"and"} ${L(rsel[1])}`;
+  const run=rsel.every((w,i)=>!i||ordIx(w)===ordIx(rsel[i-1])+1);
+  return run?`${L(rsel[0])} to ${L(rsel[n-1])}`:rsel.map(w=>wdName(w)).join(", ")}
+// the day buttons, joined into one pill where picked days sit next to each other
+function dayBtns(tw){const o=weekInfo.order;
+  return o.map((w,i)=>{const on=rsel.includes(w),l=on&&i>0&&rsel.includes(o[i-1]),r=on&&i<6&&rsel.includes(o[i+1]);
+    return `<button type="button" data-w="${w}" data-fk="wd-${w}" aria-pressed="${on}" class="${w===tw?"is-today":""}${l?" j-l":""}${r?" j-r":""}" aria-label="${wdName(w,"long")}${w===tw?", today":""}">${wdName(w)}</button>`}).join("")}
+const setSel=ws=>{ws=bySel(ws);if(!ws.length||ws.join()===rsel.join())return;rsel=ws;rw=ws[0];render();paintPick()};
+// Press a day and drag across others to pick them all; a tap picks just that day. Shift-click (or Shift+Enter) adds a run.
+function wireDays(box){let a=null;
+  const at=ev=>{const el=document.elementFromPoint(ev.clientX,ev.clientY),b=el&&el.closest("[data-w]");return b&&box.contains(b)?+b.dataset.w:null};
+  const span=(x,y)=>{const o=weekInfo.order,i=ordIx(x),j=ordIx(y);return o.slice(Math.min(i,j),Math.max(i,j)+1)};
+  box.addEventListener("pointerdown",ev=>{const w=at(ev);if(w===null||ev.button)return;ev.preventDefault();
+    a=ev.shiftKey&&rsel.length?rsel[0]:w;box.setPointerCapture(ev.pointerId);setSel(span(a,w))});
+  box.addEventListener("pointermove",ev=>{if(a===null)return;const w=at(ev);if(w!==null)setSel(span(a,w))});
+  const up=()=>{if(a===null)return;a=null;const f=box.querySelector(`[data-w="${rsel[rsel.length-1]}"]`);f&&f.focus({preventScroll:true})};
+  box.addEventListener("pointerup",up);box.addEventListener("pointercancel",up);
+  // keyboard (and screen readers): click without a pointer
+  box.addEventListener("click",ev=>{const b=ev.target.closest("[data-w]");if(!b||ev.detail)return;const w=+b.dataset.w;
+    setSel(ev.shiftKey?span(rsel[0],w):[w])});
+}
+wireDays($("wdays"));
+// The picker that opens from the title: the week as one row to drag across, and quick picks
+let pickDlg=null;
+function paintPick(){if(!pickDlg||!pickDlg.open)return;const f=document.activeElement&&document.activeElement.dataset.w;
+  const row=pickDlg.querySelector(".dpick");row.innerHTML=dayBtns(parse(today).getDay());
+  if(f!==undefined){const n=row.querySelector(`[data-w="${f}"]`);n&&n.focus({preventScroll:true})}
+  pickDlg.querySelectorAll("[data-q]").forEach(b=>b.setAttribute("aria-pressed",String(bySel(QUICK[+b.dataset.q][1]()).join()===rsel.join())))}
+function openDays(){
+  const btn=$("hPick"),r=btn.getBoundingClientRect();
+  pickDlg=ui.sheet("Days to show",`<div class="sheet__hd"><div><h2 class="sheet__title">Days to show</h2><p class="sheet__sub">Drag across days to see them side by side.</p></div></div>
+    <div class="dpick" role="group" aria-label="Days"></div>
+    <div class="dpick__q">${QUICK.map((q,i)=>`<button type="button" class="btn btn--sm" data-q="${i}">${q[0]}</button>`).join("")}</div>`);
+  wireDays(pickDlg.querySelector(".dpick"));
+  pickDlg.addEventListener("click",ev=>{const q=ev.target.closest("[data-q]");if(q)setSel(QUICK[+q.dataset.q][1]())});
+  ui.openSheet(pickDlg,{anchor:{x:r.left,y:r.bottom+8},back:btn,focus:".dpick [aria-pressed=true]"});
+  paintPick();pickDlg.querySelector(".dpick [aria-pressed=true]")?.focus({preventScroll:true});
+}
+document.querySelector(".hd").addEventListener("click",ev=>{if(ev.target.closest("#hPick"))openDays()});
+// the arrows beside the title move the picked days along the week by one
+const stepW=dir=>{const o=weekInfo.order;rsel=bySel(rsel.map(w=>o[(ordIx(w)+dir+7)%7]));rw=rsel[0];render()};
+
+// Several days: the ribbon splits into one thin lane per day, and the schedule becomes a column per day on one time
+// scale. A block that's the same on days next to each other (the same routine block) is one card across them; blocks
+// that overlap on a day sit side by side in that day's column.
+function drawMulti(){
+  const days=rsel,n=days.length,bed=routineBed(st);
+  const per=days.map(w=>eff(st.base,null,false,onWeekday(w)));
+  const all=per.flat();
+  let lo=all.length?Math.floor(Math.min(...all.map(b=>b.s))/60)*60-60:DAY0,hi=all.length?Math.ceil(Math.max(...all.map(b=>b.e))/60)*60+60:DAY1;
+  if(hi-lo<RIB_MIN){const add=RIB_MIN-(hi-lo);lo-=Math.floor(add/120)*60;hi+=add-Math.floor(add/120)*60}
+  if(lo<0){hi-=lo;lo=0}if(hi>1440){lo=Math.max(0,lo-(hi-1440));hi=1440}
+  const span=hi-lo,pos=m=>(m-lo)/span*100;
+  document.querySelectorAll("#ribBox .nowm,#ribBox .nowp").forEach(x=>x.remove());
+  $("rib").innerHTML=per.map((bs,i)=>`<div class="rib__lane" style="top:${i/n*100}%;height:${100/n}%">${bs.map(b=>`<div class="rs" data-id="${b.id}" data-w="${days[i]}" style="left:${pos(b.s)}%;width:${(b.e-b.s)/span*100}%;--rs:${colB(b)}" title="${esc(wdName(days[i])+" · "+fmt(b.s)+" to "+fmt(b.e)+" · "+b.a)}"></div>`).join("")}</div>`).join("");
+  const narrow=$("rib").offsetWidth<560,stepH=60*Math.ceil(span/60/(narrow?5:8)),tk=[];
+  for(let x=lo;x<=hi;x+=stepH)tk.push(x);
+  if((hi-tk[tk.length-1])/span*$("rib").offsetWidth>=40)tk.push(hi);else tk[tk.length-1]=hi;
+  $("tk").innerHTML=tk.map(x=>`<span style="left:${pos(x)}%">${short(x)}</span>`).join("");
+  const ids=new Set(all.map(b=>b.id)),some=[...ids].filter(id=>!per.every(bs=>bs.some(b=>b.id===id))).length;
+  $("strip").innerHTML=`<span class="strip__now">${n} days side by side</span><span class="strip__pct">${some?`<b>${some}</b> block${some>1?"s":""} only on some of them`:"The same on every one"}</span>`;
+  $("hint").textContent="";
+  // lanes: within a day, blocks that overlap share the column's width
+  const lay=per.map(bs=>{const m=new Map();let grp=[],end=-1;
+    const flush=()=>{const lanes=[];grp.forEach(b=>{let i=lanes.findIndex(e=>e<=b.s);if(i<0){i=lanes.length;lanes.push(0)}lanes[i]=b.e;m.set(b.id,{li:i})});
+      grp.forEach(b=>m.get(b.id).ln=lanes.length);grp=[]};
+    bs.forEach(b=>{if(b.s>=end&&grp.length)flush();grp.push(b);end=Math.max(end,b.e)});flush();return m});
+  // one card per run of neighbouring columns that have the same block in the same lane
+  const cards=[];
+  [...ids].forEach(id=>{let run=null;
+    days.forEach((w,i)=>{const b=per[i].find(x=>x.id===id),l=b&&lay[i].get(id);
+      if(run&&l&&l.li===run.li&&l.ln===run.ln&&run.i1===i-1){run.i1=i;return}
+      if(run)cards.push(run);run=l?{b,i0:i,i1:i,li:l.li,ln:l.ln}:null});
+    if(run)cards.push(run)});
+  const u=U(),ppm=1.15*u,H=Math.round(span*ppm);
+  const hours=[];for(let x=Math.ceil(lo/60)*60;x<=hi;x+=60)hours.push(x);
+  const col=(i,frac=0)=>`calc(var(--ax) + (100% - var(--ax)) * ${(i+frac)/n})`;
+  $("cols").innerHTML=`<div class="mcols__hd" style="--n:${n}">${days.map(w=>`<div>${wdName(w)}</div>`).join("")}</div>
+    <div class="mcols__body" style="height:${H}px;--n:${n}">
+      ${hours.map(x=>`<div class="mcols__hr" style="top:${(x-lo)*ppm}px"><span>${short(x)}</span></div>`).join("")}
+      ${days.map((w,i)=>i?`<div class="mcols__vl" style="left:${col(i)}"></div>`:"").join("")}
+      ${bed>lo&&bed<hi?`<div class="mcols__bed" style="top:${(bed-lo)*ppm}px">${icon("moon")}<span>Lights out · ${fmt(bed)}</span></div>`:""}
+      ${cards.map(c=>{const b=c.b,top=(b.s-lo)*ppm,h=Math.max(14*u,(b.e-b.s)*ppm-2),cnt=c.i1-c.i0+1;
+        const lab=`${b.a}, ${fmt(b.s)} to ${fmt(b.e)}, ${cnt===n?"every day shown":days.slice(c.i0,c.i1+1).map(w=>wdName(w,"long")).join(", ")}`;
+        return `<button type="button" class="mc${h<30*u?" is-thin":""}${b.k==="commute"?" is-commute":""}" data-id="${b.id}" data-w="${days[c.i0]}" data-fk="mc-${b.id}-${c.i0}" style="--rs:${colB(b)};top:${top}px;height:${h}px;left:${col(c.i0,c.li/c.ln)};width:calc((100% - var(--ax)) * ${(cnt-1+1/c.ln)/n} - 4px)" aria-label="${esc(lab)}" title="${esc(lab)}"><b>${esc(b.a)}</b>${h>=40*u?`<span>${fmt(b.s)} – ${fmt(b.e)}</span>`:""}</button>`}).join("")}
+    </div>`;
+}
+
 /* ---------- navigation and menu ---------- */
 const go=k=>{cur=k;earlier=false;render()};
-$("prev").onclick=()=>go(plusDays(cur,-1));
-$("next").onclick=()=>go(plusDays(cur,1));
+$("prev").onclick=()=>isT()?go(plusDays(cur,-1)):stepW(-1);
+$("next").onclick=()=>isT()?go(plusDays(cur,1)):stepW(1);
 $("tdy").onclick=()=>go(today);
 $("wk").addEventListener("click",ev=>{const b=ev.target.closest("[data-k]");if(b&&b.dataset.k!==cur)go(b.dataset.k)});
 /* ---------- phones: Now button and the slim header ---------- */
@@ -1231,7 +1338,7 @@ $("mini").onclick=()=>scrollTo({top:0,behavior:reduced()?"auto":"smooth"});
 {let q=0;const both=()=>{q=0;paintNow();paintMini()};
   addEventListener("scroll",()=>{if(!q)q=requestAnimationFrame(both)},{passive:true});addEventListener("resize",both)}
 $("mT").onclick=()=>{mode="t";render()};
-$("wdays").addEventListener("click",ev=>{const b=ev.target.closest("[data-w]");if(!b)return;rw=+b.dataset.w;render()});$("mD").onclick=()=>{mode="d";render()};
+$("mD").onclick=()=>{mode="d";render()};
 /* ---------- swipe between My day and Routine ---------- */
 // The buttons read "My day | Routine", so swipe left (finger moves right to left) for Routine and right for My day.
 // The axis is decided after the first 10px: anything more vertical than sideways is left to the page scroll
