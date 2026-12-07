@@ -25,7 +25,7 @@
 
 **Built with** plain HTML, CSS and JavaScript (no framework, no build step), a service worker for offline use, Firebase for optional sync, and a Cloudflare Worker for the Claude API. It's deployed to GitHub Pages on every push.
 
-**Status:** in active development. Next up are first-run onboarding, a "Plan tomorrow" evening check-in, and phone polish. See [what's next](https://mendelhecht03.github.io/daily-planner/about/#next).
+**Status:** in active development. Merging soon: a first-run tour with a "Sample routine" label (replay it with [`?tour`](https://mendelhecht03.github.io/daily-planner/?tour)) and a "Plan tomorrow" evening check-in. Next up is phone polish. See [what's next](https://mendelhecht03.github.io/daily-planner/about/#next).
 
 ---
 
