@@ -182,28 +182,17 @@ if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m
   <button type="button" class="btn btn--block addb addm__x is-mini" id="addMX" aria-label="Close"></button>
 </dialog>
 
-<!-- Phones: the round + opens this quick add. Type a name, pick To-do or Block, and for a block tap a start,
-     a length, a category and where it is. "More details" carries it all into the full editor. (js/app.js quickAdd) -->
+<!-- Phones: the round + opens this quick add, written as one sentence: "Gym at 7:30 PM for 30 min at Home, Health."
+     Every underlined word is a button; tapping one opens a single row of choices under the sentence. (js/app.js quickAdd) -->
 <dialog class="sheet qa" id="qa" aria-labelledby="qaH">
   <form class="sheet__in" id="qaF" novalidate autocomplete="off" tabindex="-1">
     <div class="sheet__grab" aria-hidden="true"></div>
     <h2 class="vh" id="qaH">Add</h2>
-    <input class="input qa__i" id="qaI" type="text" maxlength="120" enterkeyhint="done" placeholder="What do you want to add?" aria-label="What do you want to add?">
-    <div class="seg qa__k" id="qaK" role="group" aria-label="Add it as"><button type="button" data-k="todo" aria-pressed="true">To-do</button><button type="button" data-k="block" aria-pressed="false">Block</button></div>
-    <div class="qa__blk" id="qaB" hidden>
-      <div class="qa__g"><span class="qa__l" id="qaSl">Starts</span><div class="qa__row" id="qaS" role="group" aria-labelledby="qaSl"></div></div>
-      <div class="qa__g"><span class="qa__l" id="qaLl">How long</span><div class="qa__row" id="qaL" role="group" aria-labelledby="qaLl"></div></div>
-      <div class="qa__g" id="qaCG"><span class="qa__l" id="qaCl">Category</span><div class="qa__row" id="qaC" role="group" aria-labelledby="qaCl"></div></div>
-      <!-- Where it happens. It starts where you'll already be; somewhere else adds the travel there (and back, for a round trip). -->
-      <div class="qa__g" id="qaPG" hidden><span class="qa__l" id="qaPl">Where</span><div class="qa__row" id="qaP" role="group" aria-labelledby="qaPl"></div>
-        <div class="qa__tr" id="qaT" hidden>
-          <div class="qa__row" id="qaTM" role="group" aria-label="Getting there"></div>
-          <p class="qa__tx" id="qaTx" aria-live="polite"></p>
-          <label class="switch qa__rt"><span id="qaRtT">Round trip</span><input type="checkbox" role="switch" id="qaRt"></label>
-        </div>
-      </div>
-    </div>
-    <div class="qa__ft"><button type="button" class="btn btn--ghost qa__more" id="qaM"></button><button type="submit" class="btn btn--primary" id="qaGo">Add</button></div>
+    <div class="qa__tabs" id="qaK" role="group" aria-label="Add it as"><button type="button" data-k="block" aria-pressed="true">Block</button><button type="button" data-k="todo" aria-pressed="false">To-do</button></div>
+    <p class="qa__s" id="qaS"><span class="qa__nm"><span class="qa__sz" id="qaSz" aria-hidden="true"></span><input class="qa__i" id="qaI" type="text" maxlength="120" enterkeyhint="done" placeholder="Gym" aria-label="What is it?"></span><span id="qaW"></span></p>
+    <div class="qa__tray" id="qaTr" role="group" hidden></div>
+    <p class="qa__tx" id="qaTx" aria-live="polite"></p>
+    <div class="qa__ft"><button type="button" class="qa__more" id="qaM"></button><button type="submit" class="qa__go" id="qaGo" aria-label="Add">Add</button></div>
   </form>
 </dialog>
 <!-- Phones: while the block that's on now is off screen, this brings it back -->
