@@ -1,8 +1,39 @@
 # Daily Planner
 
+**A planner that starts from your routine, not a blank page.** Your usual day is already laid out each morning; you only change what's different today. It works on a phone and a laptop, offline, with no account needed.
+
+**[Open the live app](https://mendelhecht03.github.io/daily-planner/)** · **[Read the case study](https://mendelhecht03.github.io/daily-planner/about/)** · On a phone, choose "Add to Home Screen" to install it.
+
+![The planner on a laptop at 10:40 AM: a hills landscape behind the header, the day ribbon with a now marker, the current block, and the To-do sidebar](about/media/hero-desktop-light.webp)
+
+## Highlights
+
+| | |
+|---|---|
+| <img src="about/media/quick-add.gif" width="260" alt="Quick add on a phone: type a title, tap the time and category words, Add"> | **Add things like writing a sentence.** On a phone, + opens *"Gym at 10:30 AM for 1 hour, Health & Routine."* Every underlined word is a control. On a laptop, Ctrl/Cmd+K understands "Call the bank 15m" and finds the first open time. |
+| <img src="about/media/phone-my-day.webp" width="260" alt="Phone view of My day"> | **My day vs. Routine.** The routine is the template every day starts from. Change a block for today only, or make it permanent with one switch. Finished blocks fold away, and the current one says how long is left. Everything can be undone, even after a reload. |
+
+**A sky that follows the clock.** An optional landscape behind the header goes from dawn to midday, sunset and a starry night. It's one SVG drawn from colour keyframes, with no images.
+
+![Time-lapse of the header scene from 5:30 AM to 10:45 PM](about/media/scene-timelapse.gif)
+
+**See the week at once.** In Routine, drag across the days to compare them side by side. Blocks that are the same on neighbouring days merge into one wide card.
+
+![Routine, Monday to Friday side by side](about/media/routine-week-desktop.webp)
+
+**Also inside:** to-dos you drag onto open time · commutes that work out their own length from Google Maps · Google Calendar, .ics links and Google Tasks · "Build my routine" and "What should I do?" with Claude · sync across devices with Firebase · an MCP server so Claude Desktop can edit your day · light and dark mode · installable PWA.
+
+**Built with** plain HTML, CSS and JavaScript (no framework, no build step), a service worker for offline use, Firebase for optional sync, and a Cloudflare Worker for the Claude API. It's deployed to GitHub Pages on every push.
+
+**Status:** in active development. Next up are first-run onboarding, a "Plan tomorrow" evening check-in, and phone polish. See [what's next](https://mendelhecht03.github.io/daily-planner/about/#next).
+
+---
+
+## Feature reference
+
 A one-page daily planner built on my routine. It runs entirely in the browser with no server. Signing in with Google is optional and keeps the planner the same on every device.
 
-## What it does
+### What it does
 
 - **Day ribbon**: the whole day (6 AM to 10 PM, or wider if your blocks run earlier or later) as one coloured strip that fills in as you check blocks off.
 - **Any start and end time**: blocks take any times, like 7:15 to 8:40. A block that overlaps others trims or splits them, and open time shows as a gap you can fill.

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Planner: a case study</title>
+<meta name="description" content="A routine-first daily planner for phone and desktop: design decisions, features and how it's built.">
+<link rel="icon" href="../icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14151a;--muted:#5d606b;--line:#e6e7ec;--bg:#fbfbfc;--card:#fff;--brand:#3b4fd8;--brand-soft:#eef0fd;--ok:#00794a;--warn:#a15c00}
+@media (prefers-color-scheme:dark){:root{--ink:#eceef3;--muted:#a3a7b3;--line:#2a2c35;--bg:#0f1015;--card:#171920;--brand:#8b97ff;--brand-soft:#1d2140;--ok:#3ccf8e;--warn:#f0a84a}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.15;letter-spacing:-.01em}
+h1{font-size:clamp(2.2rem,5vw,3.4rem);margin:.2em 0 .3em}
+h2{font-size:clamp(1.5rem,3vw,2rem);margin:0 0 .5em}
+h3{font-size:1.15rem;margin:1.6em 0 .3em}
+a{color:var(--brand)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+.narrow{max-width:720px}
+header.hero{padding-top:56px;padding-bottom:24px}
+.eyebrow{font:600 .78rem/1 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--brand)}
+.lede{font-size:1.2rem;color:var(--muted);max-width:44em}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0 8px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;font-weight:600;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:var(--card)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+@media (prefers-color-scheme:dark){.btn.primary{color:#0f1015}}
+.facts{display:flex;flex-wrap:wrap;gap:8px 24px;color:var(--muted);font-size:.92rem;margin-top:16px;padding:0;list-style:none}
+.facts b{color:var(--ink)}
+figure{margin:0}
+.shot{border-radius:14px;border:1px solid var(--line);background:var(--card);overflow:hidden;box-shadow:0 1px 2px rgb(0 0 0/.04),0 12px 32px rgb(20 21 26/.08)}
+.shot img,.shot video{display:block;width:100%;height:auto}
+figcaption{color:var(--muted);font-size:.88rem;margin-top:10px}
+.hero-shot{margin:32px 0 8px}
+section{padding:64px 0;border-top:1px solid var(--line)}
+.grid{display:grid;gap:40px;align-items:center}
+.grid.two{align-items:start}
+.hero-phone{display:none}
+@media (max-width:600px){.dup{display:none}}
+@media (max-width:600px){.hero-shot.desk{display:none}.hero-phone{display:block;max-width:300px;margin:32px auto 8px;border-radius:28px}.cap-desk{display:none}}
+.cap-phone{display:none}@media (max-width:600px){.cap-phone{display:block}}
+@media (prefers-color-scheme:dark){.shot img{filter:brightness(.9)}}
+@media (max-width:600px){table.stack tr:first-child{display:none}table.stack td{display:block;border:0;padding:2px 0}table.stack tr{display:block;padding:12px 0;border-bottom:1px solid var(--line)}table.stack td:first-child{font-weight:600}}
+.try{font-size:.93rem;color:var(--muted);margin:4px 0 0}
+@media (min-width:860px){.grid.two{grid-template-columns:1fr 1fr}.grid.phone{grid-template-columns:1.25fr 1fr}.grid.phone.flip>:first-child{order:2}}
+.phones{display:flex;gap:20px;justify-content:center}
+.phones .shot{max-width:280px;border-radius:28px}
+.why{background:var(--brand-soft);border-radius:12px;padding:14px 18px;font-size:.95rem;margin-top:16px}
+.why b{color:var(--brand)}
+ul.tight{padding-left:1.2em}ul.tight li{margin:.3em 0}
+.cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card h3{margin-top:0}
+.card p{margin:.2em 0 0;color:var(--muted);font-size:.93rem}
+.tag{display:inline-block;font:600 .72rem/1 Inter,sans-serif;padding:5px 8px;border-radius:999px;margin-bottom:10px}
+.tag.done{background:rgb(0 168 98/.12);color:var(--ok)}
+.tag.next{background:rgb(240 168 74/.16);color:var(--warn)}
+.tag.cfg{background:var(--brand-soft);color:var(--brand)}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+td,th{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.06em}
+code{font:.88em ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--brand-soft);padding:1px 5px;border-radius:4px}
+nav.toc{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav.toc .wrap{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);display:flex;gap:20px;overflow-x:auto;padding-top:12px;padding-bottom:12px;font-size:.9rem;white-space:nowrap}
+nav.toc a{color:var(--muted);text-decoration:none}nav.toc a:hover{color:var(--ink)}
+footer{padding:48px 0 72px;color:var(--muted);font-size:.9rem;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+
+<header class="hero wrap">
+  <div class="eyebrow">Case study · Product design &amp; front-end</div>
+  <h1>Daily Planner</h1>
+  <p class="lede">A planner that starts from your routine, not a blank page. Your usual day is already laid out each morning; you only change what's different today. It works on a phone and a laptop, offline, with no account needed.</p>
+  <div class="cta">
+    <a class="btn primary" href="../">Open the live app →</a>
+    <a class="btn" href="https://github.com/mendelhecht03/daily-planner">Source on GitHub</a>
+  </div>
+  <p class="try">The app opens with a sample routine so you can try everything right away. Nothing is saved to an account unless you sign in.</p>
+  <ul class="facts">
+    <li><b>Role</b> · Solo: product, design, build</li>
+    <li><b>Stack</b> · HTML, CSS, vanilla JS, PWA</li>
+    <li><b>Timeline</b> · Started December 2026</li>
+    <li><b>Platforms</b> · Phone and desktop web</li>
+    <li><b>Status</b> · In active development</li>
+  </ul>
+  <figure class="hero-shot desk shot"><img src="media/hero-desktop-light.webp" alt="The planner on a desktop at 10:40 AM: a hills landscape behind the header, a coloured day ribbon with a now marker, the current block marked Now, and a To-do sidebar." width="1440" height="900"></figure>
+  <figure class="hero-phone shot"><img src="media/phone-my-day.webp" alt="Phone view of My day with a hills scene, week strip, day ribbon and the current block." width="390" height="844"></figure>
+  <figcaption class="cap-phone">My day on a phone, mid-morning.</figcaption>
+  <figcaption class="cap-desk">My day at 10:40 AM on a laptop. The morning has folded away, the current block is marked Now, and to-dos wait in the sidebar.</figcaption>
+</header>
+
+<nav class="toc" aria-label="On this page"><div class="wrap">
+  <a href="#problem">Problem</a><a href="#ideas">Core ideas</a><a href="#adding">Adding things</a><a href="#routine">Routine</a><a href="#personality">Personality</a><a href="#smart">Smart helpers</a><a href="#tech">How it's built</a><a href="#next">What's next</a>
+</div></nav>
+
+<section id="problem"><div class="wrap narrow">
+  <h2>The problem</h2>
+  <p>Most planners start every day blank, and filling in the same day over and over gets old fast. But most days look the same: wake up, work, gym, dinner, wind down. What changes is the dentist on Tuesday or the run that moved to the evening.</p>
+  <p>So the goal was a planner where <b>the plan is already there</b> and the daily job is only to adjust it. It needed to be fast enough to use one-handed on a phone and quiet enough to leave open on a laptop all day.</p>
+  <h3>Design principles</h3>
+  <ul class="tight">
+    <li><b>Show the whole day at a glance.</b> One coloured strip, the day ribbon, shows the full day and fills in as you go.</li>
+    <li><b>Open on now.</b> What's already happened folds away. The current block is marked and says how long is left.</li>
+    <li><b>Every change is safe.</b> Everything can be undone, even after a reload. A change only affects today unless you choose "Also change my routine".</li>
+    <li><b>No account needed.</b> It works offline in the browser. Signing in only adds sync between devices.</li>
+  </ul>
+</div></section>
+
+<section id="ideas"><div class="wrap">
+  <div class="grid phone">
+    <div>
+      <h2>Core ideas</h2>
+      <h3>My day vs. Routine</h3>
+      <p>Two tabs, one mental model. <b>Routine</b> is the template every new day starts from, with blocks that can repeat only on certain weekdays or every other week. <b>My day</b> is today's copy. Tap a block to change it just for today, or flip one switch to make the change permanent.</p>
+      <h3>Blocks with any times, and gaps that mean something</h3>
+      <p>Blocks take real times, like 7:15 to 8:40, not half-hour slots. A block dropped on top of others trims or splits them instead of stacking. Unplanned time shows as a gap you can fill.</p>
+      <h3>A to-do list that lands on the day</h3>
+      <p>To-dos live beside the day. Drag one onto open time, or press <b>X</b> to put it in the next free slot that fits. It grows into place and turns into a block. Ticking either one ticks both.</p>
+      <div class="why"><b>Why:</b> a to-do list and a calendar usually live in separate apps, so planning means copying between them. Here, picking a time for a to-do is a single gesture.</div>
+    </div>
+    <div class="phones dup">
+      <figure class="shot"><img src="media/phone-my-day.webp" alt="Phone view of My day with a week strip, day ribbon and the current block." loading="lazy" width="390" height="844"></figure>
+    </div>
+  </div>
+</div></section>
+
+<section id="adding"><div class="wrap">
+  <div class="grid phone flip">
+    <div>
+      <h2>Adding things should feel like writing a sentence</h2>
+      <p>On a phone, the + button opens a quick add that reads like a sentence: <i>"Gym at 10:30 AM for 1 hour, Health &amp; Routine."</i> Each underlined word is a control. Tap the time and a row of times appears. Tap the category and the colours appear. Nothing else is in the way.</p>
+      <p>On a laptop, <b>Ctrl/Cmd + K</b> opens a command bar. Type "Call the bank 15m" and it understands the length, finds the first open time, and offers to keep it as a to-do instead.</p>
+      <div class="why"><b>Why:</b> I explored more than a dozen layouts for the add flow, including forms, step-by-step questions and drawing on a mini timeline. The sentence won because it shows the whole result at once, and every part can be changed with one tap. The defaults are sensible enough that most adds are typing a title and pressing Add.</div>
+    </div>
+    <div class="phones">
+      <figure class="shot"><img src="media/quick-add.gif" alt="Animation: tapping +, typing Coffee with Sam, choosing 11:00 AM and a category, then Add. The block appears in the day and the next block shortens to make room." loading="lazy" width="360"></figure>
+    </div>
+  </div>
+  <div class="grid two" style="margin-top:48px">
+    <figure><div class="shot"><img src="media/command-bar-desktop.webp" width="640" height="340" alt="Desktop command bar with 'Call the bank 15m' offering the first open time." loading="lazy"></div><figcaption>The desktop command bar reads lengths like "15m" and suggests the first free time.</figcaption></figure>
+    <figure><div class="shot"><img src="media/add-block-desktop.webp" width="440" height="580" alt="The full block editor with time, category, note and routine switches." loading="lazy"></div><figcaption>The full editor is still there when you want every option.</figcaption></figure>
+  </div>
+</div></section>
+
+<section id="routine"><div class="wrap">
+  <h2>Seeing the whole week's routine</h2>
+  <p class="narrow">In Routine, drag across the days in the title (or pick Weekdays) to see them side by side. A block that's the same on neighbouring days becomes one wide card, so differences between days stand out right away. Here, Run and Yoga alternate, and Friday has its own afternoon.</p>
+  <figure class="shot" style="margin-top:24px"><img src="media/routine-week-desktop.webp" width="1440" height="900" alt="Routine view with Monday to Friday side by side; shared blocks span all columns, alternating Run and Yoga blocks, and Friday-only blocks." loading="lazy"></figure>
+  <div class="grid two" style="margin-top:40px">
+    <figure><div class="phones"><div class="shot"><img src="media/phone-lights-out-wheel.webp" width="390" height="844" alt="Lights out time wheel set to 10:00 PM." loading="lazy"></div></div><figcaption style="text-align:center">Lights out sets your bedtime. Open time before it counts as a gap, and blocks that run past it get a warning.</figcaption></figure>
+    <figure><div class="phones"><div class="shot"><img src="media/phone-hours-breakdown.webp" width="390" height="762" alt="Where this day's hours go: a breakdown by category with percentages." loading="lazy"></div></div><figcaption style="text-align:center">Categories colour the ribbon and add up to "where this day's hours go".</figcaption></figure>
+  </div>
+</div></section>
+
+<section id="personality"><div class="wrap">
+  <h2>A planner with a sense of time</h2>
+  <p class="narrow">You can choose a landscape (Hills, Peaks or Dunes) to sit behind the header. Its sky follows the real clock: dawn at 5 AM, bright midday, an orange sunset, then stars and a moon. It's drawn in code from a few colours per time of day, with no images, so it's sharp on any screen and changes smoothly through the day. It works in dark mode too.</p>
+  <figure class="shot" style="margin-top:24px"><img src="media/scene-timelapse.gif" alt="Time-lapse from 5:30 AM to 10:45 PM: the sky moves from dawn to day, sunset and starry night while the now marker moves along the ribbon." loading="lazy" width="900"></figure>
+  <figcaption>A day from 5:30 AM to 10:45 PM, sped up. The now marker moves along and finished blocks fade.</figcaption>
+  <div class="grid two" style="margin-top:40px">
+    <figure><div class="shot"><img src="media/desktop-dark-night.webp" width="1440" height="640" alt="Dark mode at 9:15 PM with a night mountain scene." loading="lazy"></div><figcaption>Dark mode at 9:15 PM, Peaks.</figcaption></figure>
+    <figure><div class="phones"><div class="shot"><img src="media/phone-dark.webp" width="390" height="844" alt="Phone in dark mode at 7:40 PM with a dunes scene." loading="lazy"></div></div><figcaption style="text-align:center">Phone, 7:40 PM, Dunes.</figcaption></figure>
+  </div>
+  <div class="why" style="max-width:720px"><b>Why:</b> a planner you look at twenty times a day should be pleasant to look at. The scene also tells you the time of day without reading a number, and it's off by default for people who want it plain.</div>
+</div></section>
+
+<section id="smart"><div class="wrap">
+  <h2>Smart helpers, used carefully</h2>
+  <p class="narrow">The planner connects to outside services only where they save real effort. Each one is off until it's set up, explains what it sends, and never changes your day without showing you first.</p>
+  <div class="cards">
+    <div class="card"><span class="tag cfg">Claude API</span><h3>Build my routine</h3><p>Claude reads the repeating events in your calendars and suggests a routine. You review every block before anything changes. Only recurring event titles and times are sent, never locations, guests or one-off events.</p></div>
+    <div class="card"><span class="tag cfg">Claude API</span><h3>What should I do?</h3><p>Picks up to three open to-dos for the time you have left today, weighing due dates, length, travel and time of day. Each pick comes with a one-line reason.</p></div>
+    <div class="card"><span class="tag cfg">Google Maps</span><h3>Commutes &amp; trips</h3><p>A commute block works out its own length from the travel time, warns you when traffic makes it longer, and tells you when to leave. "Plan a trip" finds a slot that fits the way there, the visit and the way back.</p></div>
+    <div class="card"><span class="tag cfg">Calendars</span><h3>Calendars &amp; tasks</h3><p>Google Calendar or any .ics link shows between your blocks. Google Tasks shows in the To-do list. Tap + on an event to turn it into a block.</p></div>
+    <div class="card"><span class="tag cfg">MCP</span><h3>Talk to your planner</h3><p>Claude Desktop and Claude Code can read and edit the planner through an MCP server (a standard way for AI apps to use tools). Changes show up live on your phone.</p></div>
+    <div class="card"><span class="tag cfg">Firebase</span><h3>Sync</h3><p>Optional Google sign-in keeps a phone and a laptop in step within a second or two. It merges what you did offline, and the most recent edit wins.</p></div>
+  </div>
+</div></section>
+
+<section id="tech"><div class="wrap narrow">
+  <h2>How it's built</h2>
+  <p>It's a static site with no framework and no build step. GitHub Pages deploys it on every push to <code>main</code>, so the code you read is the code that runs.</p>
+  <table class="stack">
+    <tr><th>Layer</th><th>Choice</th><th>Why</th></tr>
+    <tr><td>UI</td><td>HTML, CSS custom properties, vanilla JS</td><td>Small, fast, and easy to read. All colours, sizes and timings live in one tokens file, with light and dark versions.</td></tr>
+    <tr><td>Components</td><td>Hand-built sheet, menu, picker, time wheel, toast</td><td>No native <code>&lt;select&gt;</code>, time inputs or <code>confirm()</code>. Every control matches the app and works with a keyboard and a screen reader.</td></tr>
+    <tr><td>Storage</td><td><code>localStorage</code>, with an undo history that survives a reload</td><td>Works offline with no account.</td></tr>
+    <tr><td>Offline</td><td>Service worker (network first) + web manifest</td><td>Installs to the home screen like an app and opens with no connection.</td></tr>
+    <tr><td>Sync</td><td>Firebase Auth + Firestore, behind a small adapter</td><td>Optional. Each account can only read its own data, enforced by Firestore rules.</td></tr>
+    <tr><td>AI</td><td>Cloudflare Worker → Claude API</td><td>Keeps the API key off the client, limits use per person, and stores nothing.</td></tr>
+    <tr><td>Scene</td><td>One inline SVG, drawn in code from a few colours per time of day</td><td>Sharp at any size and light to repaint once a minute.</td></tr>
+  </table>
+  <h3>Process</h3>
+  <p>I built it in short loops of design, build and check. I compared mock-ups side by side before committing to a direction. The add flow took three rounds and more than a dozen layouts. I checked every change with desktop and phone-width screenshots, and kept each screen's work in its own pull request so it was easy to review or revert. I wrote the code with Claude Code as a pair programmer; the product and design decisions, and the reviews, were mine.</p>
+  <h3>What I learned</h3>
+  <ul class="tight">
+    <li><b>Show the result, not the form.</b> The sentence-style add beat every form I tried, because you can see the whole block before you save it.</li>
+    <li><b>Hiding the past makes the present clearer.</b> Folding finished blocks into one "Earlier today" line made the screen calmer than any visual styling did.</li>
+    <li><b>A sample needs a label.</b> Opening on a full example routine makes the app feel alive, but nothing on screen says it's an example to replace. That's why onboarding is next.</li>
+  </ul>
+</div></section>
+
+<section id="next"><div class="wrap">
+  <h2>In progress, and what's next</h2>
+  <p class="narrow">This is a working app I use, not a finished product. Here's where it stands.</p>
+  <div class="cards">
+    <div class="card"><span class="tag done">Working</span><h3>Core planner</h3><p>Routine and My day, the ribbon, to-dos, quick add, undo, categories, bedtime, light and dark, the scenes, and the offline install.</p></div>
+    <div class="card"><span class="tag next">In progress</span><h3>First-run onboarding</h3><p>A short guided first visit, and a clear label on the sample routine so new visitors know it's an example to replace.</p></div>
+    <div class="card"><span class="tag next">Next</span><h3>Plan tomorrow</h3><p>An evening check-in that carries over unfinished to-dos and sets up tomorrow in one pass. The designs are done; it isn't built yet.</p></div>
+    <div class="card"><span class="tag next">Next</span><h3>Polish</h3><p>Better spacing at the bottom of the page on phones, more contrast in the night scenes, and a calendar card that takes less room on small screens.</p></div>
+  </div>
+  <p class="narrow" style="margin-top:24px;color:var(--muted);font-size:.93rem">Trying it: the core planner works in any browser with no account. The AI helpers ask you to sign in with Google, and commutes need a home address.</p>
+</div></section>
+
+<footer><div class="wrap">
+  <a href="../">Open the app</a> · <a href="https://github.com/mendelhecht03/daily-planner">GitHub</a> · Screenshots use sample data with the clock set to show different times of day.
+</div></footer>
+
+</body>
+</html>
