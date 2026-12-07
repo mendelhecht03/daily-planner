@@ -15,7 +15,9 @@ main{position:relative;left:0}
 .scene svg{display:block;width:100%;height:100%}
 .scene__tw{animation:scene-tw 4s ease-in-out infinite}
 @keyframes scene-tw{50%{opacity:.15}}
-@media (prefers-reduced-motion:reduce){.scene__tw{animation:none}}
+.scene__cl{animation:scene-cl 200s ease-in-out infinite alternate}
+@keyframes scene-cl{from{transform:translateX(-40px)}to{transform:translateX(40px)}}
+@media (prefers-reduced-motion:reduce){.scene__tw,.scene__cl{animation:none}}
 .has-scene .wrap{position:relative;z-index:1}
 .has-scene .hd{padding-bottom:calc(64*var(--u))}
 .has-scene .hd .seg,.has-scene .hd .btn--ctl{background:color-mix(in srgb,var(--c-bg) 50%,transparent);-webkit-backdrop-filter:blur(calc(10*var(--u)));backdrop-filter:blur(calc(10*var(--u)))}

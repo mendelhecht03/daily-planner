@@ -1,6 +1,6 @@
 /* Scene: an optional landscape behind the header (Hills, Peaks or Dunes). The sky, sun or moon, stars and land
    change colour with the real clock, from dawn at 5 AM to night at 11 PM. Picked under ⋯ → Appearance and
-   remembered on this device, like light or dark. Drawn as one inline SVG; it repaints once a minute. */
+   remembered on this device, like light or dark. Drawn as one inline SVG (vector, so it stays sharp on any screen); it repaints once a minute. */
 (function(){
 "use strict";
 const DP=window.DP=window.DP||{};
@@ -32,40 +32,80 @@ function colours(kind,t,dark){
 }
 // A fixed pseudo-random sequence, so the land has the same shape every time.
 let seed=1;const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
-function ridge(kind,W,base,amp,layer){
-  seed=11+layer*97;
-  if(kind==="peaks"){const pts=[];let x=-20;
-    while(x<W+40){pts.push([x,base-amp*(.35+rnd()*.65)]);x+=28+rnd()*46;pts.push([x,base-amp*rnd()*.35]);x+=18+rnd()*30}
-    return `M-20 ${base+200}`+pts.map(p=>` L${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("")+` L${W+60} ${base+200}Z`}
-  const ph=rnd()*6,f1=(kind==="dunes"?.010:.013)*(1+layer*.25),f2=f1*2.3;let d=`M-10 ${base+200} L-10 ${base}`;
-  for(let x=-10;x<=W+10;x+=4){
-    let y=base-amp*(.55+.3*Math.sin(x*f1+ph)+.15*Math.sin(x*f2+ph*1.7));
-    if(kind==="dunes"){const s=Math.sin(x*f1+ph);y=base-amp*(.5+.45*Math.pow(Math.abs(s),1.6)*(s>0?1:.4))}
-    d+=` L${x} ${y.toFixed(1)}`}
-  return d+` L${W+10} ${base+200}Z`;
+// One ridge line as points every few pixels, left to right. Hills roll (several sine waves on top of each other),
+// peaks are jagged (a few big summits, then each slope is split again and again with a little random kink, so the
+// edge looks rocky at any size), dunes have soft windward sides and sharp crests.
+function ridgePts(kind,W,base,amp,layer){
+  seed=11+layer*97;rnd();
+  if(kind==="peaks"){const key=[];let x=-60,up=true;
+    while(x<W+80){key.push([x,up?base-amp*(.4+rnd()*.6):base-amp*rnd()*.3,up]);x+=up?(26+rnd()*58)*(1+layer*.18):(20+rnd()*44)*(1+layer*.18);up=!up}
+    const out=[];
+    for(let i=0;i<key.length-1;i++){let seg=[key[i],key[i+1]];
+      for(let lv=0;lv<4;lv++){const nx=[];for(let j=0;j<seg.length-1;j++){const A=seg[j],B=seg[j+1],len=Math.hypot(B[0]-A[0],B[1]-A[1]);
+        nx.push(A,[(A[0]+B[0])/2+(rnd()-.5)*len*.08,(A[1]+B[1])/2+(rnd()-.5)*len*.13])}nx.push(seg[seg.length-1]);seg=nx}
+      out.push(...seg.slice(0,-1))}
+    out.push(key[key.length-1]);return {pts:out,key}}
+  const ph=rnd()*6,ph2=rnd()*6,ph3=rnd()*6,f1=(kind==="dunes"?.0085:.011)*(1+layer*.22),pts=[];
+  for(let x=-10;x<=W+10;x+=3){let y;
+    if(kind==="dunes"){const s=Math.sin(x*f1+ph),c=Math.cos(x*f1+ph);
+      // a crest leans downwind: the curve is pushed sideways so one side is long and gentle, the other short and steep
+      const sk=Math.sin(x*f1+ph-.55*c);y=base-amp*(.42+.42*Math.pow((sk+1)/2,1.7)+.12*Math.sin(x*f1*2.6+ph2)*.5)}
+    else y=base-amp*(.55+.27*Math.sin(x*f1+ph)+.12*Math.sin(x*f1*2.3+ph2)+.05*Math.sin(x*f1*5.1+ph3));
+    pts.push([x,y])}
+  return {pts,key:null};
+}
+const P=v=>v.toFixed(1),line=pts=>pts.map((q,i)=>(i?" L":"M")+P(q[0])+" "+P(q[1])).join("");
+const yAt=(pts,x)=>{let i=1;while(i<pts.length-1&&pts[i][0]<x)i++;const A=pts[i-1],B=pts[i],f=(x-A[0])/((B[0]-A[0])||1);return A[1]+(B[1]-A[1])*Math.min(1,Math.max(0,f))};
+// Small pines along a ridge, in loose groups, all in the ridge's own colour so they read as one silhouette.
+function pines(pts,W,size,dens,layer){
+  seed=7000+layer*131;let d="",x=rnd()*40;
+  while(x<W+10){if(rnd()<dens){const n=1+Math.floor(rnd()*4);
+      for(let k=0;k<n;k++){const h=size*(.6+rnd()*.7),w=h*.36,tx=x+k*w*1.1,ty=yAt(pts,tx)+1.5;
+        d+=`M${P(tx-w*.08)} ${P(ty)}V${P(ty-h*.2)}L${P(tx-w)} ${P(ty-h*.2)}L${P(tx-w*.45)} ${P(ty-h*.5)}L${P(tx-w*.75)} ${P(ty-h*.5)}L${P(tx)} ${P(ty-h)}L${P(tx+w*.75)} ${P(ty-h*.5)}L${P(tx+w*.45)} ${P(ty-h*.5)}L${P(tx+w)} ${P(ty-h*.2)}L${P(tx+w*.08)} ${P(ty-h*.2)}V${P(ty)}Z`}
+      x+=n*size*.45+20+rnd()*60}else x+=30+rnd()*90}
+  return d;
 }
 // Where the day is: 5 AM is 0, 11 PM is 1; the small hours stay night.
 const dayT=()=>{const n=new Date(),m=n.getHours()*60+n.getMinutes();return m<300?1:Math.min(1,(m-300)/1080)};
-const SUNRISE=360,SUNSET=1110,f1=v=>v.toFixed(1); // 6 AM and 6:30 PM (when the sky's sunset colours end), in minutes after midnight
+const SUNRISE=360,SUNSET=1110; // 6 AM and 6:30 PM (when the sky's sunset colours end), in minutes after midnight
 // The path the sun and moon take: u 0 is rising behind the land on the left, .5 is the top of the sky, 1 is setting on the right.
 const arc=(u,W,H)=>({x:W*(.06+.88*u),y:H*.64-Math.sin(Math.PI*Math.min(1,Math.max(0,u)))*H*.5});
 // Stars on a wide field (each seeded far apart and stirred twice: neighbouring seeds used to give every star the same x,
 // which stacked them all in one column at the left edge) that turns about a point far below the land, so through the night they wheel slowly
-// from left to right, as the real sky does. About one in six twinkles (not when reduced motion is on; see planner.css).
+// from left to right, as the real sky does. Most are fine pinpricks; a few bright ones carry a soft glow, and a faint band of
+// light crosses the sky when it is fully dark. About one in six twinkles (not when reduced motion is on; see planner.css).
 function skyStars(W,H,bright,u){
-  const n=Math.round(Math.min(160,Math.max(45,W*H/3200))),px=W*.5,py=H*2.2,a=(u-.5)*36;let out="";
-  for(let i=0;i<n;i++){seed=(500+i)*7919%2147483647;rnd();rnd();const x=-W*.6+rnd()*W*2.2,y=-H*.15+rnd()*H*.75,r=rnd()*1.1+.4,o=bright*(.4+rnd()*.6),tw=rnd()<.17;
-    out+=`<circle${tw?` class="scene__tw" style="animation-delay:-${(rnd()*4).toFixed(1)}s"`:""} cx="${f1(x)}" cy="${f1(y)}" r="${r.toFixed(2)}" fill="#fff" opacity="${o.toFixed(2)}"/>`}
-  return `<g transform="rotate(${a.toFixed(2)} ${f1(px)} ${f1(py)})">${out}</g>`;
+  const n=Math.round(Math.min(320,Math.max(90,W*H/1500))),px=W*.5,py=H*2.2,a=(u-.5)*36;let out="",glow="";
+  for(let i=0;i<n;i++){seed=(500+i)*7919%2147483647;rnd();rnd();const x=-W*.6+rnd()*W*2.2,y=-H*.15+rnd()*H*.8,m=rnd(),big=m>.955,
+    r=big?1.05+rnd()*.5:.28+Math.pow(rnd(),2)*.75,o=bright*(big?.95:.3+rnd()*.6),tw=rnd()<.17;
+    if(big)glow+=`<circle cx="${P(x)}" cy="${P(y)}" r="${P(r*5)}" fill="url(#scnStar)" opacity="${o.toFixed(2)}"/>`;
+    out+=`<circle${tw?` class="scene__tw" style="animation-delay:-${(rnd()*4).toFixed(1)}s"`:""} cx="${P(x)}" cy="${P(y)}" r="${r.toFixed(2)}" fill="#fff" opacity="${o.toFixed(2)}"/>`}
+  const band=bright>.6?`<ellipse cx="${P(W*.5)}" cy="${P(H*.2)}" rx="${P(W*.9)}" ry="${P(H*.16)}" transform="rotate(-9 ${P(W*.5)} ${P(H*.2)})" fill="url(#scnBand)" opacity="${((bright-.6)*1.6).toFixed(2)}"/>`:"";
+  return `<g transform="rotate(${a.toFixed(2)} ${P(px)} ${P(py)})">${band}${glow}${out}</g>`;
 }
 // The moon in tonight's real phase: 0 is new, .5 is full. Counted from a known new moon (6 Jan 2000, 18:14 UTC).
 const moonPhase=d=>{const p=((d.getTime()-Date.UTC(2000,0,6,18,14))/864e5/29.530589)%1;return p<0?p+1:p};
 function moon(x,y,r,col,d){
-  const ph=moonPhase(d),lit=ph<.5,k=Math.cos(2*Math.PI*ph),rx=Math.abs(k)*r,X=f1(x),Y=f1(y);
+  const ph=moonPhase(d),lit=ph<.5,k=Math.cos(2*Math.PI*ph),rx=Math.abs(k)*r,X=P(x),Y=P(y);
   // the lit side is a half circle; the terminator is half an ellipse that bulges toward or away from it
-  const side=lit?1:0,term=(k>0)!==lit?1:0;
-  const shape=`M${X} ${f1(y-r)} A${r} ${r} 0 0 ${side} ${X} ${f1(y+r)} A${f1(rx)} ${r} 0 0 ${term} ${X} ${f1(y-r)}Z`;
-  return `<circle cx="${X}" cy="${Y}" r="${r*2.4}" fill="${col}" opacity=".1"/><circle cx="${X}" cy="${Y}" r="${r}" fill="${col}" opacity=".16"/><path d="${shape}" fill="${col}"/>`;
+  const side=lit?1:0,term=(k>0)!==lit?1:0,full=1-Math.abs(k)*(k>0?1:0);
+  const shape=`M${X} ${P(y-r)} A${r} ${r} 0 0 ${side} ${X} ${P(y+r)} A${P(rx)} ${r} 0 0 ${term} ${X} ${P(y-r)}Z`;
+  // a wide soft halo (brighter near full moon), the dark part of the disc faintly lit, then the lit part with a few soft grey seas
+  return `<circle cx="${X}" cy="${Y}" r="${r*7}" fill="url(#scnGlow)" opacity="${(.35+.45*(1-Math.abs(.5-ph)*2)).toFixed(2)}"/>`+
+    `<circle cx="${X}" cy="${Y}" r="${r}" fill="${col}" opacity=".13"/><clipPath id="scnMoon"><path d="${shape}"/></clipPath>`+
+    `<g clip-path="url(#scnMoon)"><circle cx="${X}" cy="${Y}" r="${r}" fill="${col}"/>`+
+    `<circle cx="${P(x-r*.3)}" cy="${P(y-r*.25)}" r="${P(r*.28)}" fill="#8a90a8" opacity=".18"/><circle cx="${P(x+r*.25)}" cy="${P(y+r*.2)}" r="${P(r*.36)}" fill="#8a90a8" opacity=".14"/><circle cx="${P(x+r*.35)}" cy="${P(y-r*.4)}" r="${P(r*.16)}" fill="#8a90a8" opacity=".16"/></g>`;
+}
+// Soft clouds: each is a few overlapping blurred-edge ovals (radial gradients, so they stay smooth at any zoom) that
+// drift a little to and fro. Lit warm at dawn and dusk, white by day, dim blue-grey at night.
+function clouds(W,H,col,op,kind){
+  seed=kind==="dunes"?4242:kind==="peaks"?3131:2121;const n=kind==="dunes"?2:3+Math.round(W/700);let out="";
+  for(let i=0;i<n;i++){const cx=W*(.08+(i+rnd()*.6)/n*.92),cy=H*(.1+rnd()*.28),w=90+rnd()*150,dur=140+rnd()*120,ph=(Date.now()/1000)%dur;
+    let g="";const puffs=4+Math.floor(rnd()*4);
+    for(let j=0;j<puffs;j++){const px=cx+(j/(puffs-1)-.5)*w+(rnd()-.5)*20,py=cy+(rnd()-.5)*8-(1-Math.abs(j/(puffs-1)-.5)*2)*6,rx=w*(.18+rnd()*.16),ry=rx*(.28+rnd()*.14);
+      g+=`<ellipse cx="${P(px)}" cy="${P(py)}" rx="${P(rx)}" ry="${P(ry)}" fill="url(#scnCl)"/>`}
+    out+=`<g class="scene__cl" style="animation-duration:${dur.toFixed(0)}s;animation-delay:-${ph.toFixed(0)}s" opacity="${(op*(.6+rnd()*.4)).toFixed(2)}">${g}</g>`}
+  return out;
 }
 
 let el=null,lastKey="";
@@ -89,13 +129,56 @@ function paint(force){
   const n=new Date(),m=n.getHours()*60+n.getMinutes(),isSun=m>=SUNRISE&&m<SUNSET;
   const u=isSun?(m-SUNRISE)/(SUNSET-SUNRISE):((m-SUNSET+1440)%1440)/(1440-SUNSET+SUNRISE);
   const {x:ox,y:oy}=arc(u,W,H);
-  const land=[.66,.75,.85,.97].map((g,i)=>`<path d="${ridge(kind,W,H*g,[60,46,36,28][i],i)}" fill="${mix(p.far,p.near,i/3)}"/>`).join("");
+  const H2=H+F,hz=H*.6,lowSun=isSun?Math.max(0,1-Math.sin(Math.PI*u)*2.2):0; // lowSun: 1 at sunrise and sunset, 0 by mid-morning
+  // Land: six layers, far to near. The far ones take on the sky's horizon colour (air between you and them), and each
+  // fades a little toward the horizon colour at its foot, like mist lying in the valleys.
+  const N=6,bases=[.54,.62,.7,.79,.89,1],amps=kind==="peaks"?[78,64,52,42,34,28]:kind==="dunes"?[40,38,36,34,32,30]:[52,46,40,34,30,26];
+  let land="",grads="";
+  for(let i=0;i<N;i++){const dep=i/(N-1),base=H*bases[i],amp=amps[i]*Math.min(1.25,Math.max(.7,H/230));
+    const {pts,key}=ridgePts(kind,W,base,amp,i);
+    const c=mix(mix(p.far,p.near,Math.pow(dep,1.15)),p.hor,.2*(1-dep)*(1-dep)),foot=mix(c,p.hor,.18*(1-dep)+.03);
+    grads+=`<linearGradient id="scnL${i}" gradientUnits="userSpaceOnUse" x1="0" y1="${P(base-amp)}" x2="0" y2="${P(base+amp*.6)}"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${foot}"/></linearGradient>`;
+    let lay=`<path d="${line(pts)} L${W+80} ${P(H2+40)} L-80 ${P(H2+40)}Z" fill="url(#scnL${i})"/>`;
+    // peaks: the face of each summit turned away from the sun sits in shade, and the far summits catch a little snow
+    if(key&&i<5){const away=ox<W/2?1:-1;let sh="";
+      for(let k=0;k<key.length-1;k++){if(!key[k][2])continue;const pk=key[k],v=key[k+away]||key[k+1];if(!v)continue;
+        const seg=pts.filter(q=>away>0?q[0]>=pk[0]&&q[0]<=v[0]:q[0]<=pk[0]&&q[0]>=v[0]);if(seg.length<2)continue;
+        sh+=line(away>0?seg:seg.reverse())+` L${P(pk[0]+(v[0]-pk[0])*.18)} ${P(base+amp*.5)}Z`}
+      lay+=`<path d="${sh}" fill="#0b0d1c" opacity="${(.08+.06*dep).toFixed(2)}"/>`;
+      if(i<2&&!dark){const snow=mix("#ffffff",p.hor,.25+.4*p.st);let sd="";
+        for(const pk of key){if(!pk[2]||pk[1]>base-amp*.72)continue;const lim=pk[1]+amp*.16;
+          const near=pts.filter(q=>Math.abs(q[0]-pk[0])<amp*.6);const L=near.filter(q=>q[0]<=pk[0]),R=near.filter(q=>q[0]>=pk[0]);
+          const l=[];for(let j=L.length-1;j>=0&&L[j][1]<lim;j--)l.unshift(L[j]);const r=[];for(let j=0;j<R.length&&R[j][1]<lim;j++)r.push(R[j]);
+          if(l.length+r.length<3)continue;const all=l.concat(r.slice(1));
+          // a ragged snow line: zig-zag back under the summit
+          let back="";for(let j=all.length-1;j>=0;j-=2){back+=` L${P(all[j][0])} ${P(Math.min(lim,all[j][1]+amp*(.05+((j*37)%7)/70)))}`}
+          sd+=line(all)+back+"Z"}
+        lay+=`<path d="${sd}" fill="${snow}" opacity="${(.55-.2*i).toFixed(2)}"/>`}}
+    // a thin line of light along the far ridges when the sun is low, or along the near dunes' crests by day
+    if(isSun&&(lowSun>.05&&i<3||kind==="dunes"&&i>2))lay+=`<path d="${line(pts)}" fill="none" stroke="${p.sun}" stroke-width="${kind==="dunes"?1:1.2}" stroke-linejoin="round" opacity="${(kind==="dunes"&&i>2?.32:.5*lowSun*(1-dep)).toFixed(2)}"/>`;
+    if(kind!=="dunes"&&i>=3)lay+=`<path d="${pines(pts,W,(kind==="peaks"?9:8)+i*3.2,kind==="peaks"?.55:.32,i)}" fill="url(#scnL${i})"/>`;
+    land+=lay}
   const stars=p.st>0?skyStars(W,H,p.st,isSun?0:u):"";
-  const orb=isSun?`<circle cx="${f1(ox)}" cy="${f1(oy)}" r="46" fill="${p.sun}" opacity=".18"/><circle cx="${f1(ox)}" cy="${f1(oy)}" r="30" fill="${p.sun}" opacity=".3"/><circle cx="${f1(ox)}" cy="${f1(oy)}" r="18" fill="${p.sun}"/>`
-    :moon(ox,oy,15,p.sun,n);
-  const birds=!p.ink&&kind!=="dunes"?[[.72,.33],[.76,.36],[.795,.32]].map(([x,y])=>`<path d="M${(W*x).toFixed(1)} ${(H*y).toFixed(1)} q4 -4 8 0 q4 -4 8 0" stroke="${p.near}" stroke-width="1.4" fill="none" opacity=".55"/>`).join(""):"";
-  el.innerHTML=`<svg viewBox="0 0 ${W} ${H+F}" preserveAspectRatio="none"><defs><linearGradient id="scnSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.top}"/><stop offset=".75" stop-color="${p.hor}"/></linearGradient></defs>
-    <rect width="${W}" height="${H+F}" fill="url(#scnSky)"/>${stars}${orb}${birds}${land}</svg>`;
+  const orb=isSun?`<circle cx="${P(ox)}" cy="${P(oy)}" r="${P(Math.max(W,H)*.42)}" fill="url(#scnGlow)" opacity="${(.5+.35*lowSun).toFixed(2)}"/><circle cx="${P(ox)}" cy="${P(oy)}" r="40" fill="url(#scnGlow)"/><circle cx="${P(ox)}" cy="${P(oy)}" r="17" fill="url(#scnDisc)"/>`
+    :moon(ox,oy,13,p.sun,n);
+  // a warm wash along the horizon under a low sun, widest where the sun is
+  const wash=isSun&&lowSun>0?`<ellipse cx="${P(ox)}" cy="${P(hz)}" rx="${P(W*.6)}" ry="${P(H*.32)}" fill="url(#scnGlow)" opacity="${(.7*lowSun).toFixed(2)}"/>`:"";
+  const night=!isSun,clCol=night?mix(p.top,"#c9d2f0",.18):mix("#ffffff",p.sun,.25+.55*lowSun),clOp=night?.35+.25*(1-p.st):(dark?.55:.85);
+  const cl=clouds(W,H,clCol,clOp,kind);
+  // a small flock, by day, away from the sun
+  seed=99;const bx=ox<W/2?.62:.24;
+  const birds=isSun&&!p.ink&&kind!=="dunes"?[0,1,2,3,4].map(i=>{const s=.7+rnd()*.6,x=W*(bx+i*.022+rnd()*.012),y=H*(.3+(i%2)*.035+rnd()*.03);
+    return `<path d="M${P(x)} ${P(y)} q${P(3*s)} ${P(-3.6*s)} ${P(6.5*s)} ${P(-.4*s)} q${P(3.5*s)} ${P(-3.2*s)} ${P(6.5*s)} ${P(.4*s)}" stroke="${mix(p.near,p.top,.25)}" stroke-width="${P(1.1*s)}" stroke-linecap="round" fill="none" opacity=".6"/>`}).join(""):"";
+  // the sky: four stops from the top down to a pale band at the horizon, rather than two
+  const mid=mix(p.top,p.hor,.45),low=mix(p.top,p.hor,.82),glowC=isSun?p.sun:mix(p.sun,p.top,.35);
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H2}" preserveAspectRatio="none" shape-rendering="geometricPrecision"><defs>
+    <linearGradient id="scnSky" x1="0" y1="0" x2="0" y2="${P(hz+20)}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${p.top}"/><stop offset=".45" stop-color="${mid}"/><stop offset=".8" stop-color="${low}"/><stop offset="1" stop-color="${mix(p.hor,"#ffffff",dark?.02:.12)}"/></linearGradient>
+    <radialGradient id="scnGlow"><stop offset="0" stop-color="${glowC}" stop-opacity=".75"/><stop offset=".25" stop-color="${glowC}" stop-opacity=".32"/><stop offset=".6" stop-color="${glowC}" stop-opacity=".08"/><stop offset="1" stop-color="${glowC}" stop-opacity="0"/></radialGradient>
+    <radialGradient id="scnDisc" cx=".42" cy=".4" r=".65"><stop offset="0" stop-color="${mix(p.sun,"#ffffff",.6)}"/><stop offset="1" stop-color="${p.sun}"/></radialGradient>
+    <radialGradient id="scnStar"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="scnBand"><stop offset="0" stop-color="#dfe6ff" stop-opacity=".16"/><stop offset=".6" stop-color="#dfe6ff" stop-opacity=".05"/><stop offset="1" stop-color="#dfe6ff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="scnCl"><stop offset="0" stop-color="${clCol}" stop-opacity=".9"/><stop offset=".55" stop-color="${clCol}" stop-opacity=".5"/><stop offset="1" stop-color="${clCol}" stop-opacity="0"/></radialGradient>${grads}</defs>
+    <rect width="${W}" height="${H2}" fill="url(#scnSky)"/>${stars}${wash}${orb}${cl}${birds}${land}</svg>`;
   // the phone's status bar takes the sky's colour
   const tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute("content",p.top);
 }
