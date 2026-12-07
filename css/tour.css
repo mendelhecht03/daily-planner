@@ -47,6 +47,8 @@
 .tour__acts .btn{flex:1 1 auto}
 .tour__ai{flex-basis:100%!important}
 .tour__ai .i{color:var(--c-brand)}
+.tour__more{width:100%;margin-top:var(--s-2);color:var(--c-ink-2)}
+.tour__more .i{width:calc(16*var(--u));height:calc(16*var(--u))}
 .tour__fine{margin:var(--s-3) 0 0;font-size:var(--t-xs);color:var(--c-ink-3);text-align:center}
 
 @media (min-width:861px) and (pointer:fine){

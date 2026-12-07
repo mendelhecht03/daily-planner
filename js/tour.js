@@ -45,8 +45,34 @@ const steps=()=>{const d=desk();return [
     t:"Add a block, or a to-do to fit in later. Give a block a place and the planner adds the travel time around it."}
 ]};
 
+// "Show me more": an optional second part, offered at the end of the first. Steps whose target isn't on screen
+// (no open time in the day, the week strip on desktop) are left out.
+let scenePrev=null;
+const more=()=>{const d=desk();return [
+  {at:()=>vis(document.querySelector(".hd")),k:"A sky that keeps time",
+    t:"Turn on a Scene and a landscape sits behind the header, following the sun from dawn to night. Pick Hills, Peaks or Dunes in the ⋯ menu.",
+    // show it for this step only (unless one is already on), then put it back
+    enter(){const sc=DP.scene;if(sc&&sc.get()==="off"){scenePrev="off";sc.set("hills")}},
+    leave(){if(scenePrev&&DP.scene){DP.scene.set(scenePrev);scenePrev=null}}},
+  {at:()=>vis($("wk"))||vis($("step")),k:"Any day, ahead or back",
+    t:"Jump to any day to plan it. Each new day starts as a copy of your routine, and what you change stays on that day."},
+  {at:()=>vis($("calB")),k:"Your calendars, alongside",
+    t:"Add Google Calendar or any calendar link. Events sit next to your blocks, and one tap turns an event into a block."},
+  d?{at:()=>vis($("cmdB")),k:"Ctrl K, from anywhere",
+    t:"Type a to-do with how long it takes, like \u201cCall the dentist 20m\u201d, and pick from the open times it fits. N jumps to the to-do box, B adds a block."}:null,
+  {at:()=>[...document.querySelectorAll("#list .gap:not(.past)")].find(vis),k:"Open time",
+    t:d?"Gaps in the day show as open time. Click one to fill it, or drop a to-do into it. A block with a place gets its travel time added around it."
+      :"Gaps in the day show as open time. Tap one to fill it, or drop a to-do into it. A block with a place gets its travel time added around it."},
+  {at:()=>vis(document.querySelector("#list .row.end")),k:"Lights out",
+    t:"Set your bedtime on a time wheel. Open time before it shows up to fill, and anything that runs past it gets a warning."},
+  {at:()=>vis($("pB")),k:"Where the hours go",
+    t:"Your day by category, and how it compares to your routine, so you can see what today traded away."},
+  {at:()=>vis($("menuB"))||vis(document.getElementById("syncChip")),k:"Everything else",
+    t:(window.planner&&window.planner.aiOn?"Build my routine with AI, ":"")+"Undo, your own categories, a home address for commutes, light or dark, and this tour again. All in ⋯."}
+].filter(Boolean)};
+
 /* ---------- the overlay ---------- */
-let el=null,i=0,list=[],back=null;
+let el=null,i=0,list=[],back=null,part=1,entered=null;
 function build(){
   el=document.createElement("div");el.className="tour";
   el.innerHTML=`<div class="tour__scrim"></div><div class="tour__spot" aria-hidden="true"></div>
@@ -60,7 +86,7 @@ function build(){
   addEventListener("resize",place);addEventListener("scroll",place,{passive:true});
 }
 function close(done=true){
-  if(!el)return;if(done)try{localStorage.setItem(DONE,"1")}catch(e){}
+  if(!el)return;enter(null);if(done)try{localStorage.setItem(DONE,"1")}catch(e){}
   document.removeEventListener("keydown",onKey,true);removeEventListener("resize",place);removeEventListener("scroll",place);
   const n=el;el=null;n.classList.add("is-out");document.documentElement.classList.remove("is-touring");
   setTimeout(()=>n.remove(),reduced()?0:200);
@@ -79,25 +105,30 @@ function onKey(ev){
 function onClick(ev){
   const b=ev.target.closest("[data-go]");if(!b)return;const g=b.dataset.go;
   if(g==="next")show(i+1);else if(g==="back")show(i-1);else if(g==="skip"||g==="x")close();
-  else if(g==="fresh")startFresh();else if(g==="keep")keep();else if(g==="ai"){close();window.planner.ai(back||$("menuB"))}
+  else if(g==="more")startMore();else if(g==="fresh")startFresh();else if(g==="keep")keep();else if(g==="ai"){close();window.planner.ai(back||$("menuB"))}
 }
 
+// a step can change the page while it's showing (the scene): leave the last one before entering the next
+function enter(s){if(entered===s)return;if(entered&&entered.leave)entered.leave();entered=s;if(s&&s.enter)s.enter()}
 // steps 0..n-1 point at something; step n is "Make it yours"
 function show(n){
   i=n;const last=i>=list.length,card=el.querySelector(".tour__card"),st=window.planner.state();
+  enter(last?null:list[i]);
   el.classList.toggle("is-end",last);
-  $("tourN").textContent=last?(list.length?"All set":"Sample routine"):`Welcome · ${i+1} of ${list.length}`;
+  $("tourN").textContent=last?(list.length?(part===2?"That's the tour":"All set"):"Sample routine"):`${part===2?"More":"Welcome"} · ${i+1} of ${list.length}`;
+  const moreB=part===1&&list.length?`<button type="button" class="btn btn--ghost tour__more" data-go="more">Show me more${DP.ui.icon("chevR")}</button>`:"";
   if(last){
     const smp=isSample(st);if(list.length)scrollTo({top:0,behavior:"instant"}); // the whole sample day behind the card
     $("tourH").textContent=smp?"Make it yours":"You're all set";
-    $("tourT").textContent=smp?"The day you've been looking at is a sample routine. Clear it and build your own, or keep it and change what you like."
+    $("tourT").textContent=smp&&part===2?"That's the planner. The day behind this is still the sample routine: clear it and build your own, or keep it and change what you like."
+      :smp?"The day you've been looking at is a sample routine. Clear it and build your own, or keep it and change what you like."
       :"Add your first blocks with +. You can see this tour again from the ⋯ menu.";
     $("tourF").innerHTML=smp?`<div class="tour__acts">
         <button type="button" class="btn btn--primary" data-go="fresh">Start fresh</button>
         <button type="button" class="btn" data-go="keep">Keep the sample</button>
         ${window.planner.aiOn?`<button type="button" class="btn btn--ghost tour__ai" data-go="ai">${DP.ui.icon("spark")}<span>Build from my calendar</span></button>`:""}
-      </div><p class="tour__fine">See this again any time from ⋯ › Show me around.</p>`
-      :`<div class="tour__acts"><button type="button" class="btn btn--primary" data-go="x">Done</button></div>`;
+      </div>${moreB}<p class="tour__fine">See this again any time from ⋯ › Show me around.</p>`
+      :`<div class="tour__acts"><button type="button" class="btn btn--primary" data-go="x">Done</button></div>${moreB}`;
   }else{
     const s=list[i],tg=s.at();$("tourH").textContent=s.k;$("tourT").textContent=tg&&s.tf&&tg.classList.contains("fold")?s.tf:s.t;
     $("tourF").innerHTML=`<div class="tour__dots" aria-hidden="true">${list.map((_,j)=>`<i class="${j===i?"on":""}"></i>`).join("")}</div>
@@ -129,12 +160,13 @@ function place(){
 }
 
 function start(from){
-  if(el)return;back=from||document.activeElement;list=steps().filter(s=>s.at());
+  if(el)return;back=from||document.activeElement;part=1;list=steps().filter(s=>s.at());
   if(!window.planner.isToday())window.planner.home();
   build();requestAnimationFrame(()=>{if(el)el.classList.add("is-in")});show(0);
 }
 // The chip: "Make it yours" on its own.
-function choices(from){if(el)return;back=from;list=[];build();requestAnimationFrame(()=>{if(el)el.classList.add("is-in")});show(0)}
+function startMore(){if(!el)return;part=2;list=more().filter(s=>s.at());show(0)}
+function choices(from){if(el)return;back=from;part=1;list=[];build();requestAnimationFrame(()=>{if(el)el.classList.add("is-in")});show(0)}
 
 /* ---------- make it yours ---------- */
 function startFresh(){
@@ -159,7 +191,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   DP.store.onSaved(k=>{if(k===DP.store.keys.state)paintChip()});
   paintChip();
   let auto=false;try{auto=forced||(fresh&&!localStorage.getItem(DONE))}catch(e){auto=forced}
-  if(auto)setTimeout(()=>start(),reduced()?0:450);
+  if(auto)setTimeout(()=>{start();if(/[?&]tour=more\b/.test(location.search))startMore()},reduced()?0:450);
 });
 DP.tour={start,isSample};
 })();
