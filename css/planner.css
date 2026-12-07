@@ -746,3 +746,39 @@ body.is-placing #list>li.gap:not(.past) .gap__plus{display:none}
 .mc.is-thin{flex-direction:row;align-items:center;padding-block:0}
 .mc.is-thin b{font-size:var(--t-xs)}
 .mc:focus-visible{outline:2px solid var(--c-focus);outline-offset:1px;z-index:3}
+
+/* ---------- Quick add (phones): one short sheet for a to-do or a block ---------- */
+.qa .sheet__in{gap:var(--s-3)}
+.qa__i{min-height:calc(52*var(--u));font-size:max(16px,var(--t-lg));background:var(--c-surface);border-color:transparent;border-radius:var(--r-md)}
+.qa__i[aria-invalid=true]{border-color:var(--c-danger)}
+.qa__k{display:flex}.qa__k>button{flex:1 1 0}
+.qa__blk{display:grid;gap:var(--s-3)}
+.qa__g{display:grid;gap:calc(6*var(--u))}
+.qa__l{font-size:var(--t-sm);font-weight:500;color:var(--c-ink-2)}
+/* one line of chips that scrolls sideways, bleeding to the sheet's edges */
+.qa__row{display:flex;gap:var(--s-2);overflow-x:auto;scrollbar-width:none;margin:0 calc(-1 * var(--s-5));padding:2px var(--s-5);scroll-padding:0 var(--s-5)}
+.qa__row::-webkit-scrollbar{display:none}
+.qa__c{flex:none;display:inline-flex;align-items:center;gap:calc(6*var(--u));min-height:calc(40*var(--u));padding:0 calc(14*var(--u));border:1px solid var(--c-line-2);border-radius:var(--r-pill);
+  background:var(--c-raised);color:var(--c-ink);font:inherit;font-size:var(--t-md);font-weight:500;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.qa__c small{font-size:var(--t-xs);color:var(--c-ink-2);font-weight:400}
+.qa__c .i{--icon:calc(17*var(--u));color:var(--c-ink-2)}
+.qa__c .dot{width:calc(10*var(--u));height:calc(10*var(--u));border-radius:50%;flex:none}
+.qa__c[aria-pressed=true]{background:var(--c-brand-soft);border-color:var(--c-brand);color:var(--c-brand)}
+.qa__c[aria-pressed=true] small{color:inherit}
+.qa__c:active{transform:scale(.97)}
+.qa__ft{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);margin-top:var(--s-1)}
+.qa__more{color:var(--c-ink-2);padding-left:var(--s-2);margin-left:calc(-1 * var(--s-2))}
+.qa__more .i{--icon:calc(18*var(--u))}
+.qa__ft .btn--primary{min-width:calc(96*var(--u))}
+/* Back to now: a small pill bottom left, opposite the round + */
+.nowb{position:fixed;z-index:var(--z-sticky);left:calc(var(--gutter) + var(--safe-l,0px));bottom:calc(var(--s-5) + var(--safe-b) + calc(8*var(--u)));
+  display:inline-flex;align-items:center;gap:calc(6*var(--u));height:calc(40*var(--u));padding:0 calc(14*var(--u)) 0 calc(10*var(--u));border:0;border-radius:var(--r-pill);
+  background:var(--c-raised);color:var(--c-brand);box-shadow:var(--e-2);font:inherit;font-size:var(--t-md);font-weight:500;cursor:pointer}
+.nowb[hidden]{display:none}
+.nowb .i{--icon:calc(18*var(--u))}
+@media (min-width:861px){.nowb{display:none!important}}
+body.td-open .nowb{display:none}
+.qa__tr{display:grid;gap:var(--s-2);margin-top:var(--s-1)}
+.qa__tx{margin:0;font-size:var(--t-sm);color:var(--c-ink-2)}
+.qa__lnk{border:0;background:none;padding:0;font:inherit;color:var(--c-brand);font-weight:600;cursor:pointer;text-decoration:underline}
+.qa__rt{padding:0}

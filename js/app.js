@@ -206,7 +206,7 @@ function draw(){
     rows+=`<li class="row bl ${cls}" style="--rs:${colB(b)}"${cat?" data-cat":""}${b.k==="commute"?"":` data-m="${b.e-b.s}"`}>${tmHtml(b.s)}<div class="bar"></div>
       <div class="body" data-id="${b.id}" data-fk="b-${b.id}" tabindex="0" role="button" aria-haspopup="dialog">
         <div class="ttl">${esc(b.a)}</div>
-        <div class="meta"><span><span class="vh">${fmt(b.s)} </span>until ${fmt(b.e)} · ${fh(b.e-b.s)}<span class="catn">&nbsp;· <span>${esc(b.c)}</span></span></span>${tags}</div>${trips[b.id]?tripMeta(b,trips[b.id]):""}
+        <div class="meta"><span><span class="vh">${fmt(b.s)} </span>until ${fmt(b.e)} · ${fh(b.e-b.s)}<span class="catn">&nbsp;· <span>${esc(b.c)}</span></span>${b.k!=="commute"&&b.lp&&CM.on?`<span>&nbsp;· at ${esc(b.l)}</span>`:""}</span>${tags}</div>${trips[b.id]?tripMeta(b,trips[b.id]):""}
         ${over.length?`<div class="meta warn">Overlaps ${over.map(x=>esc(x.a)).join(", ")}</div>`:""}${usual}${b.n?`<div class="note">${esc(b.n)}</div>`:""}</div>
       <div class="ra">${t?(b.skip?`<button type="button" class="btn btn--sm" data-un="${b.id}" data-fk="un-${b.id}" aria-label="Unskip ${esc(b.a)}">Unskip</button>`
         :!tk?"":`<button type="button" class="check" data-ck="${b.id}" data-fk="ck-${b.id}" aria-pressed="${dn}" aria-label="Done: ${esc(b.a)}, ${fmt(b.s)}"><span class="check__box">${icon("check")}</span></button>`):""}</div></li>`;
@@ -221,7 +221,7 @@ function draw(){
   $("allday").innerHTML=aev.length?`<span class="allday__l">All day</span>${aev.map(e=>`<span class="allday__e" style="--ev:${esc(e.col)}" title="${esc(e.cal)}">${esc(e.t)}</span>`).join("")}`:"";
   drawSug(d,bs,tev,bed,isToday,nm);
   sizeRows();
-  requestAnimationFrame(()=>{paintNow();paintMini()});
+  requestAnimationFrame(()=>{paintNow();paintNowB();paintMini()});
 
   // progress panel
   const C=2*Math.PI*38;
@@ -386,11 +386,12 @@ function openEd(id,gap){
   // Picked from the Add menu: an empty Activity takes the category's name, so one more tap on Add is enough.
   ed.pc=!b&&gap&&gap.c||"";$("fA").placeholder=ed.pc;
   // commute fields (only shown for a commute, and only once Google Maps is set up)
-  ed.k=b&&b.k==="commute"||!b&&gap&&gap.k==="commute"&&CM.on?"commute":"";ed.l=b?b.l||"":"";ed.lp=b?b.lp||"":"";ed.f=b?b.f||"":"";ed.fl=b?b.fl||"":"";ed.flp=b?b.flp||"":"";
+  ed.k=b&&b.k==="commute"||!b&&gap&&gap.k==="commute"&&CM.on?"commute":"";ed.l=b?b.l||"":gap&&gap.l||"";ed.lp=b?b.lp||"":gap&&gap.lp||"";ed.f=b?b.f||"":"";ed.fl=b?b.fl||"":"";ed.flp=b?b.flp||"":"";
   ed.m=b&&CM.modeOf(b.m)?b.m:CM.lastMode();ed.fixedE=!!b;ed.autoName=!b&&!ed.ev;
   if(!b&&ed.k==="commute"&&ed.autoName&&!$("fA").value)$("fA").value="Commute";
-  // the Block/Commute switch shows when adding, and on a block that is (or is named like) a commute
-  $("fK").hidden=!CM.on||!!b&&!ed.k&&!/commute/i.test(b.a);paintKind();
+  // the Block/Commute switch shows only on a commute (or a block named like one): travel is added with the block
+  // it leads to (quick add's Where), not on its own
+  $("fK").hidden=!CM.on||!(b?ed.k||/commute/i.test(b.a):ed.k);paintKind();
   paintTimes();["fF","fU"].forEach(k=>$(k).removeAttribute("aria-invalid"));$("fErr").textContent="";
   // which days (Routine only): a block's own days, or every day for a new one
   $("fRL").hidden=t;ed.dw=b&&b.kind==="base"?[...daysOf(b)]:[0,1,2,3,4,5,6];ed.wk=b&&b.kind==="base"?b.wk||"":"";paintRep();
@@ -540,7 +541,7 @@ function apply(x){
     const v={s,e,a:name,c:CATS_ON?ed.c:(ed.b?ed.b.c:DEF),n:$("fN").value.trim(),tk:$("fTk").checked&&!$("fTkL").hidden?true:""};
     const cm=CM.on&&ed.k==="commute";
     if(cm&&!ed.lp){err("Pick where you're going.",$("fP"));return}
-    if(CM.on)Object.assign(v,cm?{k:"commute",l:ed.l,lp:ed.lp,f:ed.f,fl:ed.f==="place"?ed.fl:"",flp:ed.f==="place"?ed.flp:"",m:ed.m}:{k:"",l:"",lp:"",f:"",fl:"",flp:"",m:""});
+    if(CM.on)Object.assign(v,cm?{k:"commute",l:ed.l,lp:ed.lp,f:ed.f,fl:ed.f==="place"?ed.fl:"",flp:ed.f==="place"?ed.flp:"",m:ed.m}:{k:"",l:ed.lp?ed.l:"",lp:ed.lp||"",f:"",fl:"",flp:"",m:""});
     if(!id&&ed.ev)v.ev=ed.ev;
     if(x==="base"&&!ed.dw.length){err("Pick at least one day.");return}
     push();
@@ -726,13 +727,7 @@ function addMenu(all){
   const cats=CATS_ON?CATS.map((c,i)=>({n:c[0],i,u:use[c[0]]||0})).filter(c=>!HIDE.has(c.n)).sort((x,y)=>y.u-x.u||x.i-y.i):[];
   const item=(attrs,inner,cls="")=>`<button type="button" class="addm__i ${cls}" ${attrs}>${inner}</button>`;
   const many=!all&&cats.length>4,shown=many?cats.slice(0,3):cats;
-  // Phones: the round button is To-do and Add in one. To-do sits nearest the thumb, set apart from the add options,
-  // with "Back to now" above it while the block that's on now is off screen.
-  const ph=narrowNow()&&isT(),nOpen=ph?todoItems().filter(x=>!taskDone(x)).length:0;
-  const head=ph?item(`data-todo aria-label="To-do${nOpen?`, ${nOpen} open`:""}"`,icon("todo")+`To-do${nOpen?`<span class="addm__n">${nOpen}</span>`:""}`,"addm__i--todo")
-    +(nowAway&&isToday()?item(`data-now aria-label="Back to now"`,icon(nowAway<0?"chevU":"chevD")+"Back to now","addm__i--todo"):"")+`<span class="addm__gap" aria-hidden="true"></span>`:"";
-  $("addML").innerHTML=head+shown.map(c=>item(`data-c="${esc(c.n)}" aria-label="Add a ${esc(c.n)} block"`,`<span class="addm__dot" style="--cc:${col(c.n)}"></span>${esc(c.n)}`)).join("")+(many?item(`data-more aria-label="Show all categories"`,icon("more")+`More categories`,"addm__i--soft"):"")
-    +(CM.on?item(`data-k="commute" aria-label="Add a commute"`,icon("car")+"Commute"):"")
+  $("addML").innerHTML=shown.map(c=>item(`data-c="${esc(c.n)}" aria-label="Add a ${esc(c.n)} block"`,`<span class="addm__dot" style="--cc:${col(c.n)}"></span>${esc(c.n)}`)).join("")+(many?item(`data-more aria-label="Show all categories"`,icon("more")+`More categories`,"addm__i--soft"):"")
     +(CM.on&&isT()?item(`data-k="trip" aria-label="Plan a trip: travel there and back, fitted into the day"`,icon("route")+"Trip"):"")
     +item(`data-c="" aria-label="Add something else"`,icon("plus")+"Something else","addm__i--soft");
   $("addML").querySelectorAll(".addm__i").forEach((x,i)=>x.style.setProperty("--n",i));
@@ -746,7 +741,7 @@ function closeAddMenu(then){const dlg=$("addM");if(!dlg.open)return;
   const fin=()=>{dlg.close();dlg.classList.remove("is-closing");if(then)then()};
   if(then||reduced())fin();else{dlg.classList.add("is-closing");setTimeout(fin,220)}}
 $("addMX").innerHTML=icon("plus")+"<span></span>";
-$("addB").onclick=()=>addMenu();
+$("addB").onclick=()=>narrowNow()?quickAdd():addMenu();
 $("addMX").onclick=()=>closeAddMenu();
 $("addM").addEventListener("cancel",ev=>{ev.preventDefault();closeAddMenu()});
 // a tap on the dimmed page (not a button) closes it
@@ -754,8 +749,6 @@ $("addM").addEventListener("click",ev=>{
   const it=ev.target.closest(".addm__i");
   if(!it){if(!ev.target.closest(".addm__x"))closeAddMenu();return}
   if("more" in it.dataset){addMenu(true);return}
-  if("todo" in it.dataset){closeAddMenu(()=>drawer(true));return}
-  if("now" in it.dataset){closeAddMenu(goNow);return}
   if(it.dataset.k==="trip"){closeAddMenu(()=>openTrip());return}
   const g=it.dataset.k==="commute"?{k:"commute"}:it.dataset.c?{c:it.dataset.c}:null;
   closeAddMenu(()=>openEd(null,g));
@@ -766,6 +759,163 @@ $("addM").addEventListener("keydown",ev=>{if(ev.key!=="ArrowUp"&&ev.key!=="Arrow
   ev.preventDefault();const n=o[(j+(ev.key==="ArrowDown"?1:-1)+o.length)%o.length];n.focus();n.scrollIntoView({block:"nearest"})});
 // iOS ignores overflow:hidden on the page; keep a drag on the dimmed area from scrolling the planner behind.
 $("addM").addEventListener("touchmove",ev=>{if(!ev.target.closest(".addm__list"))ev.preventDefault()},{passive:false});
+/* ---------- Quick add (phones) ---------- */
+// The round + on a phone opens one short sheet for both kinds of thing: type it, pick To-do or Block, Add.
+// A block gets a start (the next free half hour first), a length and a category, each one tap; "More details"
+// carries what you picked into the full editor. Commute and Trip sit underneath. On wide screens + still fans out
+// into categories (addMenu above).
+const QAK="planner-qa-kind",QALEN=[15,30,60,90,120];
+let qa=null,qaFree=null;
+// where a new block starts by default: the first open half hour before lights out (from now, today), the same
+// rule the editor uses
+function nextFree(){
+  const t=isT(),live=blocks().filter(x=>!x.skip).sort((x,y)=>x.s-y.s),bed=Math.min(bedOf(st,D(),t),1440);
+  const from=t&&cur===today?Math.ceil(nowMin()/15)*15:live.length?live[0].s:DAY0;
+  let at=from,s0=null;
+  for(const x of live){if(x.e<=at)continue;if(x.s-at>=30){s0=at;break}at=Math.max(at,x.e)}
+  if(s0===null&&bed-at>=30)s0=at;
+  const free=s0!==null;if(!free)s0=Math.min(from,bed-30,1410);
+  return {s0:Math.max(0,s0),from,bed,free};
+}
+function qaStarts(){
+  const {s0,from,bed,free}=nextFree(),out=[s0];qaFree=free?s0:null;
+  openSlots(blocks(),from,bed).forEach(x=>{const s=Math.ceil(x.s/15)*15;if(out.length<3&&s>s0&&x.e-s>=20&&!out.includes(s))out.push(s)});
+  // a full day has few open spots: fill up with the next half hours (a block there makes room, like the editor)
+  for(let s=Math.ceil((s0+1)/30)*30;out.length<3&&s<=Math.min(bed,1440)-15;s+=30)if(!out.includes(s))out.push(s);
+  return out.sort((a,b)=>a-b);
+}
+function qaCats(){
+  const use={};[...st.base,...blocks()].forEach(b=>{if(b&&b.k!=="commute"&&b.c)use[b.c]=(use[b.c]||0)+1});
+  return CATS_ON?CATS.map((c,i)=>({n:c[0],i,u:use[c[0]]||0})).filter(c=>!HIDE.has(c.n)).sort((x,y)=>y.u-x.u||x.i-y.i).map(c=>c.n):[];
+}
+const lenTxt=m=>m<60?`${m} min`:m%60===0?`${m/60} h`:m%30===0?`${m/60} h`.replace(".5","½"):fh(m);
+const chip=(attrs,on,inner)=>`<button type="button" class="qa__c" ${attrs} aria-pressed="${on}">${inner}</button>`;
+function paintQa(){
+  const blk=qa.k==="block",t=isT();
+  $("qaK").hidden=!t;$("qaK").querySelectorAll("[data-k]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===qa.k)));
+  $("qaB").hidden=!blk;
+  $("qaI").placeholder=blk?"Name the block":t?"What do you want to add?":"Add to your routine";
+  if(blk){
+    const st0=qa.starts.includes(qa.s)?qa.starts:[...qa.starts.slice(0,2),qa.s];
+    $("qaS").innerHTML=st0.map((s,i)=>chip(`data-s="${s}" aria-label="${fmt(s)}${s===qaFree?", next free time":""}"`,s===qa.s,fmt(s)+(s===qaFree?`<small>next free</small>`:""))).join("")
+      +chip(`data-pick aria-label="Pick a start time"`,false,icon("clock")+"Pick");
+    const lens=QALEN.includes(qa.len)?QALEN:[...QALEN,qa.len].sort((a,b)=>a-b);
+    $("qaL").innerHTML=lens.map(m=>chip(`data-len="${m}" aria-label="${fh(m)}"`,m===qa.len,lenTxt(m))).join("");
+    const cs=qaCats();$("qaCG").hidden=!cs.length;
+    const top=cs.slice(0,3);if(qa.c&&!top.includes(qa.c))top.unshift(qa.c);
+    $("qaC").innerHTML=top.map(c=>chip(`data-c="${esc(c)}"`,c===qa.c,`<i class="dot" style="background:${col(c)}" aria-hidden="true"></i>${esc(c)}`)).join("")
+      +(cs.length>top.length||cs.length>3?chip(`data-allc aria-label="All categories"`,false,icon("more")):"");
+  }
+  if(blk)paintQaPlace();
+  const nOpen=t?todoItems().filter(x=>!taskDone(x)).length:0;
+  $("qaM").innerHTML=blk?icon("edit")+"More details":t?icon("todo")+`To-do list${nOpen?` · ${nOpen}`:""}`:"";
+  $("qaM").hidden=!blk&&!t;
+  $("qaM").setAttribute("aria-label",blk?"More details: open the full editor":`Open your to-do list${nOpen?`, ${nOpen} open`:""}`);
+  ["qaS","qaL","qaC","qaP","qaTM"].forEach(k=>$(k).querySelectorAll(".qa__c").forEach(b=>b.tabIndex=0));
+}
+// Where you'll be at a time: the place of the last block before it that has one (a commute's is where it goes),
+// else Home. null when no home address is set and nothing earlier has a place.
+function placeBefore(s){
+  let at=st.home&&st.home.lp?{l:"Home",lp:st.home.lp,home:true}:null;
+  blocks().filter(b=>!b.skip&&b.lp&&b.e<=s+1).sort((x,y)=>x.e-y.e||x.s-y.s).forEach(b=>{at={l:b.l||"Place",lp:b.lp,home:!!(st.home&&b.lp===st.home.lp)}});
+  return at;
+}
+// The travel a quick-add block needs: {from, go, back} in minutes (null while looking up, <0 when there's none).
+function qaTravel(){
+  const p=qa.p,from=placeBefore(qa.s);if(!p||!from||p.lp===from.lp)return {from,need:!!p&&!from};
+  const len=qaValues().e-qa.s,go=CM.minutes(from.lp,p.lp,qa.m,cur,qa.s),back=qa.rt?CM.minutes(p.lp,from.lp,qa.m,cur,qa.s+len):0;
+  return {from,go,back,trip:true};
+}
+function paintQaPlace(){
+  const on=CM.on;$("qaPG").hidden=!on;if(!on)return;
+  const from=placeBefore(qa.s),rec=recentPlaces().filter(r=>!from||r.lp!==from.lp).slice(0,3);
+  if(qa.p&&!rec.some(r=>r.lp===qa.p.lp))rec.unshift(qa.p);
+  if(st.home&&st.home.lp&&(!from||!from.home))rec.unshift({l:"Home",lp:st.home.lp});
+  $("qaP").innerHTML=chip(`data-same aria-label="Same place${from?`: ${esc(from.l)}`:""}"`,!qa.p,icon("pin")+(from?`Same place<small>${esc(from.l)}</small>`:"Same place"))
+    +rec.map(r=>chip(`data-lp="${esc(r.lp)}" data-l="${esc(r.l)}"`,!!qa.p&&qa.p.lp===r.lp,esc(r.l))).join("")
+    +chip(`data-find aria-label="Find another place"`,false,icon("search")+"Other");
+  const tv=qaTravel();$("qaT").hidden=!tv.trip&&!tv.need;
+  if(tv.need){$("qaTM").innerHTML="";$("qaRt").parentNode.hidden=true;
+    $("qaTx").innerHTML=`Set your home address so the planner knows where you're coming from. <button type="button" class="qa__lnk" data-home>Set home</button>`;return}
+  if(!tv.trip)return;
+  $("qaRt").parentNode.hidden=false;$("qaRt").checked=qa.rt;
+  $("qaTM").innerHTML=CM.MODES.map(m=>chip(`data-m="${m.id}"`,m.id===qa.m,icon(m.icon)+m.label)).join("");
+  const nm=CM.modeOf(qa.m),bad=x=>x!==null&&x<=0,wait=tv.go===null||tv.back===null;
+  $("qaRtT").innerHTML=`Round trip<small class="switch__sub">Come back to ${esc(tv.from.l)} afterwards${qa.rt&&tv.back>0?` · ${fh(up5(tv.back))}`:""}</small>`;
+  $("qaTx").textContent=wait?"Working out the travel time…":bad(tv.go)||bad(tv.back)?(tv.go===-1||tv.back===-1?`No ${nm.verb} route between ${tv.from.l} and ${qa.p.l}.`:"Couldn't get the travel time right now. The block still goes in, without travel."):
+    `${fh(up5(tv.go))} ${nm.verb} from ${tv.from.l}, leaving at ${fmt(Math.max(0,qa.s-up5(tv.go)))}.`;
+}
+// repaint when a travel time arrives
+CM.onChange(()=>{if(qa&&$("qa").open&&qa.k==="block")paintQaPlace()});
+$("qaPG").addEventListener("click",async ev=>{
+  const b=ev.target.closest(".qa__c,[data-home]");if(!b)return;
+  if("home" in b.dataset){await setHome(b);paintQaPlace();return}
+  if("same" in b.dataset)qa.p=null;
+  else if(b.dataset.lp)qa.p={l:b.dataset.l,lp:b.dataset.lp};
+  else if("find" in b.dataset){const v=await askPlace(b,"Where is it?",qa.p);if(v)qa.p=v}
+  else if(b.dataset.m){qa.m=b.dataset.m;CM.setLastMode(qa.m)}
+  paintQaPlace()});
+$("qaRt").addEventListener("change",()=>{qa.rt=$("qaRt").checked;paintQaPlace()});
+// Waits (up to 10 s) for the travel times; resolves {from, go, back} rounded up to 5 minutes, or null for none.
+function qaTravelDone(){const t0=Date.now();
+  return new Promise(res=>{const look=()=>{const tv=qaTravel();if(!tv.trip){res(null);return}
+    if(tv.go!==null&&tv.back!==null){res(tv.go>0&&(!qa.rt||tv.back>0)?{from:tv.from,go:up5(tv.go),back:qa.rt?up5(tv.back):0}:null);return}
+    if(Date.now()-t0>10e3){res(null);return}setTimeout(look,250)};look()})}
+function quickAdd(){
+  const t=isT();let k=t?(()=>{try{return localStorage.getItem(QAK)}catch(e){return null}})()==="block"?"block":"todo":"block";
+  const starts=qaStarts(),cs=qaCats();
+  qa={k,starts,s:starts[0],len:30,c:cs[0]||DEF,p:null,m:tripMode(),rt:false};
+  $("qaI").value="";paintQa();
+  // the keyboard comes up straight away: you opened it to type
+  ui.openSheet($("qa"),{focus:"#qaI",back:$("addB")});
+}
+function qaThen(fn){const d=$("qa");d.addEventListener("sheetclosed",()=>fn(),{once:true});d._noReturn=true;ui.closeSheet(d,{noReturn:true})}
+function qaValues(){
+  const raw=$("qaI").value.trim().slice(0,120),q=parseTodo(raw);
+  const len=q.set?q.len:qa.len,s=qa.s,e=Math.min(1440,s+len);
+  return {a:q.set?q.t:raw,s,e,c:CATS_ON?qa.c:DEF};
+}
+$("qaK").addEventListener("click",ev=>{const b=ev.target.closest("[data-k]");if(!b)return;qa.k=b.dataset.k;(()=>{try{localStorage.setItem(QAK,qa.k)}catch(e){}})();paintQa()});
+$("qaB").addEventListener("click",async ev=>{const b=ev.target.closest(".qa__c");if(!b)return;
+  if(b.dataset.s)qa.s=+b.dataset.s;
+  else if(b.dataset.len)qa.len=+b.dataset.len;
+  else if(b.dataset.c!=null&&"c" in b.dataset)qa.c=b.dataset.c;
+  else if("pick" in b.dataset){const m=await ui.time({title:"Starts",value:qa.s,back:b});if(m!==undefined)qa.s=m}
+  else if("allc" in b.dataset){const v=await ui.pick({title:"Category",value:qa.c,options:qaCats().map(c=>({value:c,label:c,dot:col(c)})),back:b});if(v!==undefined)qa.c=v}
+  paintQa()});
+$("qaM").addEventListener("click",()=>{
+  if(qa.k==="block"){const v=qaValues();qaThen(()=>openEd(null,{s:v.s,e:v.e,a:v.a,c:v.c,...(qa.p?{l:qa.p.l,lp:qa.p.lp}:{})}))}
+  else qaThen(()=>drawer(true))});
+$("qaF").addEventListener("submit",async ev=>{ev.preventDefault();
+  const raw=$("qaI").value.trim();
+  if(!raw){$("qaI").focus();$("qaI").setAttribute("aria-invalid","true");return}
+  $("qaI").removeAttribute("aria-invalid");
+  if(qa.k==="todo"&&isT()){
+    const tg=addTarget(),v=raw.slice(0,120);
+    if(tg){try{await TK.create(tg.id,v)}catch(e){toast(`${tg.name}: ${e.message}`,false);return}
+      qaThen(()=>toast(`Added to ${tg.name}`,false));return}
+    push();newTodo(parseTodo(v));save();render();
+    qaThen(()=>toast(`“${parseTodo(v).t}” is on your to-do list`));return}
+  const v=qaValues(),p=qa.p;
+  // somewhere else: the travel there goes in just before it, and the way back right after for a round trip
+  const tr=p&&CM.on?await qaTravelDone():null;
+  if(p&&!tr&&qaTravel().trip)toast("Added without travel: no travel time",false);
+  const legs=[];
+  if(tr){const f=tr.from,fp=f.home?{f:""}:{f:"place",fl:f.l,flp:f.lp};
+    if(v.s-tr.go>=0)legs.push({s:v.s-tr.go,e:v.s,a:`Commute to ${p.l}`,c:DEF,k:"commute",l:p.l,lp:p.lp,...fp,m:qa.m});
+    if(tr.back&&v.e+tr.back<=1440)legs.push({s:v.e,e:v.e+tr.back,a:f.home?"Commute home":`Commute to ${f.l}`,c:DEF,k:"commute",l:f.l,lp:f.lp,f:"place",fl:p.l,flp:p.lp,m:qa.m})}
+  const blk={s:v.s,e:v.e,a:v.a,c:v.c,...(p?{l:p.l,lp:p.lp}:{})};
+  const lo=Math.min(v.s,...legs.map(x=>x.s)),hi=Math.max(v.e,...legs.map(x=>x.e));
+  push();let id;
+  if(isT()){const o=ops("t");o.carve(lo,hi,null);id=o.add(blk);legs.forEach(x=>o.add(x))}
+  else{const like=setDays({},[0,1,2,3,4,5,6],""),o=ops("d");o.carve(lo,hi,null,like);id=o.add({...blk,...like});legs.forEach(x=>o.add({...x,...like}))}
+  tidyPins(D());st.seen=true;save();render();
+  qaThen(()=>{toast((isT()?`Added “${v.a}” at ${fmt(v.s)}`:"Added to your routine")+(legs.length?legs.length>1?", with travel there and back":", with travel there":""));
+    const el=document.querySelector(`.body[data-id="${id}"]`);if(el){el.scrollIntoView({block:"center",behavior:reduced()?"auto":"smooth"});el.focus({preventScroll:true})}});
+});
+$("qaI").addEventListener("input",()=>$("qaI").removeAttribute("aria-invalid"));
+// Back to now: its own small button now, bottom left, while the block that's on now is off screen
+$("nowB").addEventListener("click",goNow);
 // The floating Add button shows its label only at the top of the page and is a round + everywhere else, so it
 // never sits over a block's text while you read the day. It goes by where you are, not which way you last
 // scrolled: on iPhone the rubber-band bounce at either end, momentum and Safari's toolbar resizing all reverse
@@ -1159,7 +1309,6 @@ function newBlockMenu(btn){
   const r=btn.getBoundingClientRect();
   ui.menu({title:isT()?"Add a block":"Add to routine",back:btn,anchor:{x:r.right,y:r.bottom+6,right:true},items:[
     ...cats.map(c=>({label:c.n,run:()=>openEd(null,{c:c.n})})),
-    ...(CM.on?[{label:"Commute",icon:"car",run:()=>openEd(null,{k:"commute"})}]:[]),
     ...(CM.on&&isT()?[{label:"Trip",icon:"route",run:()=>openTrip()}]:[]),
     {label:"Something else",icon:"plus",run:()=>openEd(null,null)}]});
 }
@@ -1319,13 +1468,16 @@ $("next").onclick=()=>isT()?go(plusDays(cur,1)):stepW(1);
 $("tdy").onclick=()=>go(today);
 $("wk").addEventListener("click",ev=>{const b=ev.target.closest("[data-k]");if(b&&b.dataset.k!==cur)go(b.dataset.k)});
 /* ---------- phones: Now button and the slim header ---------- */
-// Phones: whether the block that's on now is off screen (-1 above, 1 below, 0 in view). While it is, the round
-// button's menu offers "Back to now", which brings that block (or, between blocks, the next one) to the middle.
+// Phones: whether the block that's on now is off screen (-1 above, 1 below, 0 in view). While it is, a small
+// "Back to now" button shows bottom left, which brings that block (or, between blocks, the next one) to the middle.
 let nowAway=0;
 const nowEl=()=>document.querySelector("#list .bl.is-now .body")||document.querySelector("#list .bl:not(.past) .body");
 function paintNow(){
   const el=isToday()&&narrowNow()?nowEl():null;if(!el){nowAway=0;return}
   const r=el.getBoundingClientRect();nowAway=r.bottom<60?-1:r.top>innerHeight-90?1:0}
+// paints the Back to now button from nowAway (called from paintNow's callers)
+function paintNowB(){const b=$("nowB"),on=!!nowAway&&!sheetOpen();if(b.hidden===!on&&b.dataset.d===String(nowAway))return;
+  b.hidden=!on;b.dataset.d=nowAway;b.innerHTML=icon(nowAway<0?"chevU":"chevD")+"<span>Back to now</span>"}
 function goNow(){const el=nowEl();if(!el)return;el.scrollIntoView({block:"center",behavior:reduced()?"auto":"smooth"});el.focus({preventScroll:true})}
 // The slim header: the day's name under the status bar once the big one has scrolled away. Tap it to go back up.
 function paintMini(){
@@ -1335,7 +1487,7 @@ function paintMini(){
   const t=isT()?(cur===today?"Today · ":"")+dayName(cur):$("h").textContent;if($("miniT").textContent!==t)$("miniT").textContent=t;
 }
 $("mini").onclick=()=>scrollTo({top:0,behavior:reduced()?"auto":"smooth"});
-{let q=0;const both=()=>{q=0;paintNow();paintMini()};
+{let q=0;const both=()=>{q=0;paintNow();paintNowB();paintMini()};
   addEventListener("scroll",()=>{if(!q)q=requestAnimationFrame(both)},{passive:true});addEventListener("resize",both)}
 $("mT").onclick=()=>{mode="t";render()};
 $("mD").onclick=()=>{mode="d";render()};
