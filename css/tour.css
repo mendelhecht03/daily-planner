@@ -1,0 +1,57 @@
+/* First-run tour and the "Sample routine" chip (js/tour.js). */
+
+/* the chip beside "Today": dashed, because the routine isn't yours yet */
+/* the chip beside "Today": dashed, because the routine isn't yours yet. The button is a full 44px tap target
+   (pulled back with negative margins so the header row keeps its height); the pill drawn inside is the small part. */
+.smp{display:inline-flex;align-items:center;min-height:var(--tap);margin:calc(-10*var(--u)) 0 calc(-10*var(--u)) var(--s-1);padding:0 var(--s-1);
+  border:0;background:transparent;color:var(--c-ink-2);font:600 var(--t-xs)/1 var(--f-sans);letter-spacing:.01em;text-transform:none;
+  cursor:pointer;vertical-align:middle;-webkit-tap-highlight-color:transparent;white-space:nowrap}
+.smp>span{display:inline-flex;align-items:center;gap:var(--s-1);min-height:calc(24*var(--u));padding:0 calc(10*var(--u)) 0 var(--s-2);
+  border:1px dashed var(--c-line-2);border-radius:var(--r-pill);transition:background var(--m-fast) var(--ease),border-color var(--m-fast) var(--ease)}
+.smp>span::before{content:"";width:calc(6*var(--u));height:calc(6*var(--u));border-radius:50%;background:var(--c-warn)}
+@media (hover:hover){.smp:hover>span{background:var(--c-surface);border-color:var(--c-ink-3)}}
+.smp:active>span{background:var(--c-surface-2)}
+.smp:focus-visible{outline:0}.smp:focus-visible>span{outline:2px solid var(--c-focus);outline-offset:2px}
+
+/* while the tour is on, the calendar card waits (the last step offers the same thing) */
+.is-touring #aiCard{display:none!important}
+
+.tour{position:fixed;inset:0;overscroll-behavior:none;touch-action:none;z-index:calc(var(--z-toast) + 5);opacity:0;transition:opacity var(--m-base) var(--ease)}
+.tour.is-in{opacity:1}.tour.is-out{opacity:0;pointer-events:none}
+.tour__scrim{position:absolute;inset:0} /* catches taps so the page underneath can't be changed mid-tour */
+.tour__spot{position:fixed;border-radius:var(--r-lg);pointer-events:none;
+  box-shadow:0 0 0 2px var(--c-brand),0 0 0 9999px var(--c-scrim);
+  transition:left var(--m-slow) var(--ease-out),top var(--m-slow) var(--ease-out),width var(--m-slow) var(--ease-out),height var(--m-slow) var(--ease-out),border-radius var(--m-slow) var(--ease-out)}
+:root[data-theme="dark"] .tour__spot{box-shadow:0 0 0 2px var(--c-brand),0 0 0 9999px rgb(0 0 0/.72)}
+.tour.is-end .tour__spot{opacity:0!important}
+.tour.is-end .tour__scrim{background:var(--c-scrim)}
+
+/* the card: a sheet along the bottom on phones (or the top, when what it points at is low), beside it on desktop */
+.tour__card{position:fixed;left:var(--s-3);right:var(--s-3);bottom:calc(var(--s-3) + var(--safe-b));max-width:440px;margin:0 auto;
+  padding:var(--s-5);border-radius:var(--r-xl);background:var(--c-raised);color:var(--c-ink);box-shadow:var(--e-3);outline:0;
+  transition:transform var(--m-slow) var(--ease-out),left var(--m-slow) var(--ease-out),top var(--m-slow) var(--ease-out)}
+.tour__card.is-top{bottom:auto;top:calc(var(--s-3) + var(--safe-t))}
+.tour:not(.is-in) .tour__card{transform:translateY(12px)}
+.tour.is-end .tour__card{top:50%;bottom:auto;transform:translateY(-50%)}
+.tour.is-end:not(.is-in) .tour__card{transform:translateY(calc(-50% + 12px))}
+.tour__k{font:600 var(--t-xs)/1 var(--f-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--c-brand)}
+.tour__h{margin:var(--s-2) 0 var(--s-1);font:700 var(--t-xl)/var(--lh-tight) var(--f-display);letter-spacing:-.01em}
+.tour__t{margin:0;font-size:var(--t-md);line-height:var(--lh);color:var(--c-ink-2)}
+.tour__ft{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);margin-top:var(--s-5)}
+.tour.is-end .tour__ft{display:block}
+.tour__nav{display:flex;gap:var(--s-2)}
+.tour__dots{display:flex;gap:calc(6*var(--u))}
+.tour__dots i{width:calc(6*var(--u));height:calc(6*var(--u));border-radius:var(--r-pill);background:var(--c-line-2);transition:width var(--m-base) var(--ease)}
+.tour__dots i.on{width:calc(18*var(--u));background:var(--c-ink)}
+.tour__acts{display:flex;flex-wrap:wrap;gap:var(--s-2)}
+.tour__acts .btn{flex:1 1 auto}
+.tour__ai{flex-basis:100%!important}
+.tour__ai .i{color:var(--c-brand)}
+.tour__fine{margin:var(--s-3) 0 0;font-size:var(--t-xs);color:var(--c-ink-3);text-align:center}
+
+@media (min-width:861px) and (pointer:fine){
+  .tour__card{right:auto;bottom:auto;width:calc(380*var(--u));margin:0}
+  .tour.is-end .tour__card{left:50%!important;top:50%!important;transform:translate(-50%,-50%)}
+  .tour.is-end:not(.is-in) .tour__card{transform:translate(-50%,calc(-50% + 12px))}
+}
+@media (prefers-reduced-motion:reduce){.tour,.tour__card,.tour__spot{transition:none}}

@@ -1,6 +1,6 @@
 // Network first, falling back to cache, so the planner opens offline.
-const CACHE = 'planner-v31';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './css/tokens.css', './css/components.css', './css/planner.css', './js/core.js', './js/ui.js', './js/scene.js', './js/commute.js', './js/trip.js', './js/ai.js', './js/calendar.js', './js/tasks.js', './js/app.js', './icons/icon-192.png', './icons/icon-512.png',
+const CACHE = 'planner-v33';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './css/tokens.css', './css/components.css', './css/planner.css', './css/tour.css', './js/core.js', './js/ui.js', './js/scene.js', './js/commute.js', './js/trip.js', './js/ai.js', './js/calendar.js', './js/tasks.js', './js/tour.js', './js/app.js', './icons/icon-192.png', './icons/icon-512.png',
   './sync-config.js', './maps-config.js', './calendar-config.js', './ai-config.js', './sync.js', './vendor/firebase.js', './vendor/ical.js'];
 // Only the app's own files and its fonts are cached. Sign-in and Firestore traffic (which streams
 // over long-lived GET requests) goes straight to the network.

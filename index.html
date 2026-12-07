@@ -28,6 +28,7 @@ if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/planner.css">
+<link rel="stylesheet" href="css/tour.css">
 <script defer src="js/core.js"></script>
 <script defer src="js/ui.js"></script>
 <script defer src="js/scene.js"></script>
@@ -39,6 +40,7 @@ if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m
 <script src="ai-config.js"></script>
 <script defer src="js/ai.js"></script>
 <script defer src="js/tasks.js"></script>
+<script defer src="js/tour.js"></script>
 <script defer src="js/app.js"></script>
 <script src="sync-config.js"></script>
 <script type="module" src="sync.js"></script>
@@ -121,6 +123,7 @@ if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m
       <button type="button" role="menuitem" class="menu__item" id="undoM"></button>
       <button type="button" role="menuitem" class="menu__item" id="aiM" hidden></button>
       <button type="button" role="menuitem" class="menu__item" id="catM"></button>
+      <button type="button" role="menuitem" class="menu__item" id="tourM"></button>
       <button type="button" role="menuitem" class="menu__item" id="homeM" hidden></button>
       <button type="button" role="menuitem" class="menu__item menu__item--danger" id="rst"></button>
       <div id="acctSlot"></div>
