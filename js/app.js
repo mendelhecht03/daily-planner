@@ -836,12 +836,28 @@ function drawTodo(){
   $("tdAI").hidden=!nextOn();
   $("tdClr").hidden=!done.length;$("tdClr").textContent=`Clear ${done.length} done`;
   $("tdP").innerHTML=icon("todo")+`<span class="td__pill-l">To-do</span>`+(open.length?`<span class="td__pill-n">${open.length}</span>`:"");
+  $("tdOpen").innerHTML=icon("side")+(open.length?`<span class="td__rail-n">${open.length>99?"99+":open.length}</span>`:"")+`<span class="td__rail-l">To-do</span>`;
+  $("tdOpen").setAttribute("aria-label",`Show to-do${open.length?`, ${open.length} open`:""}`);
   $("tdP").setAttribute("aria-label",`To-do${open.length?`, ${open.length} open`:""}`);
   // phones: the one round button carries the open to-do count, since To-do opens from it
   if(narrowNow()&&t&&open.length)$("addB").dataset.n=open.length>99?"99+":open.length;else delete $("addB").dataset.n;
   // the app's icon on the Home Screen shows how many to-dos are open (iOS 16.4 and later, once installed)
   try{if(navigator.setAppBadge){const n=list.filter(x=>!taskDone(x)).length;(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}}catch(e){}
 }
+/* Desktop: the sidebar can be minimized to a slim rail on the right, and the choice is kept on this device. */
+const LTM="daily-planner-td-min";
+function tdMin(on,focus){
+  document.body.classList.toggle("td-min",on);
+  try{on?localStorage.setItem(LTM,"1"):localStorage.removeItem(LTM)}catch(e){}
+  $("tdMin").setAttribute("aria-expanded",String(!on));$("tdOpen").setAttribute("aria-expanded",String(!on));
+  if(on&&picked)pickTodo(null);
+  if(focus)(on?$("tdOpen"):$("tdI")).focus({preventScroll:true});
+}
+try{if(localStorage.getItem(LTM))tdMin(true)}catch(e){}
+const tdMinNow=()=>document.body.classList.contains("td-min");
+$("tdMin").innerHTML=icon("side");
+$("tdMin").addEventListener("click",()=>tdMin(true,true));
+$("tdOpen").addEventListener("click",()=>tdMin(false,true));
 $("tdB").innerHTML=icon("plus");$("tdAI").innerHTML=icon("spark")+"<span>What should I do?</span>";$("tdS").innerHTML=icon("link");
 let addAndPlace=false;
 $("tdI").addEventListener("keydown",ev=>{if(ev.key==="Enter")addAndPlace=ev.shiftKey;
@@ -1167,7 +1183,8 @@ document.addEventListener("keydown",ev=>{
   if(ev.key==="Escape"&&picked){pickTodo(null);return}
   if(typing(ev.target))return;
   const k=ev.key.toLowerCase();
-  if(k==="n"&&isT()){ev.preventDefault();$("tdI").focus()}
+  if(k==="n"&&isT()){ev.preventDefault();if(tdMinNow())tdMin(false);$("tdI").focus()}
+  else if(k==="t"&&isT()){ev.preventDefault();tdMin(!tdMinNow(),true)}
   else if(k==="b"){ev.preventDefault();newBlockMenu($("newB"))}
 });
 

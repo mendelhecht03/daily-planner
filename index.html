@@ -85,8 +85,10 @@ if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m
       <section class="panel" id="pP" aria-labelledby="progH"><div class="panel__hd"><h2 id="progH">Progress</h2></div><div class="prog" id="prog"></div></section>
       <section class="panel" id="pS" aria-labelledby="sugH" hidden><div class="panel__hd"><h2 id="sugH">Ideas for your open time</h2></div><ul class="sug" id="sug"></ul></section>
       <section class="panel" id="pB" aria-labelledby="balH"><div class="panel__hd"><h2 id="balH">Where the hours go</h2></div><div id="bal"></div></section>
+      <!-- Desktop: the to-do sidebar minimized to a slim rail on the right. Clicking it opens the sidebar again. -->
+      <button type="button" class="td__rail" id="tdOpen" aria-controls="pK" aria-expanded="false" title="Show to-do (T)"></button>
       <!-- To-do: things to do some time. Drag one onto open time in the schedule (or tap its clock) to give it a time. -->
-      <section class="panel td" id="pK" aria-labelledby="tdH"><button type="button" class="td__grab" id="tdX" aria-label="Close to-do list"></button><div class="panel__hd"><h2 id="tdH">To-do</h2><span class="td__hdr"><span id="tdN"></span><button type="button" class="btn btn--sm btn--icon btn--ghost" id="tdS" aria-label="Task apps" title="Task apps" aria-haspopup="dialog"></button></span></div>
+      <section class="panel td" id="pK" aria-labelledby="tdH"><button type="button" class="td__grab" id="tdX" aria-label="Close to-do list"></button><div class="panel__hd"><h2 id="tdH">To-do</h2><span class="td__hdr"><span id="tdN"></span><button type="button" class="btn btn--sm btn--icon btn--ghost" id="tdS" aria-label="Task apps" title="Task apps" aria-haspopup="dialog"></button><button type="button" class="btn btn--sm btn--icon btn--ghost td__min" id="tdMin" aria-controls="pK" aria-expanded="true" aria-label="Minimize to-do" title="Minimize to-do (T)"></button></span></div>
         <form class="td__add" id="tdF" autocomplete="off"><input class="input" id="tdI" type="text" placeholder="Add a to-do" aria-label="Add a to-do" enterkeyhint="done" maxlength="120"><button type="submit" class="btn btn--icon" id="tdB" aria-label="Add to-do"></button></form>
         <button type="button" class="btn btn--sm td__ai" id="tdAI" aria-haspopup="dialog" hidden></button>
         <p class="td__hint" id="tdHint"></p>

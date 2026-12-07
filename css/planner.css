@@ -340,7 +340,7 @@ body.is-placing #list>li.gap:not(.past) .gap__plus{display:none}
 .cmdk__ft{display:flex;gap:var(--s-4);padding:var(--s-2) var(--s-3) var(--s-1);margin-top:var(--s-2);border-top:1px solid var(--c-line);font-size:var(--t-xs);color:var(--c-ink-2)}
 .cmdk__ft kbd{margin-right:2px}
 
-/* Desktop (a mouse, 861px and up): To-do on the left and the day beside it, nothing else. Progress shows as the
+/* Desktop (a mouse, 861px and up): the day, with To-do in a sidebar on its right, nothing else. Progress shows as the
    percentage under the ribbon instead of a panel, and the hours panel stays on phones. Routine has no to-dos, so
    the day sits on its own in the middle. */
 @media (min-width:861px) and (pointer:fine){
@@ -350,9 +350,9 @@ body.is-placing #list>li.gap:not(.past) .gap__plus{display:none}
   .addb,.td__pill{display:none!important}
   .hd__desk{display:inline-flex}
   .wrap{padding-bottom:calc(var(--s-10) + var(--safe-b))}
-  .grid{grid-template-columns:minmax(calc(300*var(--u)),1fr) minmax(0,2.1fr);gap:var(--s-8)}
-  .grid aside{grid-column:1;grid-row:1;display:flex;flex-direction:column;gap:var(--s-5)}
-  .grid .sched{grid-column:2;grid-row:1}
+  /* To-do is a full-height sidebar docked to the window's right edge (see "to-do sidebar" below); the day has the rest */
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .grid .sched{grid-column:1;grid-row:1}
   .grid:has(#pK[hidden]){grid-template-columns:minmax(0,calc(960*var(--u)));justify-content:center}
   .grid:has(#pK[hidden]) aside{display:none}
   .grid:has(#pK[hidden]) .sched{grid-column:1}
@@ -649,3 +649,37 @@ body.is-placing #list>li.gap:not(.past) .gap__plus{display:none}
 .sw-r.sw-ok .swa{background:var(--c-accent-strong);color:#fff}
 .sw-l.sw-ok .swa{background:var(--c-ink-2);color:var(--c-bg)}
 @media (prefers-reduced-motion:reduce){.bl>*{transition:none}}
+
+/* ---------- to-do sidebar (desktop) ---------- */
+/* With a mouse, in My day, To-do is a sidebar that runs the full height of the window on the right edge, like a
+   chat app's sidebar: its own surface and a line down its left side. The page centres in the space left of it.
+   The button in its header (or T) minimizes it to a slim full-height rail with the open count; clicking the rail
+   (or T, or N to type one) opens it again. Routine has no to-dos, so neither shows there. */
+.td__min,.td__rail{display:none}
+@media (min-width:861px) and (pointer:fine){
+  :root{--side:calc(400*var(--u));--rail:calc(60*var(--u))}
+  body:has(#pK:not([hidden])){padding-right:var(--side)}
+  body.td-min:has(#pK:not([hidden])){padding-right:var(--rail)}
+  body:has(#pK:not([hidden])) .scene{right:var(--side)}
+  body.td-min:has(#pK:not([hidden])) .scene{right:var(--rail)}
+  .grid aside{display:block}
+  #pK{position:fixed;z-index:5;top:0;right:0;bottom:0;width:var(--side);max-height:none;display:flex;flex-direction:column;margin:0;border-radius:0;
+    padding:calc(var(--s-4) + var(--safe-t)) var(--s-5) var(--s-4);background:var(--c-surface);border-left:1px solid var(--c-line)}
+  #pK .panel__hd{min-height:var(--ctl);align-items:center;margin-bottom:var(--s-4)}
+  #pK .td__l{flex:1;overflow:auto;min-height:0;margin:var(--s-3) calc(-1 * var(--s-2)) 0;padding:0 var(--s-2) var(--s-4)}
+  #pK .td__i{background:var(--c-bg)}
+  #pK .td__add .input,#pK .td__add .btn{background:var(--c-bg)}
+  #pK .td__clr{align-self:flex-start;margin-top:var(--s-2)}
+  #pK[hidden]{display:none}
+  .td__min{display:inline-flex}
+  body.td-min #pK{display:none}
+  body.td-min .td__rail{display:flex}
+  .td__rail{position:fixed;z-index:5;top:0;right:0;bottom:0;width:var(--rail);flex-direction:column;align-items:center;gap:var(--s-3);
+    padding:calc(var(--s-4) + var(--safe-t)) 0 var(--s-4);border:0;border-left:1px solid var(--c-line);background:var(--c-surface);
+    color:var(--c-ink);font:inherit;cursor:pointer;transition:background var(--m-fast)}
+  .td__rail .i{--icon:calc(20*var(--u));width:var(--ctl);height:var(--ctl);padding:calc((var(--ctl) - 20*var(--u)) / 2);border-radius:var(--r-md);box-sizing:border-box}
+  .td__rail:focus-visible{outline:2px solid var(--c-focus);outline-offset:-4px}
+  .td__rail-l{writing-mode:vertical-rl;font-size:var(--t-sm);font-weight:600;letter-spacing:.02em}
+  .td__rail-n{min-width:calc(24*var(--u));padding:2px calc(6*var(--u));border-radius:var(--r-pill);background:var(--c-brand);color:var(--c-on-brand);font-size:var(--t-xs);font-weight:700;text-align:center}
+}
+@media (min-width:861px) and (pointer:fine) and (hover:hover){.td__rail:hover{background:var(--c-surface-2)}}
