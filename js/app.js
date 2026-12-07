@@ -1687,6 +1687,10 @@ $("aiNo").onclick=()=>{AI.dismiss();$("aiCard").hidden=true};
 
 /* ---------- hooks for the sync layer ---------- */
 window.planner={store,state:()=>st,ui,closeMenu,
+  // for js/tour.js: change the state as one undoable step, open Build my routine with AI, and go back to today in My day
+  edit(fn,msg,canUndo=true){push();fn(st);save();render();toast(msg,canUndo)},
+  ai(back){$("aiCard").hidden=true;AI.open(back)},aiOn:AI.on,
+  isToday:()=>isT()&&cur===today,home(){mode="t";go(today)},
   replace(s){const v=load(typeof s==="string"?s:JSON.stringify(s));if(!v)return false;st=v;save();if(!sheetOpen())render();return true}};
 render();
 // Open on now: if the current block is below the fold, scroll so the schedule starts at the top of the screen
