@@ -15,7 +15,9 @@ main{position:relative;left:0}
 .scene svg{display:block;width:100%;height:100%}
 .scene__tw{animation:scene-tw 4s ease-in-out infinite}
 @keyframes scene-tw{50%{opacity:.15}}
-@media (prefers-reduced-motion:reduce){.scene__tw{animation:none}}
+.scene__cl{animation:scene-cl 200s ease-in-out infinite alternate}
+@keyframes scene-cl{from{transform:translateX(-40px)}to{transform:translateX(40px)}}
+@media (prefers-reduced-motion:reduce){.scene__tw,.scene__cl{animation:none}}
 .has-scene .wrap{position:relative;z-index:1}
 .has-scene .hd{padding-bottom:calc(64*var(--u))}
 .has-scene .hd .seg,.has-scene .hd .btn--ctl{background:color-mix(in srgb,var(--c-bg) 50%,transparent);-webkit-backdrop-filter:blur(calc(10*var(--u)));backdrop-filter:blur(calc(10*var(--u)))}
@@ -24,6 +26,10 @@ main{position:relative;left:0}
 .scene-ink.has-scene .hd .seg,.scene-ink.has-scene .hd .btn--ctl{background:rgb(255 255 255/.16)}
 .scene-ink.has-scene .hd .seg>button{color:#fff}
 .scene-ink.has-scene .hd .seg>button[aria-pressed=true]{background:rgb(255 255 255/.92);color:#1a1d3a}
+/* With a scene behind it, the day bar gets a firmer edge and a soft lift, so it stands clear of the land fading out behind it */
+.has-scene .ribbon{box-shadow:inset 0 0 0 1px var(--c-line-2),0 1px 2px rgb(10 12 30/.10),0 8px 22px -8px rgb(10 12 30/.35)}
+.has-scene .ribbon__past{opacity:.38}
+[data-theme=dark].has-scene .ribbon{box-shadow:inset 0 0 0 1px rgb(255 255 255/.16),0 8px 22px -8px rgb(0 0 0/.6)}
 .hd__top{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-height:var(--ctl)}
 .hd__eyebrow{display:flex;align-items:center;gap:var(--s-2);font-size:var(--t-sm);font-weight:600;color:var(--c-brand);text-transform:uppercase;letter-spacing:.06em}
 .hd__eyebrow .btn{text-transform:none;letter-spacing:0;color:var(--c-ink)}
@@ -47,8 +53,8 @@ main{position:relative;left:0}
 /* blocks run edge to edge, full height, with a thin line of the page colour at each block's left edge between neighbours */
 .rs{position:absolute;top:0;bottom:0;min-width:2px;padding:0;border:0;border-radius:0;cursor:pointer;background:var(--rs);
   box-shadow:inset 1.5px 0 0 var(--c-bg);transition:background var(--m-base),opacity var(--m-base)}
-/* one look in both views: a planned block is the softened colour (My day and Routine alike); done is solid */
-.rs:not(.is-done):not(.is-skip){background:color-mix(in srgb,var(--rs) 55%,var(--c-bg))}
+/* one look in both views: a planned block is its category colour, only lightly softened so it stays rich and clear (My day and Routine alike); done is the solid green */
+.rs:not(.is-done):not(.is-skip){background:color-mix(in srgb,var(--rs) 86%,var(--c-bg))}
 .rs.is-done{background:var(--c-accent)}
 .rs.is-skip{background:var(--c-bg) repeating-linear-gradient(135deg,transparent 0 calc(3*var(--u)),var(--c-line-2) calc(3*var(--u)) calc(4*var(--u)));box-shadow:inset 1.5px 0 0 var(--c-bg),inset 0 0 0 1px var(--c-line-2)}
 .rs.is-ed::after{content:"";position:absolute;top:calc(6*var(--u));left:50%;width:calc(6*var(--u));height:calc(6*var(--u));margin-left:-3px;border-radius:50%;background:var(--c-ink);box-shadow:0 0 0 2px var(--c-bg)}
