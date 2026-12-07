@@ -86,7 +86,7 @@ function clearDone(){active().forEach(s=>{const c=cache[s.id];if(c&&c.items)c.it
     const r=await fetch(API+path,{...opt,headers:{Authorization:"Bearer "+tok,...(opt.body?{"Content-Type":"application/json"}:{})}});
     if(r.status===401){localStorage.removeItem(LST);throw new Error("Google sign-in for tasks expired. Reconnect to refresh.")}
     if(r.status===403){let m="";try{m=(await r.json()).error.message}catch(e){}
-      throw new Error(/has not been used|disabled/i.test(m)?"The Google Tasks API isn't switched on in the planner's Google Cloud project yet (see the README).":`Google refused access to your tasks${m?`: ${m}`:"."}`)}
+      throw new Error(/has not been used|disabled/i.test(m)?"Google Tasks isn't available in this version yet.":`Google refused access to your tasks${m?`: ${m}`:"."}`)}
     if(!r.ok)throw new Error(`Google Tasks answered ${r.status}.`);
     return r.status===204?null:r.json();
   }

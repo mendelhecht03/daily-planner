@@ -12,7 +12,7 @@ const RIB_MIN=360; // the ribbon never shows less than six hours, so a single sh
 let st=load(store.get(LS));
 if(!st){let old=null;try{old=JSON.parse(store.get(LS1))}catch(e){}
   try{st=old&&Array.isArray(old.base)&&old.base.length?migrate(old):seed()}catch(e){st=seed()}}
-let mode="t",cur=todayK(),today=cur,hist=[],earlier=false;
+let mode="t",cur=todayK(),today=cur,hist=[],earlier=false,overOpen="";
 // The weekday the Routine view shows (0 Sunday to 6 Saturday). Switching to Routine starts on the day you were looking at.
 let rw=parse(cur).getDay(),drawnMode=mode;
 // The weekdays Routine shows side by side: a run of days next to each other in the week (drag across them in the
@@ -99,7 +99,7 @@ function draw(){
   // the how-to line is for the first three days you use the planner; after that only changes are mentioned
   const howTo=!st.seen&&seenOn("hint",3);
   $("hint").textContent=(st.seen||!howTo)&&t?(nCh?`${nCh} block${nCh>1?"s":""} changed from your routine.`:"")
-    :t?(nCh?`${nCh} block${nCh>1?"s":""} changed from your routine. A dot on the ribbon marks each one.`:matchMedia("(pointer:fine)").matches?"Tap a block to change it for this day only. Right-click for more, like Skip or Delete.":"Tap a block to change it for this day only. Swipe it left to skip it, or press and hold for more.")
+    :t?(nCh?`${nCh} block${nCh>1?"s":""} changed from your routine. A dot on the ribbon marks each one.`:matchMedia("(pointer:fine)").matches?"Click a block to change it for this day only. Right-click for more, like Skip or Delete.":"Tap a block to change it for this day only. Swipe it left to skip it, or press and hold for more.")
     :!howTo?""
     :anyDays?`What a ${wdName(rw,"long")} starts from. Blocks with days on them only happen on those days.`
     :"The routine every new day starts from. To have a block only on some days, tap it and pick its days.";
@@ -168,6 +168,8 @@ function draw(){
 
   // schedule
   const past=b=>isToday&&b.e<=nm,pastLive=bs.filter(b=>past(b)&&!b.skip);
+  // once the whole day is over, open it up (greyed) the first time, rather than folding everything into one line
+  if(isToday&&live.length&&live.every(past)&&overOpen!==cur){overOpen=cur;earlier=true}
   let rows="",reach=null;
   if(isToday&&bs.some(past)){const pt=pastLive.filter(isTask),k=pt.filter(b=>d.done[b.id]).length;
     rows+=`<li class="fold"><button type="button" class="fold__b" data-fk="fold" aria-expanded="${earlier}"><span>Earlier today · ${pastLive.length} block${pastLive.length===1?"":"s"}${pt.length?`, ${k} of ${pt.length} tasks done`:""}</span>${icon("chevD")}</button></li>`}
@@ -1031,7 +1033,7 @@ function drawTodo(){
   // a connected app that needs signing in again, or that failed, says so above the list
   const warn=TK.active().map(s=>{const z=TK.status(s.id);return z.need?`<button type="button" class="td__src" data-tsrc="${s.id}">${icon(s.icon)}<span>${esc(s.name)} · reconnect to refresh</span></button>`
     :z.err?`<button type="button" class="td__src is-err" data-tsrc="${s.id}">${icon(s.icon)}<span>${esc(s.name)}: ${esc(z.err)}</span></button>`:""}).join("");
-  $("tdHint").innerHTML=warn+(!open.length?"":open.some(x=>!taskBlock(x))?`<span>${desk()?(picked?"Now click open time (or a block, to take its time) to put it there, or press Enter for the next free time. Esc to cancel.":"Click a to-do, then click open time to put it there. Enter puts it in the next free time."):`Tap a to-do's clock to give it a time${fine?" (or press X)":""}.`}</span>`:"");
+  $("tdHint").innerHTML=warn+(!list.length?`<span>Things to do some time, with no set time yet. Add one, then ${desk()?"drag it":"give it a time"} into open time in your day.</span>`:!open.length?"":open.some(x=>!taskBlock(x))?`<span>${desk()?(picked?"Now click open time (or a block, to take its time) to put it there, or press Enter for the next free time. Esc to cancel.":"Click a to-do, then click open time to put it there. Enter puts it in the next free time."):`Tap a to-do's clock to give it a time${fine?" (or press X)":""}.`}</span>`:"");
   const row=x=>{const b=taskBlock(x),dn=taskDone(x),id=esc(x.id);
     const due=x.due?(x.due<today?`<span class="td__due is-late">Overdue</span>`:`<span class="td__due">Due ${esc(whenLabel(x.due))}</span>`):"";
     return `<li class="td__i${dn?" is-done":""}${b?" is-set":""}${x.id===picked&&!dn?" is-picked":""}" data-tk="${id}" data-fk="td-${id}" tabindex="-1">
@@ -1111,7 +1113,7 @@ function sourcesMenu(back){
     if(!act)items.push({label:`Connect ${s.name}`,icon:s.icon,run:()=>connectSource(s,back)});
     else{items.push(z.need?{label:`Reconnect ${s.name}`,icon:"reset",run:()=>connectSource(s,back)}:{label:`Refresh ${s.name}`,icon:"reset",run:()=>TK.refresh(true)});
       items.push({label:`Disconnect ${s.name}`,icon:"x",danger:true,run:()=>{TK.disconnect(s.id);push();tidyTasks();save();render();toast(`${s.name} disconnected`,false)}})}});
-  if(!items.length){toast("Task apps need Google sign-in set up first (see the README).",false);return}
+  if(!items.length){toast("Task apps aren't available in this version yet.",false);return}
   ui.menu({title:"Task apps",items,back});
 }
 async function connectSource(s,back){
@@ -1507,7 +1509,7 @@ function drawMulti(){
 }
 
 /* ---------- navigation and menu ---------- */
-const go=k=>{cur=k;earlier=false;render()};
+const go=k=>{cur=k;earlier=false;overOpen="";render()};
 $("prev").onclick=()=>isT()?go(plusDays(cur,-1)):stepW(-1);
 $("next").onclick=()=>isT()?go(plusDays(cur,1)):stepW(1);
 $("tdy").onclick=()=>go(today);
