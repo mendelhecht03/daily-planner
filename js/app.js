@@ -3,7 +3,7 @@
 "use strict";
 const {CATS,CATS0,DEF,HIDE,CAT_COLS,setCats,nextCatCol,CATS_ON,col,colB,pat,DAY0,DAY1,esc,fmt,short,fh,hhmm,todayK,plusDays,nowMin,dayName,relName,
   blank,seed,normBed,routineBed,bedOf,eff,onDate,onWeekday,daysOf,setDays,shareDay,weekInfo,wdName,daysLabel,weekStart,parse,migrate,load,repairDay,isEmptyDay,makeOps,own,store,ui}=window.DP;
-const {icon}=ui,CM=window.DP.commute,CAL=window.DP.cal,AI=window.DP.ai;
+const {icon}=ui,CM=window.DP.commute,CAL=window.DP.cal,AI=window.DP.ai,PLAN=window.DP.plan;
 const $=id=>document.getElementById(id);
 const LS=store.keys.state,LS1=store.keys.legacy,LSH=store.keys.undo,HMAX=20;
 const RIB_MIN=360; // the ribbon never shows less than six hours, so a single short block still reads as part of a day
@@ -40,6 +40,7 @@ $("fF").insertAdjacentHTML("beforeend",icon("clock"));$("fU").insertAdjacentHTML
 $("undoM").innerHTML=icon("undo")+"<span>Undo last change</span>";
 $("catM").innerHTML=icon("tag")+"<span>Categories</span>";$("catM").hidden=!CATS_ON;
 $("aiM").innerHTML=icon("spark")+"<span>Build my routine with AI</span>";$("aiM").hidden=!AI.on;
+$("planM").innerHTML=icon("moon")+"<span>Plan tomorrow</span>";
 document.body.classList.toggle("no-cats",!CATS_ON);
 $("fP").insertAdjacentHTML("beforeend",icon("chevD"));$("fO").insertAdjacentHTML("beforeend",icon("chevD"));
 $("fK").lastElementChild.insertAdjacentHTML("afterbegin",icon("transit"));
@@ -205,6 +206,9 @@ function draw(){
   // no block starts after lights out: it goes last
   if(!bedDone)placeBed();
   evUntil(()=>true);
+  // in the evening, a card under Lights out offers to plan tomorrow, until you have
+  if(isToday&&PLAN.due(nm,bed))rows+=`<li class="plancard"><div class="plancard__t"><b>Plan tomorrow</b><span>Sort out what didn't get done and set up ${esc(wdName(parse(plusDays(today,1)).getDay(),"long"))}.</span></div>
+    <div class="plancard__a"><button type="button" class="btn btn--sm btn--primary" data-plan="go" data-fk="plan-go">Plan tomorrow</button><button type="button" class="btn btn--sm btn--ghost" data-plan="no">Not tonight</button></div></li>`;
   $("list").innerHTML=rows;
   $("list").classList.toggle("is-folded",isToday&&!earlier);
   $("allday").hidden=!aev.length;
@@ -649,6 +653,7 @@ function openTrip(back){
 }
 $("catM").onclick=()=>{$("menu")._noReturn=true;closeMenu();catsMenu(menuAt())};
 $("aiM").onclick=()=>{$("menu")._noReturn=true;closeMenu();AI.open(menuAt())};
+$("planM").onclick=()=>{$("menu")._noReturn=true;closeMenu();PLAN.open(menuAt())};
 $("homeM").onclick=()=>{$("menu")._noReturn=true;closeMenu();setHome(menuAt())};
 
 /* ---------- block actions ---------- */
@@ -698,6 +703,8 @@ $("list").addEventListener("click",ev=>{
   else if(bd&&picked&&isT()&&desk()){const b=blocks().find(z=>z.id===bd.dataset.id);if(b)placePicked(null,b)}
   else if(bd)openEd(bd.dataset.id);
   else if(ev.target.closest("[data-bed]"))setBed();
+  else if(ev.target.closest('[data-plan="go"]'))PLAN.open(ev.target.closest("[data-plan]"));
+  else if(ev.target.closest('[data-plan="no"]')){PLAN.skipTonight();draw()}
 });
 $("rib").addEventListener("click",ev=>{if(performance.now()<suppressClick)return;const r=ev.target.closest(".rs");if(!r)return;
   let el=document.querySelector(`.body[data-id="${r.dataset.id}"]`);
@@ -982,16 +989,19 @@ const unplanned=()=>todoItems().filter(x=>!taskDone(x)&&!taskBlock(x));
 const nextOn=()=>AI.on&&isT()&&cur>=today&&unplanned().length>0;
 const aiNext={
   // Travel for to-dos with a place is worked out first (one lookup each way, cached), so Claude plans around it.
-  async gather(){
+  // carry: ids of to-dos moved here from an earlier day (Plan tomorrow), which Claude puts in first
+  async gather(carry){
     const list=unplanned().sort((a,b)=>(a.due||"9")<(b.due||"9")?-1:(a.due||"9")>(b.due||"9")?1:0).slice(0,100);
-    const slots=freeSlots(),leave=slots.length?slots[0].s:nowMin();
+    const evs=busyEvents(),slots=cutOut(freeSlots(),evs),leave=slots.length?slots[0].s:nowMin();
     const trs=await Promise.all(list.map(x=>x.pl?travelOf(x,leave):null));
     return {date:cur,when:cur===today?"Today":whenLabel(cur),now:cur===today?nowMin():null,bed:bedOf(st,D(),true),
-      plan:blocks().filter(b=>!b.skip).map(b=>({s:b.s,e:Math.min(b.e,1440),t:b.a,c:b.c||"",pl:b.k==="commute"?b.l||"":""})),
+      plan:[...blocks().filter(b=>!b.skip).map(b=>({s:b.s,e:Math.min(b.e,1440),t:b.a,c:b.c||"",pl:b.k==="commute"?b.l||"":""})),
+        ...evs.map(e=>({s:e.s,e:e.e,t:e.t,c:"Calendar",pl:""}))].sort((a,b)=>a.s-b.s),
       slots:slots.map(z=>({s:z.s,e:Math.min(z.e,1440)})),home:!!(st.home&&st.home.lp),
       tasks:list.map((x,i)=>{const tr=trs[i]&&!trs[i].err?trs[i]:null;
         return {id:String(i+1),key:x.id,t:x.t,len:x.len,est:!x.lenSet,due:x.due||"",list:x.list||"",
           pl:x.pl?x.pl.l:"",go:tr?tr.go:0,back:tr?tr.back:0,mode:tr?CM.modeOf(tr.mode).verb:"",tr,
+          carry:!!(carry&&carry.has(x.id)),
           dueTxt:x.due?(x.due<today?"Overdue":`Due ${whenLabel(x.due)}`):"",
           wayTxt:x.pl?(tr?`At ${x.pl.l} · ${travelTxt(tr)}`:`At ${x.pl.l}${trs[i]&&trs[i].err?` · ${trs[i].err.toLowerCase()}`:""}`):""}})};
   },
@@ -1005,6 +1015,12 @@ const aiNext={
     ids.forEach((id,i)=>{const el=document.querySelector(`.body[data-id="${id}"]`);if(el)el.classList.add("is-landed");growIn(id,ghs[i])});
   }
 };
+// Timed calendar events on the day being shown that aren't in it as blocks: busy time for suggestions.
+function busyEvents(){const bs=blocks(),taken=new Set(bs.filter(b=>b.ev).map(b=>b.ev));
+  return CAL.eventsOn(st,cur).filter(e=>!e.all&&e.e>e.s&&!taken.has(e.id)).map(e=>({s:e.s,e:Math.min(e.e,1440),t:e.t}))}
+// Open time with busy stretches taken out; what's left has to be at least 20 minutes, like openSlots.
+function cutOut(slots,busy){let out=slots.map(z=>({...z}));
+  busy.forEach(b=>{out=out.flatMap(z=>b.e<=z.s||b.s>=z.e?[z]:[{s:z.s,e:b.s},{s:b.e,e:z.e}].filter(p=>p.e-p.s>=20))});return out}
 // Open time from now (today) or the start of the day, the same as Ideas uses.
 function freeSlots(){const bs=blocks(),live=bs.filter(b=>!b.skip),nm=nowMin(),first=live.length?Math.min(...live.map(b=>b.s)):DAY0;
   const from=cur===today?Math.max(first,Math.ceil((nm+5)/5)*5):first;return openSlots(bs,from,bedOf(st,D(),true))}
@@ -1363,6 +1379,52 @@ CAL.onChange(calsLanded);
 AI.init({state:()=>st,edit(fn,msg){push();fn(st);save();render();toast(msg)},showRoutine(){mode="d";render();scrollTo({top:0,behavior:reduced()?"auto":"smooth"})}});
 $("aiGo").onclick=()=>{$("aiCard").hidden=true;AI.open($("addB"))};
 $("aiNo").onclick=()=>{AI.dismiss();$("aiCard").hidden=true};
+
+/* ---------- plan tomorrow ---------- */
+// The Plan tomorrow sheet (js/plan.js) works through these.
+PLAN.init({
+  today:()=>today,
+  // To-dos that had a time and didn't get done: on an earlier day, or earlier today (their time is over).
+  leftovers(){const nm=nowMin();
+    return todoItems().filter(x=>{const b=taskBlock(x);return b&&!taskDone(x)&&(x.at.k<today||(x.at.k===today&&b.e<=nm))})
+      .map(x=>{const b=taskBlock(x);return {id:x.id,t:x.t,k:x.at.k,s:b.s,app:!!x.src,when:`${whenLabel(x.at.k)} · ${fmt(b.s)}`}})
+      .sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:a.s-b.s)},
+  // What you picked for each leftover, all as one Undo step: "tmr" and "list" take it out of its day (back on the
+  // list without a time), "done" ticks it off, "drop" removes it from the list (the planner's own to-dos only).
+  wrapUp(choices){const list=[...choices].map(([id,v])=>({x:itemById(id),v})).filter(c=>c.x&&taskBlock(c.x));if(!list.length)return;
+    push();const appDone=[];
+    list.forEach(({x,v})=>{
+      if(v==="done"){day(x.at.k).done[x.at.id]=true;if(x.src)appDone.push(x.id);else x.meta.d=true;return}
+      unplace(x);delete metaOf(x).at;
+      if(v==="drop"&&!x.src)st.tasks=tasks().filter(z=>z.id!==x.id)});
+    tidyTasks();save();render();appDone.forEach(id=>TK.setDone(id,true));
+    const n=k=>list.filter(c=>c.v===k).length,parts=[n("tmr")&&`${n("tmr")} for tomorrow`,n("list")&&`${n("list")} back on your list`,n("done")&&`${n("done")} done`,n("drop")&&`${n("drop")} dropped`].filter(Boolean);
+    toast(parts.join(", ").replace(/^./,c=>c.toUpperCase()))},
+  // Tomorrow as it stands: its blocks (routine for that weekday plus any changes), timed events, all-day events,
+  // lights out and the open time between them.
+  tomorrow(){const k=plusDays(today,1),d=st.days[k]?repairDay(st.days[k]):blank();
+    const bs=eff(st.base,d,true,onDate(k)).filter(b=>!b.skip),bed=bedOf(st,d,true);
+    const taken=new Set(bs.filter(b=>b.ev).map(b=>b.ev)),evs=CAL.eventsOn(st,k).filter(e=>!taken.has(e.id));
+    const timed=evs.filter(e=>!e.all&&e.e>e.s),first=bs.length?Math.min(...bs.map(b=>b.s)):DAY0;
+    const slots=cutOut(openSlots(bs,first,bed),timed.map(e=>({s:e.s,e:Math.min(e.e,1440)})));
+    const tm=todoItems().filter(x=>!taskDone(x)&&taskBlock(x)&&x.at.k===k).length;
+    return {k,label:dayName(k),wd:wdName(parse(k).getDay(),"long"),blocks:bs.map(b=>({s:b.s,e:Math.min(b.e,1440),a:b.a,col:colB(b)})),
+      events:timed.map(e=>({s:e.s,e:Math.min(e.e,1440),t:e.t,col:e.col})),allDay:evs.filter(e=>e.all).map(e=>({t:e.t,col:e.col})),
+      bed,open:slots.reduce((a,z)=>a+z.e-z.s,0),planned:tm}},
+  // Switch the planner behind the sheet to tomorrow, so what gets added shows up as it lands.
+  showTomorrow(){mode="t";go(plusDays(today,1))},
+  unplanned:()=>unplanned().length,
+  gather:carry=>aiNext.gather(carry),
+  place:picks=>aiNext.place(picks),
+  // Without the AI: each to-do moved to tomorrow goes in the first open time that fits it (with its travel), in order.
+  async fill(ids){const xs=ids.map(itemById).filter(x=>x&&!taskDone(x)&&!taskBlock(x));if(!xs.length)return 0;
+    const trs=await Promise.all(xs.map(x=>x.pl?travelOf(x,9*60):null));
+    let slots=cutOut(freeSlots(),busyEvents());const put=[];
+    xs.forEach((x,i)=>{const tr=trs[i]&&!trs[i].err?trs[i]:null;
+      for(const z of slots){const f=fitIn(z,x.len,tr);if(!f)continue;put.push({key:x.id,s:f.s,e:f.e,tr});
+        slots=cutOut(slots,[{s:f.s-(tr?tr.go:0),e:f.e+(tr?tr.back:0)+10}]);break}});
+    if(put.length)aiNext.place(put);return put.length}
+});
 
 /* ---------- hooks for the sync layer ---------- */
 window.planner={store,state:()=>st,ui,closeMenu,
