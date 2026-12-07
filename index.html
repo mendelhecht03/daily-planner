@@ -56,10 +56,12 @@ if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m
       <button type="button" class="btn btn--ctl btn--icon btn--ghost" id="menuB" aria-label="More actions" aria-haspopup="dialog"></button>
     </div>
   </div>
-  <h1 id="h"></h1>
+  <div class="hd__title">
+    <h1 id="h"></h1>
+    <div class="step" id="step" role="group" aria-label="Change day"><button type="button" class="btn btn--ctl btn--icon" id="prev" aria-label="Previous day"></button><button type="button" class="btn btn--ctl btn--icon" id="next" aria-label="Next day"></button></div>
+  </div>
   <div class="hd__bar">
     <div class="seg" role="group" aria-label="View"><button type="button" id="mT" aria-pressed="true">My day</button><button type="button" id="mD" aria-pressed="false">Routine</button></div>
-    <div class="seg seg--icons step" id="step" role="group" aria-label="Change day"><button type="button" id="prev" aria-label="Previous day"></button><button type="button" id="next" aria-label="Next day"></button></div>
   </div>
   <div class="wdays" id="wdays" role="group" aria-label="Which day's routine to show" hidden></div>
   <div class="wdays wk" id="wk" role="group" aria-label="Pick a day this week" hidden></div>

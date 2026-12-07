@@ -42,7 +42,18 @@ main{position:relative;left:0}
 .hd h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--t-3xl);font-weight:700;letter-spacing:-.02em;line-height:1.05}
 .hd__bar{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3)}
 .hd__bar .seg:first-child{flex:0 1 auto}
-.step.is-off{visibility:hidden}
+/* the day arrows sit right after the date, as two separate buttons */
+.hd__title{display:flex;align-items:center;gap:var(--s-3);min-width:0}
+.hd__title h1{min-width:0}
+.step{display:flex;gap:var(--s-2);flex:none}
+.step.is-off{display:none}
+/* small phones: tighter arrows and a slightly smaller date, so "Wednesday, Sep 30" still fits beside them */
+@media (max-width:389px){
+  .hd__title{gap:var(--s-2)}
+  .step{gap:var(--s-1)}
+  .step .btn{width:calc(34*var(--u));min-height:calc(34*var(--u))}
+  .hd__title h1{font-size:calc(var(--fs) * 1.6)}
+}
 
 /* ---------- day ribbon ---------- */
 .rib{margin-top:var(--s-8);position:relative}
