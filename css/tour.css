@@ -26,6 +26,8 @@
 .tour.is-end .tour__spot{opacity:0!important}
 .tour.is-end .tour__scrim{background:var(--c-scrim)}
 
+/* too tall for the screen (the largest text sizes): the card scrolls inside itself */
+.tour__card{max-height:calc(100dvh - 2*var(--s-3) - var(--safe-t) - var(--safe-b));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 /* the card: a sheet along the bottom on phones (or the top, when what it points at is low), beside it on desktop */
 .tour__card{position:fixed;left:var(--s-3);right:var(--s-3);bottom:calc(var(--s-3) + var(--safe-b));max-width:440px;margin:0 auto;
   padding:var(--s-5);border-radius:var(--r-xl);background:var(--c-raised);color:var(--c-ink);box-shadow:var(--e-3);outline:0;
@@ -44,10 +46,10 @@
 .tour__dots i{width:calc(6*var(--u));height:calc(6*var(--u));border-radius:var(--r-pill);background:var(--c-line-2);transition:width var(--m-base) var(--ease)}
 .tour__dots i.on{width:calc(18*var(--u));background:var(--c-ink)}
 .tour__acts{display:flex;flex-wrap:wrap;gap:var(--s-2)}
-.tour__acts .btn{flex:1 1 auto}
+.tour__acts .btn{flex:1 1 auto;height:auto;min-height:var(--tap);padding-top:var(--s-2);padding-bottom:var(--s-2);white-space:normal;text-align:center;line-height:1.2}
 .tour__ai{flex-basis:100%!important}
 .tour__ai .i{color:var(--c-brand)}
-.tour__more{width:100%;margin-top:var(--s-2);color:var(--c-ink-2)}
+.tour__more{width:100%;height:auto;min-height:var(--tap);white-space:normal;margin-top:var(--s-2);color:var(--c-ink-2)}
 .tour__more .i{width:calc(16*var(--u));height:calc(16*var(--u))}
 .tour__fine{margin:var(--s-3) 0 0;font-size:var(--t-xs);color:var(--c-ink-3);text-align:center}
 

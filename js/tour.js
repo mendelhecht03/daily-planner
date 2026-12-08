@@ -82,7 +82,8 @@ function build(){
   document.body.append(el);document.documentElement.classList.add("is-touring");
   el.addEventListener("click",onClick);
   // the page stays put underneath: no finger or wheel scrolling (on iPhone that also keeps Safari's toolbar still)
-  const stop=ev=>ev.preventDefault();el.addEventListener("touchmove",stop,{passive:false});el.addEventListener("wheel",stop,{passive:false});document.addEventListener("keydown",onKey,true);
+  // ...except inside the card itself when it's taller than the screen (the largest text sizes), so every button stays reachable
+  const stop=ev=>{const c=ev.target.closest&&ev.target.closest(".tour__card");if(c&&c.scrollHeight>c.clientHeight+1)return;ev.preventDefault()};el.addEventListener("touchmove",stop,{passive:false});el.addEventListener("wheel",stop,{passive:false});document.addEventListener("keydown",onKey,true);
   addEventListener("resize",place);addEventListener("scroll",place,{passive:true});
 }
 function close(done=true){
@@ -142,13 +143,18 @@ function show(n){
   place();
   const f=el.querySelector('[data-go="next"],[data-go="fresh"],[data-go="x"]');(f||card).focus({preventScroll:true});
 }
+// A target's box, grown to take in anything drawn outside it, like the "now" time pill above the day bar.
+function box(t){const r=t.getBoundingClientRect();let {left,top,right,bottom}=r;
+  t.querySelectorAll(".nowp,.nowm").forEach(n=>{const q=n.getBoundingClientRect();if(!q.width)return;
+    left=Math.min(left,q.left);top=Math.min(top,q.top);right=Math.max(right,q.right);bottom=Math.max(bottom,q.bottom)});
+  return {left,top,right,bottom,width:right-left,height:bottom-top}}
 // Put the spotlight on the step's target and the card where it doesn't cover it.
 function place(){
   if(!el)return;const spot=el.querySelector(".tour__spot"),card=el.querySelector(".tour__card");
   const s=list[i],t=s&&s.at();
   card.style.left=card.style.top=card.style.bottom=card.style.right="";card.classList.remove("is-top");
   if(!t){spot.style.opacity=0;return}
-  const r=t.getBoundingClientRect(),pad=desk()?8:6,round=t.id==="addB"?"999px":"";
+  const r=box(t),pad=desk()?8:6,round=t.id==="addB"?"999px":"";
   Object.assign(spot.style,{opacity:1,left:r.left-pad+"px",top:r.top-pad+"px",width:r.width+pad*2+"px",height:r.height+pad*2+"px",borderRadius:round});
   const cw=card.offsetWidth,ch=card.offsetHeight,m=16;
   if(desk()){
