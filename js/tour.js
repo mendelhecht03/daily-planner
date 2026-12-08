@@ -31,7 +31,7 @@ const isSample=st=>{if(!st||st.mine)return false;SEED=SEED||sig(DP.seed().base);
 // Each step: what it points at (on phones and on desktop) and two sentences at most.
 const steps=()=>{const d=desk();return [
   {at:()=>vis($("ribBox")),k:"Your day at a glance",
-    t:"Each colour is a block in your day, by category. The line is now, and blocks fill in as you tick them off. For a landscape behind it, pick a Scene in the ⋯ menu."},
+    t:"Each colour is a block in your day, by category. The line is now, and blocks fill in as you tick them off. To change the landscape behind it, pick a Scene in the ⋯ menu."},
   {at:()=>vis(document.querySelector(".hd__bar .seg")),k:"My day and Routine",
     t:"Routine is the default day every new day starts from. My day is today's copy, so you can change today without touching the routine."},
   // the block that's on now; else the next one; after the last block (late evening) the "Earlier today" line holding them
@@ -51,7 +51,7 @@ const steps=()=>{const d=desk();return [
 const SCN="planner-tour-scene";let scenePrev=null;
 const more=()=>{const d=desk();return [
   {at:()=>vis(document.querySelector(".hd")),k:"A sky that keeps time",
-    t:"Turn on a Scene and a landscape sits behind the header, following the sun from dawn to night. Pick Hills, Peaks or Dunes in the ⋯ menu.",
+    t:"A Scene puts a landscape behind the header, following the sun from dawn to night. Pick Hills, Peaks, Dunes or None in the ⋯ menu.",
     // show it for this step only (unless one is already on), then put it back
     enter(){const sc=DP.scene;if(sc&&sc.get()==="off"){scenePrev="off";try{localStorage.setItem(SCN,"off")}catch(e){}sc.set("hills")}},
     leave(){if(scenePrev&&DP.scene){DP.scene.set(scenePrev);scenePrev=null}try{localStorage.removeItem(SCN)}catch(e){}}},
