@@ -7,8 +7,11 @@
 <meta name="description" content="A daily planner built on your routine: check off blocks, change today without touching your default day.">
 <meta name="theme-color" content="#ffffff">
 <!-- Light or dark: your choice from the header button if you made one, otherwise the system setting.
-     Runs before any CSS so the page never flashes the wrong colours. js/app.js owns the button. -->
+     Runs before any CSS so the page never flashes the wrong colours. js/app.js owns the button.
+     A first visit (nothing saved on this device yet: no day, no theme, no scene) starts in Dark with the Peaks scene,
+     saved as ordinary choices, so anyone who already uses the planner keeps exactly what they had. -->
 <script>(function(){var d=document.documentElement,m=matchMedia("(prefers-color-scheme: dark)"),K="planner-theme";
+try{var L=localStorage;if(!L.getItem("daily-planner-v2")&&!L.getItem("daily-planner-v1")&&!L.getItem(K)&&!L.getItem("planner-scene")){L.setItem(K,"dark");L.setItem("planner-scene","peaks")}}catch(e){}
 function apply(){var p=null;try{p=localStorage.getItem(K)}catch(e){}var t=p==="light"||p==="dark"?p:m.matches?"dark":"light";
 d.setAttribute("data-theme",t);var c=document.querySelector('meta[name="theme-color"]');if(c)c.setAttribute("content",t==="dark"?"#0f1012":"#ffffff");
 document.dispatchEvent(new Event("planner-theme"))}
