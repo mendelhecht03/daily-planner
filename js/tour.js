@@ -47,13 +47,14 @@ const steps=()=>{const d=desk();return [
 
 // "Show me more": an optional second part, offered at the end of the first. Steps whose target isn't on screen
 // (no open time in the day, the week strip on desktop) are left out.
-let scenePrev=null;
+// The scene the tour switched on is noted in storage first, so a reload or a closed tab mid-step still puts it back.
+const SCN="planner-tour-scene";let scenePrev=null;
 const more=()=>{const d=desk();return [
   {at:()=>vis(document.querySelector(".hd")),k:"A sky that keeps time",
     t:"Turn on a Scene and a landscape sits behind the header, following the sun from dawn to night. Pick Hills, Peaks or Dunes in the ⋯ menu.",
     // show it for this step only (unless one is already on), then put it back
-    enter(){const sc=DP.scene;if(sc&&sc.get()==="off"){scenePrev="off";sc.set("hills")}},
-    leave(){if(scenePrev&&DP.scene){DP.scene.set(scenePrev);scenePrev=null}}},
+    enter(){const sc=DP.scene;if(sc&&sc.get()==="off"){scenePrev="off";try{localStorage.setItem(SCN,"off")}catch(e){}sc.set("hills")}},
+    leave(){if(scenePrev&&DP.scene){DP.scene.set(scenePrev);scenePrev=null}try{localStorage.removeItem(SCN)}catch(e){}}},
   {at:()=>vis($("wk"))||vis($("step")),k:"Any day, ahead or back",
     t:"Jump to any day to plan it. Each new day starts as a copy of your routine, and what you change stays on that day."},
   {at:()=>vis($("calB")),k:"Your calendars, alongside",
@@ -144,8 +145,10 @@ function show(n){
   const f=el.querySelector('[data-go="next"],[data-go="fresh"],[data-go="x"]');(f||card).focus({preventScroll:true});
 }
 // A target's box, grown to take in anything drawn outside it, like the "now" time pill above the day bar.
+// The pill counts when it's inside the target or just touching its edge (it hangs over the header's bottom edge).
 function box(t){const r=t.getBoundingClientRect();let {left,top,right,bottom}=r;
-  t.querySelectorAll(".nowp,.nowm").forEach(n=>{const q=n.getBoundingClientRect();if(!q.width)return;
+  const near=q=>q.left<r.right&&q.right>r.left&&q.top<r.bottom+4&&q.bottom>r.top-4;
+  [...t.querySelectorAll(".nowp,.nowm"),...document.querySelectorAll(".nowp")].forEach(n=>{const q=n.getBoundingClientRect();if(!q.width||(!t.contains(n)&&!near(q)))return;
     left=Math.min(left,q.left);top=Math.min(top,q.top);right=Math.max(right,q.right);bottom=Math.max(bottom,q.bottom)});
   return {left,top,right,bottom,width:right-left,height:bottom-top}}
 // Put the spotlight on the step's target and the card where it doesn't cover it.
@@ -192,6 +195,8 @@ function paintChip(){
 
 /* ---------- wiring ---------- */
 document.addEventListener("DOMContentLoaded",()=>{
+  // left on by a tour that was interrupted: put the scene back to what it was
+  try{const was=localStorage.getItem(SCN);if(was){localStorage.removeItem(SCN);if(DP.scene)DP.scene.set(was)}}catch(e){}
   const p=window.planner;if(!p)return;
   const m=$("tourM");if(m){m.innerHTML=ICON+"<span>Show me around</span>";m.onclick=()=>{p.closeMenu();setTimeout(()=>start($("menuB")),250)}}
   DP.store.onSaved(k=>{if(k===DP.store.keys.state)paintChip()});
