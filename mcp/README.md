@@ -1,6 +1,6 @@
 # Daily Planner MCP server
 
-Lets an AI assistant (Claude Desktop, Claude Code, or any app that supports MCP) read and change your Daily Planner. Changes go into the same cloud copy the app syncs with, so they show up on your phone within a second or two, and anything you change in the app is what the assistant sees next.
+Lets an AI assistant (any app that supports MCP: Claude, Cursor, VS Code, Codex and others) read and change your Daily Planner. Changes go into the same cloud copy the app syncs with, so they show up on your phone within a second or two, and anything you change in the app is what the assistant sees next.
 
 It runs on your computer. Nothing extra is hosted and nothing needs billing: it uses the planner's existing Firebase project on the free plan.
 
@@ -25,21 +25,49 @@ It runs on your computer. Nothing extra is hosted and nothing needs billing: it 
 
 Dates are `YYYY-MM-DD`, `today`, `tomorrow` or `yesterday`, in your computer's time zone. Times are 24-hour `HH:MM`.
 
-## Set it up on Windows
+## Set it up
 
-You need the Daily Planner app signed in with Google at least once (that's what creates the cloud copy).
+You need the Daily Planner app signed in with Google at least once (that's what creates the cloud copy). In the app, **⋯ > Connect an AI assistant** shows the steps below, with copy buttons. It's one setup for every app.
 
-### Claude Desktop (easiest)
+Both downloads come from the newest [release](https://github.com/mendelhecht03/daily-planner/releases/latest), which `.github/workflows/mcp.yml` publishes whenever `mcp/` changes on main.
 
-1. Get `daily-planner.mcpb`: download it from the latest **Build MCP server** run under the repo's **Actions** tab (it's in the run's *Artifacts*, inside a zip), or build it yourself (see below).
-2. Double-click `daily-planner.mcpb`, or in Claude Desktop open **Settings > Extensions**, choose **Advanced settings > Install Extension…** and pick the file. Click **Install**.
-3. In a new chat, ask "What's on my planner today?". The first time, a browser tab opens on `localhost`: click **Sign in with Google** and pick the account you use in the planner. Then ask again.
+### Any MCP app (Claude, Cursor, VS Code, Windsurf, Codex, …)
+
+1. Install [Node.js](https://nodejs.org/) 18 or newer.
+2. Add the server to your app's MCP settings. Most apps take this shape (VS Code calls the top key `servers`; in Claude Desktop it goes in **Settings > Developer > Edit Config**):
+
+   ```json
+   {
+     "mcpServers": {
+       "daily-planner": {
+         "command": "npx",
+         "args": ["-y", "https://github.com/mendelhecht03/daily-planner/releases/latest/download/daily-planner-mcp.tgz"]
+       }
+     }
+   }
+   ```
+
+   Apps that take a command line instead, for example Claude Code:
+
+   ```
+   claude mcp add daily-planner --scope user -- npx -y https://github.com/mendelhecht03/daily-planner/releases/latest/download/daily-planner-mcp.tgz
+   ```
+
+3. Ask "What's on my planner today?". The first time, a browser tab opens on `localhost`: click **Sign in with Google** and pick the account you use in the planner. Then ask again. (Or sign in ahead of time with `npx -y <that url> login`.)
+
+On Windows, if your app can't start `npx`, use `"command": "cmd"` and `"args": ["/c", "npx", "-y", "<that url>"]`. `npx` keeps a cached copy. If a newer release doesn't show up, delete the `_npx` folder inside your npm cache (`npm config get cache` shows where).
+
+### Optional: Claude Desktop extension
+
+The release also has a one-click extension, if you'd rather not install Node.js:
+
+1. Download [`daily-planner.mcpb`](https://github.com/mendelhecht03/daily-planner/releases/latest/download/daily-planner.mcpb).
+2. Double-click it, or in Claude Desktop open **Settings > Extensions**, choose **Advanced settings > Install Extension…** and pick the file. Click **Install**.
+3. In a new chat, ask "What's on my planner today?" and sign in as above.
 
 Claude Desktop includes Node.js for extensions, so you don't need to install anything else.
 
-### Claude Code, or Claude Desktop without the extension
-
-Install [Node.js](https://nodejs.org/) 18 or newer, then in PowerShell:
+### From a clone
 
 ```powershell
 git clone https://github.com/mendelhecht03/daily-planner.git
@@ -49,26 +77,7 @@ npm run build
 npm run login        # opens the browser for the one-time Google sign-in
 ```
 
-Claude Code:
-
-```powershell
-claude mcp add daily-planner --scope user -- node "$PWD\dist\server.js"
-```
-
-Claude Desktop by hand: open **Settings > Developer > Edit Config** and add this to `claude_desktop_config.json` (use your own path, with doubled backslashes), then restart Claude Desktop:
-
-```json
-{
-  "mcpServers": {
-    "daily-planner": {
-      "command": "node",
-      "args": ["C:\\Users\\you\\daily-planner\\mcp\\dist\\server.js"]
-    }
-  }
-}
-```
-
-Any other MCP app: run `node dist/server.js` as a stdio server.
+Then point your app at `node <path>\mcp\dist\server.js` (a stdio server), for example `claude mcp add daily-planner --scope user -- node "$PWD\dist\server.js"`.
 
 ### Building the `.mcpb` yourself
 
@@ -76,6 +85,7 @@ Any other MCP app: run `node dist/server.js` as a stdio server.
 cd daily-planner\mcp
 npm install
 npm run pack         # writes daily-planner.mcpb
+npm pack             # writes daily-planner-mcp-<version>.tgz, the npx package
 ```
 
 ## How sign-in and security work
@@ -114,4 +124,4 @@ Each write sets a fresh `at`, so the app treats it as the newest edit (the app s
 - **The sign-in tab didn't open**: the error message includes a `http://localhost:…` link; open it yourself. Or run `npm run login` in the `mcp` folder.
 - **"unauthorized-domain" on the sign-in page**: in the Firebase console, add `localhost` under Authentication > Settings > Authorized domains (it's there by default).
 - **Changes don't appear on the phone**: the app must be signed in, and online. Pull it to the front; it syncs within a couple of seconds.
-- **Claude on the web or phone**: those need a server on the internet (a "remote connector"). This one runs on your computer, so it works in Claude Desktop and Claude Code while that computer is on.
+- **Web or phone chat apps** (Claude or ChatGPT on the web, mobile apps): those need a server on the internet (a "remote connector"). This one runs on your computer, so it works in desktop and terminal apps while that computer is on.

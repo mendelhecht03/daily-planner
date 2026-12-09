@@ -44,6 +44,7 @@ $("fF").insertAdjacentHTML("beforeend",icon("clock"));$("fU").insertAdjacentHTML
 $("undoM").innerHTML=icon("undo")+"<span>Undo last change</span>";
 $("catM").innerHTML=icon("tag")+"<span>Categories</span>";$("catM").hidden=!CATS_ON;
 $("aiM").innerHTML=icon("spark")+"<span>Build my routine with AI</span>";$("aiM").hidden=!AI.on;
+$("agM").innerHTML=icon("plug")+"<span>Connect an AI assistant</span>";$("agM").hidden=!DP.agent.on;
 document.body.classList.toggle("no-cats",!CATS_ON);
 $("fP").insertAdjacentHTML("beforeend",icon("chevD"));$("fO").insertAdjacentHTML("beforeend",icon("chevD"));
 $("fK").lastElementChild.insertAdjacentHTML("afterbegin",icon("transit"));
@@ -661,6 +662,7 @@ function openTrip(back){
 }
 $("catM").onclick=()=>{$("menu")._noReturn=true;closeMenu();catsMenu(menuAt())};
 $("aiM").onclick=()=>{$("menu")._noReturn=true;closeMenu();AI.open(menuAt())};
+$("agM").onclick=()=>{$("menu")._noReturn=true;closeMenu();DP.agent.open(menuAt())};
 $("homeM").onclick=()=>{$("menu")._noReturn=true;closeMenu();setHome(menuAt())};
 
 /* ---------- block actions ---------- */
