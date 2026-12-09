@@ -1,7 +1,11 @@
 name: Build MCP server
 
-# Tests the MCP server and builds daily-planner.mcpb (the Claude Desktop extension).
-# Download it from a run's "Artifacts" section.
+# Tests the MCP server and builds daily-planner.mcpb (the Claude Desktop extension) and
+# daily-planner-mcp.tgz (the same server for any MCP app, run with npx).
+# On main, both are published to a GitHub Release, so these links always point at the newest build
+# (the app's "Connect an AI assistant" sheet uses them):
+#   https://github.com/mendelhecht03/daily-planner/releases/latest/download/daily-planner.mcpb
+#   https://github.com/mendelhecht03/daily-planner/releases/latest/download/daily-planner-mcp.tgz
 on:
   push:
     branches: [main]
@@ -29,7 +33,36 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run pack
+      - run: npm pack && mv daily-planner-mcp-*.tgz daily-planner-mcp.tgz
       - uses: actions/upload-artifact@v4
         with:
-          name: daily-planner-mcpb
-          path: mcp/daily-planner.mcpb
+          name: daily-planner-mcp
+          path: |
+            mcp/daily-planner.mcpb
+            mcp/daily-planner-mcp.tgz
+
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: daily-planner-mcp
+          path: out
+      - name: Publish to the release for this version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(node -p "require('./mcp/package.json').version")
+          tag="mcp-v$v"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" out/daily-planner.mcpb out/daily-planner-mcp.tgz --clobber
+          else
+            gh release create "$tag" out/daily-planner.mcpb out/daily-planner-mcp.tgz --target "$GITHUB_SHA" --latest \
+              --title "Daily Planner MCP server $v" \
+              --notes "Connect an AI assistant to Daily Planner. daily-planner.mcpb installs in Claude Desktop; daily-planner-mcp.tgz runs in any MCP app with npx. Setup: see mcp/README.md."
+          fi

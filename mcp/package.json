@@ -6,6 +6,7 @@
   "type": "module",
   "main": "dist/server.js",
   "bin": { "daily-planner-mcp": "dist/server.js" },
+  "files": ["dist"],
   "engines": { "node": ">=18" },
   "scripts": {
     "build": "node build.mjs",

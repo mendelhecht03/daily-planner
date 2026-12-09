@@ -189,7 +189,7 @@ Then tap the link button on the To-do panel and **Connect Google Tasks**. As wit
 
 ## Controlling it from an AI assistant
 
-`mcp/` is an MCP server that lets Claude (or any MCP app) read and change the planner: blocks, the routine, check marks and Top 3. It signs in with the same Google account and writes to the same cloud copy, so changes show up live on every device. See [mcp/README.md](mcp/README.md) for setup.
+`mcp/` is an MCP server that lets any MCP app (Claude, Cursor, VS Code, Codex and others) read and change the planner: blocks, the routine, check marks and Top 3. It signs in with the same Google account and writes to the same cloud copy, so changes show up live on every device. In the app, **⋯ > Connect an AI assistant** shows how to set it up; see [mcp/README.md](mcp/README.md) for the details.
 
 ## How the code is laid out
 
