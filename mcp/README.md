@@ -27,14 +27,14 @@ Dates are `YYYY-MM-DD`, `today`, `tomorrow` or `yesterday`, in your computer's t
 
 ## Set it up
 
-You need the Daily Planner app signed in with Google at least once (that's what creates the cloud copy). In the app, **⋯ > Connect an AI assistant** shows the same steps as below, with copy buttons.
+You need the Daily Planner app signed in with Google at least once (that's what creates the cloud copy). In the app, **⋯ > Connect an AI assistant** shows the steps below, with copy buttons. It's one setup for every app.
 
 Both downloads come from the newest [release](https://github.com/mendelhecht03/daily-planner/releases/latest), which `.github/workflows/mcp.yml` publishes whenever `mcp/` changes on main.
 
-### Any MCP app (Cursor, VS Code, Windsurf, Claude Code, Codex, …)
+### Any MCP app (Claude, Cursor, VS Code, Windsurf, Codex, …)
 
 1. Install [Node.js](https://nodejs.org/) 18 or newer.
-2. Add the server to your app's MCP settings. Most apps take this shape (VS Code calls the top key `servers`):
+2. Add the server to your app's MCP settings. Most apps take this shape (VS Code calls the top key `servers`; in Claude Desktop it goes in **Settings > Developer > Edit Config**):
 
    ```json
    {
@@ -57,7 +57,9 @@ Both downloads come from the newest [release](https://github.com/mendelhecht03/d
 
 On Windows, if your app can't start `npx`, use `"command": "cmd"` and `"args": ["/c", "npx", "-y", "<that url>"]`. `npx` keeps a cached copy. If a newer release doesn't show up, delete the `_npx` folder inside your npm cache (`npm config get cache` shows where).
 
-### Claude Desktop (one click)
+### Optional: Claude Desktop extension
+
+The release also has a one-click extension, if you'd rather not install Node.js:
 
 1. Download [`daily-planner.mcpb`](https://github.com/mendelhecht03/daily-planner/releases/latest/download/daily-planner.mcpb).
 2. Double-click it, or in Claude Desktop open **Settings > Extensions**, choose **Advanced settings > Install Extension…** and pick the file. Click **Install**.
