@@ -208,7 +208,7 @@ function draw(){
     rows+=`<li class="row bl ${cls}" style="--rs:${colB(b)}"${cat?" data-cat":""}${b.k==="commute"?"":` data-m="${b.e-b.s}"`}>${tmHtml(b.s)}<div class="bar"></div>
       <div class="body" data-id="${b.id}" data-fk="b-${b.id}" tabindex="0" role="button" aria-haspopup="dialog">
         <div class="ttl">${esc(b.a)}</div>
-        <div class="meta"><span><span class="vh">${fmt(b.s)} </span>until ${fmt(b.e)} · ${fh(b.e-b.s)}<span class="catn">&nbsp;· <span>${esc(b.c)}</span></span>${b.k!=="commute"&&b.lp&&CM.on?`<span>&nbsp;· at ${esc(b.l)}</span>`:""}</span>${tags}</div>${trips[b.id]?tripMeta(b,trips[b.id]):""}
+        <div class="meta"><span><span class="vh">${fmt(b.s)} </span>until ${fmt(b.e)} · ${fh(b.e-b.s)}<span class="catn">&nbsp;· <span>${esc(b.c)}</span></span></span>${tags}</div>${b.k!=="commute"&&b.lp&&CM.on?`<div class="meta cmt bl__pl">${icon("pin")}<span>${esc(b.l)}</span></div>`:""}${trips[b.id]?tripMeta(b,trips[b.id]):""}
         ${over.length?`<div class="meta warn">Overlaps ${over.map(x=>esc(x.a)).join(", ")}</div>`:""}${usual}${b.n?`<div class="note">${esc(b.n)}</div>`:""}</div>
       <div class="ra">${t?(b.skip?`<button type="button" class="btn btn--sm" data-un="${b.id}" data-fk="un-${b.id}" aria-label="Unskip ${esc(b.a)}">Unskip</button>`
         :!tk?"":`<button type="button" class="check" data-ck="${b.id}" data-fk="ck-${b.id}" aria-pressed="${dn}" aria-label="Done: ${esc(b.a)}, ${fmt(b.s)}"><span class="check__box">${icon("check")}</span></button>`):""}</div></li>`;
@@ -352,7 +352,7 @@ function drawSug(d,bs,tev,bed,isToday,nm){
 }
 
 /* ---------- feedback ---------- */
-const toast=(msg,canUndo=true)=>ui.toast(msg,{undo:canUndo&&hist.length?undo:null});
+const toast=(msg,canUndo=true,ms)=>ui.toast(msg,{undo:canUndo&&hist.length?undo:null,ms});
 function undo(){if(!hist.length)return;st=load(hist.pop())||st;saveHist();save();render();ui.toast("Undone")}
 
 /* ---------- block editor ---------- */
@@ -866,15 +866,25 @@ function paintTray(){
   tr.hidden=!h;tr.innerHTML=h;tr.setAttribute("aria-label",{s:"Start",len:"How long",c:"Category",p:"Where",m:"Getting there"}[k]||"");
   const on=tr.querySelector("[aria-pressed=true]");if(on)on.scrollIntoView({block:"nearest",inline:"center"});
 }
+// The blocks a new one (with its travel) would take the place of, as a short note for the sheet and the toast.
+function qaSpan(){const v=qaValues(),tv=qa.k==="block"&&CM.on?qaTravel():{};
+  const go=tv.trip&&tv.go>0?up5(tv.go):0,back=tv.trip&&qa.rt&&tv.back>0?up5(tv.back):0;return {lo:Math.max(0,v.s-go),hi:Math.min(1440,v.e+back)}}
+function replacedBy(lo,hi){return blocks().filter(b=>!b.skip&&b.s>=lo&&b.e<=hi&&!flex(b))}
+function qaReplaces(){const {lo,hi}=qaSpan(),r=replacedBy(lo,hi);if(!r.length)return "";
+  const n=r.map(b=>b.a);return ` · takes the place of ${n.length>2?`${n.slice(0,2).join(", ")} and ${n.length-2} more`:n.join(" and ")}`}
 // one quiet line: the travel, or what's missing for it
 function paintQaTx(){
-  const x=$("qaTx");if(qa.k!=="block"||!CM.on){x.textContent="";return}
+  const x=$("qaTx");if(qa.k!=="block"){x.textContent="";return}
+  if(!CM.on){x.textContent=qaReplaces().replace(/^ · t/,"T");return}
   const tv=qaTravel();
   if(tv.need){x.innerHTML=`Where are you coming from? <button type="button" class="qa__lnk" data-home>Set your home address</button>`;return}
-  if(!tv.trip){x.textContent="";return}
-  const nm=CM.modeOf(qa.m),bad=v=>v!==null&&v<=0;
-  x.textContent=tv.go===null||tv.back===null?"Working out the travel time…":bad(tv.go)||bad(tv.back)?(tv.go===-1||tv.back===-1?`No ${nm.verb} route from ${tv.from.l}.`:"Couldn't get the travel time. It goes in without travel."):
-    `${fh(up5(tv.go))} ${nm.verb} from ${tv.from.l} · leave at ${fmt(Math.max(0,qa.s-up5(tv.go)))}${qa.rt&&tv.back>0?` · back by ${fmt(Math.min(1440,qa.s+qa.len+up5(tv.back))%1440)}`:""}`;
+  if(!tv.trip){x.textContent=qaReplaces().replace(/^ · t/,"T");return}
+  // one way has no trip back to look up (back is 0 then), so only the way there can fail
+  const nm=CM.modeOf(qa.m),bad=v=>v!==null&&v<=0,backBad=qa.rt&&bad(tv.back),end=qaValues().e;
+  // keep a time and its AM/PM together when the line wraps
+  const nb=t=>t.replace(/ (AM|PM)/g,"\u00a0$1");
+  x.textContent=tv.go===null||tv.back===null?"Working out the travel time…":bad(tv.go)||backBad?(tv.go===-1||(qa.rt&&tv.back===-1)?`No ${nm.verb} route from ${tv.from.l}.`:"Couldn't get the travel time. It goes in without travel."):
+    nb(`${fh(up5(tv.go))} ${nm.verb} from ${tv.from.l} · leave at ${fmt(Math.max(0,qa.s-up5(tv.go)))}${qa.rt&&tv.back>0?` · back by ${fmt(Math.min(1440,end+up5(tv.back))%1440)}`:""}`)+qaReplaces();
 }
 // Where you'll be at a time: the place of the last block before it that has one (a commute's is where it goes),
 // else Home. null when no home address is set and nothing earlier has a place.
@@ -927,8 +937,12 @@ $("qaTr").addEventListener("click",async ev=>{const b=ev.target.closest(".qa__o"
   else if(b.dataset.lp)qa.p={l:b.dataset.l,lp:b.dataset.lp};
   else if("pick" in b.dataset){const m=await ui.time({title:"Starts",value:qa.s,back:b});if(m===undefined)close=false;else qa.s=m}
   else if("find" in b.dataset){const v=await askPlace(b,"Where is it?",qa.p);if(v)qa.p=v;else close=false}
-  if(close)qa.open=null;paintQa()});
-$("qaTx").addEventListener("click",async ev=>{const b=ev.target.closest("[data-home]");if(!b)return;await setHome(b);paintQa()});
+  if(close)qa.open=null;paintQa();
+  // back from the place search: carry on typing the name
+  if("find" in b.dataset&&close)qaFocus()});
+// focus the name again (the search sheet took the keyboard), with the caret at the end
+function qaFocus(){const i=$("qaI");i.focus({preventScroll:true});const n=i.value.length;try{i.setSelectionRange(n,n)}catch(e){}}
+$("qaTx").addEventListener("click",async ev=>{const b=ev.target.closest("[data-home]");if(!b)return;await setHome(b);paintQa();qaFocus()});
 $("qaI").addEventListener("input",()=>{$("qaI").removeAttribute("aria-invalid");$("qaSz").textContent=$("qaI").value||$("qaI").placeholder});
 $("qaI").addEventListener("focus",()=>{if(qa&&qa.open){qa.open=null;paintTray()}});
 $("qaM").addEventListener("click",()=>{
@@ -954,12 +968,15 @@ $("qaF").addEventListener("submit",async ev=>{ev.preventDefault();
     if(tr.back&&v.e+tr.back<=1440)legs.push({s:v.e,e:v.e+tr.back,a:f.home?"Commute home":`Commute to ${f.l}`,c:DEF,k:"commute",l:f.l,lp:f.lp,f:"place",fl:p.l,flp:p.lp,m:qa.m})}
   const blk={s:v.s,e:v.e,a:v.a,c:v.c,...(p?{l:p.l,lp:p.lp}:{})};
   const lo=Math.min(v.s,...legs.map(x=>x.s)),hi=Math.max(v.e,...legs.map(x=>x.e));
+  const gone=replacedBy(lo,hi).map(b=>b.a);
   push();let id;
   if(isT()){const o=ops("t");o.carve(lo,hi,null);id=o.add(blk);legs.forEach(x=>o.add(x))}
   else{const like=setDays({},[0,1,2,3,4,5,6],""),o=ops("d");o.carve(lo,hi,null,like);id=o.add({...blk,...like});legs.forEach(x=>o.add({...x,...like}))}
   tidyPins(D());st.seen=true;save();render();
-  qaThen(()=>{toast((isT()?`Added “${v.a}” at ${fmt(v.s)}`:"Added to your routine")+(legs.length?legs.length>1?", with travel there and back":", with travel there":""));
-    const el=document.querySelector(`.body[data-id="${id}"]`);if(el){el.scrollIntoView({block:"center",behavior:reduced()?"auto":"smooth"});el.focus({preventScroll:true})}
+  qaThen(()=>{toast((isT()?`Added “${v.a}” at ${fmt(v.s)}`:"Added to your routine")+(legs.length?legs.length>1?", with travel there and back":", with travel there":"")
+      +(gone.length?`, in place of ${gone.length>2?`${gone.slice(0,2).join(", ")} and ${gone.length-2} more`:gone.join(" and ")}`:""),true,gone.length?12000:8000);
+    // scroll it into view, without focusing it: on a phone that drew a focus ring round the new block
+    const el=document.querySelector(`.body[data-id="${id}"]`);if(el)el.scrollIntoView({block:"center",behavior:reduced()?"auto":"smooth"});
     sizing(id)});
 });
 // Back to now: its own small button now, bottom left, while the block that's on now is off screen

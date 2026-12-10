@@ -120,7 +120,7 @@ function placeSheet({value,recent=[],back,title="Place"}){
     const d=document.createElement("dialog");d.className="sheet";d.setAttribute("aria-label",title);
     d.innerHTML=`<div class="sheet__in" tabindex="-1"><div class="sheet__grab" aria-hidden="true"></div>
       <div class="sheet__hd"><h2 class="sheet__title">${esc(title)}</h2></div>
-      <label class="field plq"><span class="vh">Search for a place</span>${icon("search")}<input class="input" type="text" placeholder="Search places" autocomplete="off" enterkeyhint="search" aria-controls="plList" aria-autocomplete="list"></label>
+      <label class="field plq"><span class="vh">Search for a place</span>${icon("search")}<input class="input" type="text" placeholder="Search places" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-controls="plList" aria-autocomplete="list"></label>
       <div class="lb pl" id="plList" role="listbox" aria-label="Places"></div>
       <p class="pl__by">Places from Google Maps</p></div>`;
     document.body.appendChild(d);d.addEventListener("sheetclosed",()=>{d.remove();res(out)});
